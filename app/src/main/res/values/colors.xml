@@ -1,10 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_primary">#45664F</color>
+    <color name="brand_primary">#0F766E</color>
     <color name="brand_on_primary">#FFFFFF</color>
-    <color name="brand_primary_container">#DCEBDD</color>
-    <color name="brand_on_primary_container">#173522</color>
-    <color name="brand_surface">#F7FAF6</color>
-    <color name="brand_on_surface">#191C1A</color>
-    <color name="brand_on_surface_variant">#414942</color>
+    <color name="brand_primary_container">#CCFBF1</color>
+    <color name="brand_on_primary_container">#0F3F3A</color>
+    <color name="brand_surface">#F6F9F8</color>
+    <color name="brand_surface_container">#FFFFFF</color>
+    <color name="brand_on_surface">#121816</color>
+    <color name="brand_on_surface_variant">#5C6663</color>
+    <color name="brand_outline_variant">#E3E9E7</color>
+    <color name="progress_track">#E6ECEA</color>
+
+    <color name="header_gradient_start">#0F766E</color>
+    <color name="header_gradient_end">#0B4F4A</color>
+    <color name="header_on">#FFFFFF</color>
+    <color name="header_on_variant">#CCFFFFFF</color>
+
+    <color name="divider">#EDF1F0</color>
+    <color name="status_granted_bg">#DCF5E7</color>
+    <color name="status_granted_fg">#146C43</color>
+    <color name="status_denied_bg">#EEF1F0</color>
+    <color name="status_denied_fg">#6B7370</color>
 </resources>

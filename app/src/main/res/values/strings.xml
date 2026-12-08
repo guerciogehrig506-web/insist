@@ -1,6 +1,82 @@
 <resources>
     <string name="app_name">insist</string>
+
+    <!-- 底部导航 -->
+    <string name="nav_device">设备</string>
+    <string name="nav_profile">我的</string>
+
+    <!-- 设备页 -->
+    <string name="device_title">设备</string>
+    <string name="device_subtitle">掌握这台设备的运行状态</string>
+    <string name="device_android_summary">Android %1$s · %2$s</string>
+    <string name="device_image_desc">设备图标</string>
+    <string name="section_memory_storage">内存与存储</string>
+    <string name="label_memory">内存</string>
+    <string name="label_storage">存储</string>
+    <string name="section_realtime">实时状态</string>
+    <string name="section_permission">权限检测</string>
+    <string name="section_system">系统详情</string>
+    <string name="permission_note">仅展示当前授权状态，不会主动申请权限</string>
+    <string name="permission_granted">已授权</string>
+    <string name="permission_denied">未授权</string>
+
+    <string name="realtime_battery">电量</string>
+    <string name="realtime_memory">内存</string>
+    <string name="realtime_storage">存储</string>
+    <string name="realtime_battery_temp">电池温度</string>
+    <string name="realtime_battery_voltage">电池电压</string>
+    <string name="realtime_battery_tech">电池技术</string>
+    <string name="realtime_network">网络连接</string>
+    <string name="realtime_uptime">运行时长</string>
+    <string name="realtime_screen">屏幕参数</string>
+    <string name="realtime_refresh_rate">屏幕刷新率</string>
+    <string name="charging_state">充电中</string>
+    <string name="discharging_state">未充电</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">移动数据</string>
+    <string name="network_ethernet">以太网</string>
+    <string name="network_other">其他网络</string>
+    <string name="network_none">未连接</string>
+    <string name="unknown_value">未知</string>
+
+    <string name="perm_notification">通知</string>
+    <string name="perm_camera">相机</string>
+    <string name="perm_microphone">麦克风</string>
+    <string name="perm_location">精确位置</string>
+    <string name="perm_contacts">通讯录</string>
+    <string name="perm_phone_state">电话状态</string>
+    <string name="perm_activity">运动与健身</string>
+    <string name="perm_bluetooth">附近设备</string>
+    <string name="perm_storage">存储访问</string>
+
+    <string name="info_model">型号</string>
+    <string name="info_manufacturer">制造商</string>
+    <string name="info_brand">品牌</string>
+    <string name="info_device">设备代号</string>
+    <string name="info_product">产品名称</string>
+    <string name="info_hardware">硬件平台</string>
+    <string name="info_board">主板</string>
+    <string name="info_android_version">Android 版本</string>
+    <string name="info_security_patch">安全补丁</string>
+    <string name="info_kernel">内核版本</string>
+    <string name="info_build_id">构建编号</string>
+    <string name="info_build_type">构建类型</string>
+    <string name="info_build_time">构建时间</string>
+    <string name="info_fingerprint">系统指纹</string>
+    <string name="info_abi">CPU 架构</string>
+    <string name="info_cpu_cores">CPU 核心数</string>
+    <string name="info_resolution">屏幕分辨率</string>
+    <string name="info_density">屏幕密度</string>
+    <string name="info_locale">语言与地区</string>
+    <string name="info_timezone">时区</string>
+    <string name="info_java_vm">Java 虚拟机</string>
+    <string name="info_bootloader">引导程序</string>
+    <string name="info_total_memory">物理内存</string>
+    <string name="info_total_storage">存储容量</string>
+
+    <!-- 我的页 -->
     <string name="profile_title">我的</string>
+    <string name="profile_subtitle">管理你的个人信息</string>
     <string name="personal_details">个人资料</string>
     <string name="nickname">昵称 *</string>
     <string name="real_name">姓名</string>
