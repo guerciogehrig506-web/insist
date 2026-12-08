@@ -1,11 +1,152 @@
 package com.example.insist
 
+import android.app.DatePickerDialog
 import android.os.Bundle
+import android.util.Patterns
+import android.widget.ArrayAdapter
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.edit
+import androidx.core.widget.doAfterTextChanged
+import com.example.insist.databinding.ActivityMainBinding
+import com.google.android.material.snackbar.Snackbar
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
+    private val profilePreferences by lazy {
+        getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+    }
+    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        setupInputs()
+        loadProfile()
+
+        binding.saveButton.setOnClickListener {
+            saveProfile()
+        }
+    }
+
+    private fun setupInputs() {
+        binding.genderInput.setAdapter(
+            ArrayAdapter(
+                this,
+                android.R.layout.simple_list_item_1,
+                resources.getStringArray(R.array.gender_options),
+            ),
+        )
+        binding.birthdayInput.setOnClickListener {
+            showBirthdayPicker()
+        }
+        binding.nicknameInput.doAfterTextChanged {
+            binding.nicknameLayout.error = null
+        }
+        binding.emailInput.doAfterTextChanged {
+            binding.emailLayout.error = null
+        }
+    }
+
+    private fun loadProfile() {
+        with(binding) {
+            nicknameInput.setText(profilePreferences.getString(KEY_NICKNAME, ""))
+            realNameInput.setText(profilePreferences.getString(KEY_REAL_NAME, ""))
+            genderInput.setText(profilePreferences.getString(KEY_GENDER, ""), false)
+            birthdayInput.setText(profilePreferences.getString(KEY_BIRTHDAY, ""))
+            phoneInput.setText(profilePreferences.getString(KEY_PHONE, ""))
+            emailInput.setText(profilePreferences.getString(KEY_EMAIL, ""))
+            bioInput.setText(profilePreferences.getString(KEY_BIO, ""))
+        }
+        updateProfileSummary()
+    }
+
+    private fun saveProfile() {
+        if (!validateInputs()) return
+
+        with(binding) {
+            profilePreferences.edit {
+                putString(KEY_NICKNAME, nicknameInput.text.toString().trim())
+                putString(KEY_REAL_NAME, realNameInput.text.toString().trim())
+                putString(KEY_GENDER, genderInput.text.toString())
+                putString(KEY_BIRTHDAY, birthdayInput.text.toString())
+                putString(KEY_PHONE, phoneInput.text.toString().trim())
+                putString(KEY_EMAIL, emailInput.text.toString().trim())
+                putString(KEY_BIO, bioInput.text.toString().trim())
+            }
+        }
+
+        updateProfileSummary()
+        Snackbar.make(binding.root, R.string.profile_saved, Snackbar.LENGTH_SHORT).show()
+    }
+
+    private fun validateInputs(): Boolean {
+        val nickname = binding.nicknameInput.text.toString().trim()
+        val email = binding.emailInput.text.toString().trim()
+
+        binding.nicknameLayout.error = if (nickname.isEmpty()) {
+            getString(R.string.nickname_required)
+        } else {
+            null
+        }
+        binding.emailLayout.error = if (
+            email.isNotEmpty() && !Patterns.EMAIL_ADDRESS.matcher(email).matches()
+        ) {
+            getString(R.string.email_invalid)
+        } else {
+            null
+        }
+
+        return binding.nicknameLayout.error == null && binding.emailLayout.error == null
+    }
+
+    private fun updateProfileSummary() {
+        val nickname = binding.nicknameInput.text.toString().trim()
+        val phone = binding.phoneInput.text.toString().trim()
+        val email = binding.emailInput.text.toString().trim()
+        val contact = listOf(phone, email).filter { it.isNotEmpty() }.joinToString(" · ")
+
+        binding.profileName.text = nickname.ifEmpty { getString(R.string.profile_name_placeholder) }
+        binding.profileContact.text = contact.ifEmpty {
+            getString(R.string.profile_contact_placeholder)
+        }
+        binding.avatarInitial.text = nickname.firstOrNull()?.uppercaseChar()?.toString()
+            ?: getString(R.string.avatar_placeholder)
+    }
+
+    private fun showBirthdayPicker() {
+        val calendar = Calendar.getInstance()
+        val savedBirthday = binding.birthdayInput.text.toString()
+        if (savedBirthday.isNotEmpty()) {
+            runCatching { dateFormat.parse(savedBirthday) }
+                .getOrNull()
+                ?.let(calendar::setTime)
+        }
+
+        DatePickerDialog(
+            this,
+            { _, year, month, dayOfMonth ->
+                calendar.set(year, month, dayOfMonth)
+                binding.birthdayInput.setText(dateFormat.format(calendar.time))
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH),
+        ).show()
+    }
+
+    private companion object {
+        const val PREFERENCES_NAME = "user_profile"
+        const val KEY_NICKNAME = "nickname"
+        const val KEY_REAL_NAME = "real_name"
+        const val KEY_GENDER = "gender"
+        const val KEY_BIRTHDAY = "birthday"
+        const val KEY_PHONE = "phone"
+        const val KEY_EMAIL = "email"
+        const val KEY_BIO = "bio"
     }
 }

@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
+    <color name="brand_primary">#A8D5B0</color>
+    <color name="brand_on_primary">#17351F</color>
+    <color name="brand_primary_container">#2E4D37</color>
+    <color name="brand_on_primary_container">#C4EAC9</color>
+    <color name="brand_surface">#101411</color>
+    <color name="brand_on_surface">#E0E4DE</color>
+    <color name="brand_on_surface_variant">#C0C9BF</color>
 </resources>
