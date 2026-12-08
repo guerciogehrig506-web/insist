@@ -9,24 +9,39 @@ import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
 
+enum class AppTheme(val key: String, val styleRes: Int, val labelRes: Int) {
+    TEAL("teal", R.style.AppTheme, R.string.theme_teal),
+    ORANGE("orange", R.style.AppTheme_Orange, R.string.theme_orange),
+    INDIGO("indigo", R.style.AppTheme_Indigo, R.string.theme_indigo),
+}
+
 object AppSettings {
     private const val PREFERENCES_NAME = "app_settings"
-    private const val KEY_ORANGE_THEME = "orange_theme"
+    private const val KEY_THEME = "app_theme"
+    private const val KEY_ORANGE_LEGACY = "orange_theme"
 
-    fun isOrangeTheme(context: Context): Boolean =
-        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-            .getBoolean(KEY_ORANGE_THEME, false)
+    fun currentTheme(context: Context): AppTheme {
+        val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val saved = preferences.getString(KEY_THEME, null)
+        if (saved != null) {
+            return AppTheme.entries.firstOrNull { it.key == saved } ?: AppTheme.TEAL
+        }
+        return if (preferences.getBoolean(KEY_ORANGE_LEGACY, false)) {
+            AppTheme.ORANGE
+        } else {
+            AppTheme.TEAL
+        }
+    }
 
-    fun setOrangeTheme(context: Context, enabled: Boolean) {
+    fun setTheme(context: Context, theme: AppTheme) {
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).edit {
-            putBoolean(KEY_ORANGE_THEME, enabled)
+            putString(KEY_THEME, theme.key)
+            putBoolean(KEY_ORANGE_LEGACY, theme == AppTheme.ORANGE)
         }
     }
 
     fun applyTheme(activity: Activity) {
-        activity.setTheme(
-            if (isOrangeTheme(activity)) R.style.AppTheme_Orange else R.style.AppTheme,
-        )
+        activity.setTheme(currentTheme(activity).styleRes)
     }
 
     fun applyHeaderGradient(view: View) {

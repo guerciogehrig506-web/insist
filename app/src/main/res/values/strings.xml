@@ -16,7 +16,7 @@
     <string name="section_realtime">实时状态</string>
     <string name="section_permission">权限检测</string>
     <string name="section_system">系统详情</string>
-    <string name="permission_note">点击未授权项可申请权限；若系统不再弹窗，可前往设置开启</string>
+    <string name="permission_note">点击未授权项即可申请系统权限</string>
     <string name="permission_granted">已授权</string>
     <string name="permission_denied">未授权</string>
 
@@ -47,7 +47,15 @@
     <string name="perm_phone_state">电话状态</string>
     <string name="perm_activity">运动与健身</string>
     <string name="perm_bluetooth">附近设备</string>
-    <string name="perm_storage">存储访问</string>
+    <string name="perm_storage">媒体图片</string>
+    <string name="perm_media_video">媒体视频</string>
+    <string name="perm_media_audio">媒体音频</string>
+    <string name="perm_calendar">日历</string>
+    <string name="perm_sms">短信</string>
+    <string name="perm_call_log">通话记录</string>
+    <string name="perm_body_sensors">身体传感器</string>
+    <string name="perm_nearby_wifi">附近 Wi-Fi</string>
+    <string name="perm_bluetooth_scan">蓝牙扫描</string>
 
     <string name="info_model">型号</string>
     <string name="info_manufacturer">制造商</string>
@@ -160,11 +168,18 @@
     <string name="permission_already_granted">该权限已授权</string>
 
     <string name="preferences_title">偏好设置</string>
-    <string name="orange_theme_title">活力橙主题</string>
-    <string name="orange_theme_summary">为界面换上温暖明亮的橙色</string>
-    <string name="orange_theme_enabled">已开启</string>
-    <string name="orange_theme_disabled">已关闭</string>
+    <string name="theme_title">外观主题</string>
+    <string name="theme_teal">青碧</string>
+    <string name="theme_orange">活力橙</string>
+    <string name="theme_indigo">靛蓝</string>
+    <string name="shortcuts_title">快捷设置</string>
+    <string name="permission_entry_title">权限管理</string>
+    <string name="permission_entry_summary">查看并申请设备权限</string>
+    <string name="notification_entry_title">通知提醒</string>
+    <string name="notification_entry_summary">计划到期时发送系统通知</string>
+    <string name="notification_on">已开启</string>
+    <string name="notification_off">去开启</string>
     <string name="device_entry_title">设备信息</string>
     <string name="device_entry_summary">查看硬件、存储与系统状态</string>
-    <string name="app_version">insist · v1.3.0</string>
+    <string name="app_version">insist · v1.3.5</string>
 </resources>

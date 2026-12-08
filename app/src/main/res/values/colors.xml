@@ -33,4 +33,21 @@
     <color name="orange_on_surface_variant">#78716C</color>
     <color name="orange_outline_variant">#F2E3D8</color>
     <color name="orange_progress_track">#FBE3D0</color>
+
+    <!-- 靛蓝主题 -->
+    <color name="indigo_primary">#4F46E5</color>
+    <color name="indigo_on_primary">#FFFFFF</color>
+    <color name="indigo_primary_container">#E0E7FF</color>
+    <color name="indigo_on_primary_container">#312E81</color>
+    <color name="indigo_surface">#F7F7FD</color>
+    <color name="indigo_surface_container">#FFFFFF</color>
+    <color name="indigo_on_surface">#16161D</color>
+    <color name="indigo_on_surface_variant">#5F6072</color>
+    <color name="indigo_outline_variant">#E4E4F0</color>
+    <color name="indigo_progress_track">#E0E1F5</color>
+
+    <!-- 主题色块 -->
+    <color name="swatch_teal">#0F766E</color>
+    <color name="swatch_orange">#EA580C</color>
+    <color name="swatch_indigo">#4F46E5</color>
 </resources>

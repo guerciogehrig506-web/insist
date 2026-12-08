@@ -144,49 +144,47 @@ class TodayFragment : Fragment() {
         }
 
         val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.add_task_details)
             .setView(dialogBinding.root)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.add_task, null)
             .create()
-        dialog.setOnShowListener {
-            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-                val title = dialogBinding.dialogTaskTitle.text.toString().trim()
-                if (title.isEmpty()) {
-                    dialogBinding.dialogTaskTitleLayout.error =
-                        getString(R.string.task_title_required)
-                    return@setOnClickListener
-                }
-
-                val isHabit = dialogBinding.taskTypeGroup.checkedButtonId == R.id.typeHabitButton
-                val repeatMode = when {
-                    isHabit || dialogBinding.repeatGroup.checkedButtonId == R.id.repeatDailyButton ->
-                        RepeatMode.DAILY
-                    dialogBinding.repeatGroup.checkedButtonId == R.id.repeatWeeklyButton ->
-                        RepeatMode.WEEKLY
-                    else -> RepeatMode.NONE
-                }
-                val task = TaskItem(
-                    id = UUID.randomUUID().toString(),
-                    title = title,
-                    createdAt = System.currentTimeMillis(),
-                    reminderAt = reminderAt,
-                    repeatMode = repeatMode,
-                    isHabit = isHabit,
-                )
-                tasks.add(task)
-                taskStore.save(tasks)
-                ReminderScheduler.schedule(requireContext(), task)
-                binding.taskInput.setText("")
-                binding.taskInputLayout.error = null
-                renderTasks()
-                dialog.dismiss()
-                Snackbar.make(
-                    binding.root,
-                    if (isHabit) R.string.habit_added else R.string.task_added,
-                    Snackbar.LENGTH_SHORT,
-                ).show()
+        dialogBinding.cancelButton.setOnClickListener {
+            dialog.dismiss()
+        }
+        dialogBinding.addButton.setOnClickListener {
+            val title = dialogBinding.dialogTaskTitle.text.toString().trim()
+            if (title.isEmpty()) {
+                dialogBinding.dialogTaskTitleLayout.error =
+                    getString(R.string.task_title_required)
+                return@setOnClickListener
             }
+
+            val isHabit = dialogBinding.taskTypeGroup.checkedButtonId == R.id.typeHabitButton
+            val repeatMode = when {
+                isHabit || dialogBinding.repeatGroup.checkedButtonId == R.id.repeatDailyButton ->
+                    RepeatMode.DAILY
+                dialogBinding.repeatGroup.checkedButtonId == R.id.repeatWeeklyButton ->
+                    RepeatMode.WEEKLY
+                else -> RepeatMode.NONE
+            }
+            val task = TaskItem(
+                id = UUID.randomUUID().toString(),
+                title = title,
+                createdAt = System.currentTimeMillis(),
+                reminderAt = reminderAt,
+                repeatMode = repeatMode,
+                isHabit = isHabit,
+            )
+            tasks.add(task)
+            taskStore.save(tasks)
+            ReminderScheduler.schedule(requireContext(), task)
+            binding.taskInput.setText("")
+            binding.taskInputLayout.error = null
+            renderTasks()
+            dialog.dismiss()
+            Snackbar.make(
+                binding.root,
+                if (isHabit) R.string.habit_added else R.string.task_added,
+                Snackbar.LENGTH_SHORT,
+            ).show()
         }
         dialog.show()
     }

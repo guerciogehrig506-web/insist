@@ -1,6 +1,7 @@
 package com.example.insist
 
 import android.app.ActivityManager
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -125,15 +126,23 @@ class DeviceFragment : Fragment() {
 
     private fun buildPermissionRows() {
         val permissions = listOf(
-            getString(R.string.perm_notification) to android.Manifest.permission.POST_NOTIFICATIONS,
-            getString(R.string.perm_camera) to android.Manifest.permission.CAMERA,
-            getString(R.string.perm_microphone) to android.Manifest.permission.RECORD_AUDIO,
-            getString(R.string.perm_location) to android.Manifest.permission.ACCESS_FINE_LOCATION,
-            getString(R.string.perm_contacts) to android.Manifest.permission.READ_CONTACTS,
-            getString(R.string.perm_phone_state) to android.Manifest.permission.READ_PHONE_STATE,
-            getString(R.string.perm_activity) to android.Manifest.permission.ACTIVITY_RECOGNITION,
-            getString(R.string.perm_bluetooth) to android.Manifest.permission.BLUETOOTH_CONNECT,
-            getString(R.string.perm_storage) to android.Manifest.permission.READ_MEDIA_IMAGES,
+            getString(R.string.perm_notification) to Manifest.permission.POST_NOTIFICATIONS,
+            getString(R.string.perm_camera) to Manifest.permission.CAMERA,
+            getString(R.string.perm_microphone) to Manifest.permission.RECORD_AUDIO,
+            getString(R.string.perm_location) to Manifest.permission.ACCESS_FINE_LOCATION,
+            getString(R.string.perm_contacts) to Manifest.permission.READ_CONTACTS,
+            getString(R.string.perm_phone_state) to Manifest.permission.READ_PHONE_STATE,
+            getString(R.string.perm_activity) to Manifest.permission.ACTIVITY_RECOGNITION,
+            getString(R.string.perm_bluetooth) to Manifest.permission.BLUETOOTH_CONNECT,
+            getString(R.string.perm_bluetooth_scan) to Manifest.permission.BLUETOOTH_SCAN,
+            getString(R.string.perm_calendar) to Manifest.permission.READ_CALENDAR,
+            getString(R.string.perm_sms) to Manifest.permission.READ_SMS,
+            getString(R.string.perm_call_log) to Manifest.permission.READ_CALL_LOG,
+            getString(R.string.perm_body_sensors) to Manifest.permission.BODY_SENSORS,
+            getString(R.string.perm_nearby_wifi) to Manifest.permission.NEARBY_WIFI_DEVICES,
+            getString(R.string.perm_storage) to Manifest.permission.READ_MEDIA_IMAGES,
+            getString(R.string.perm_media_video) to Manifest.permission.READ_MEDIA_VIDEO,
+            getString(R.string.perm_media_audio) to Manifest.permission.READ_MEDIA_AUDIO,
         )
 
         binding.permissionContainer.removeAllViews()

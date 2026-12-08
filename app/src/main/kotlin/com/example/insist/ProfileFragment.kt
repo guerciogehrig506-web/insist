@@ -1,15 +1,19 @@
 package com.example.insist
 
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Patterns
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.example.insist.databinding.FragmentProfileBinding
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.snackbar.Snackbar
 import java.text.SimpleDateFormat
@@ -37,11 +41,17 @@ class ProfileFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupInputs()
-        setupPreferences()
+        setupThemes()
+        setupShortcuts()
         loadProfile()
         binding.saveButton.setOnClickListener {
             saveProfile()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (_binding != null) updateNotificationStatus()
     }
 
     private fun setupInputs() {
@@ -63,27 +73,69 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    private fun setupPreferences() {
-        val orangeEnabled = AppSettings.isOrangeTheme(requireContext())
-        binding.orangeThemeSwitch.isChecked = orangeEnabled
-        binding.orangeThemeSummary.setText(
-            if (orangeEnabled) R.string.orange_theme_enabled else R.string.orange_theme_summary,
-        )
-        binding.orangeThemeSwitch.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked == AppSettings.isOrangeTheme(requireContext())) {
-                return@setOnCheckedChangeListener
-            }
-            AppSettings.setOrangeTheme(requireContext(), isChecked)
-            requireActivity().recreate()
-        }
+    private fun setupThemes() {
+        renderThemeSelection(AppSettings.currentTheme(requireContext()))
+        binding.themeTeal.setOnClickListener { selectTheme(AppTheme.TEAL) }
+        binding.themeOrange.setOnClickListener { selectTheme(AppTheme.ORANGE) }
+        binding.themeIndigo.setOnClickListener { selectTheme(AppTheme.INDIGO) }
+    }
 
+    private fun selectTheme(theme: AppTheme) {
+        if (theme == AppSettings.currentTheme(requireContext())) return
+        AppSettings.setTheme(requireContext(), theme)
+        requireActivity().recreate()
+    }
+
+    private fun renderThemeSelection(theme: AppTheme) {
+        val selectedColor = MaterialColors.getColor(
+            binding.root,
+            androidx.appcompat.R.attr.colorPrimary,
+        )
+        val normalColor = androidx.core.content.ContextCompat.getColor(
+            requireContext(),
+            R.color.divider,
+        )
+        val density = resources.displayMetrics.density
+        val options = listOf(
+            binding.themeTeal to AppTheme.TEAL,
+            binding.themeOrange to AppTheme.ORANGE,
+            binding.themeIndigo to AppTheme.INDIGO,
+        )
+        options.forEach { (card, value) ->
+            val selected = value == theme
+            card.setStrokeColor(if (selected) selectedColor else normalColor)
+            card.strokeWidth = ((if (selected) 2 else 1) * density).toInt()
+        }
+    }
+
+    private fun setupShortcuts() {
         binding.deviceEntry.setOnClickListener {
             (activity as? MainActivity)?.selectTab(R.id.nav_device)
+        }
+        binding.permissionEntry.setOnClickListener {
+            (activity as? MainActivity)?.selectTab(R.id.nav_device)
+        }
+        binding.notificationEntry.setOnClickListener {
+            openNotificationSettings()
         }
         binding.profileHeaderCard.setOnClickListener {
             binding.profileScrollView.smoothScrollTo(0, binding.personalDetailsCard.top)
             binding.nicknameInput.requestFocus()
         }
+        updateNotificationStatus()
+    }
+
+    private fun openNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
+        runCatching { startActivity(intent) }
+    }
+
+    private fun updateNotificationStatus() {
+        val enabled = NotificationManagerCompat.from(requireContext()).areNotificationsEnabled()
+        binding.notificationStatus.setText(
+            if (enabled) R.string.notification_on else R.string.notification_off,
+        )
     }
 
     private fun loadProfile() {

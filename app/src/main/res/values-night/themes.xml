@@ -6,9 +6,14 @@
     <item name="colorOnPrimaryContainer">@color/brand_on_primary_container</item>
     <item name="colorSecondary">@color/brand_primary</item>
     <item name="colorOnSecondary">@color/brand_on_primary</item>
+    <item name="colorSecondaryContainer">@color/brand_primary_container</item>
+    <item name="colorOnSecondaryContainer">@color/brand_on_primary_container</item>
     <item name="android:colorBackground">@color/brand_surface</item>
     <item name="colorSurface">@color/brand_surface</item>
     <item name="colorSurfaceContainerLow">@color/brand_surface_container</item>
+    <item name="colorSurfaceContainer">@color/brand_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/brand_surface_container</item>
+    <item name="colorSurfaceContainerHighest">@color/brand_surface_container</item>
     <item name="colorOnSurface">@color/brand_on_surface</item>
     <item name="colorOnSurfaceVariant">@color/brand_on_surface_variant</item>
     <item name="colorOutlineVariant">@color/brand_outline_variant</item>
@@ -27,12 +32,36 @@
     <item name="colorOnPrimaryContainer">@color/orange_on_primary_container</item>
     <item name="colorSecondary">@color/orange_primary</item>
     <item name="colorOnSecondary">@color/orange_on_primary</item>
+    <item name="colorSecondaryContainer">@color/orange_primary_container</item>
+    <item name="colorOnSecondaryContainer">@color/orange_on_primary_container</item>
     <item name="android:colorBackground">@color/orange_surface</item>
     <item name="colorSurface">@color/orange_surface</item>
     <item name="colorSurfaceContainerLow">@color/orange_surface_container</item>
+    <item name="colorSurfaceContainer">@color/orange_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/orange_surface_container</item>
+    <item name="colorSurfaceContainerHighest">@color/orange_surface_container</item>
     <item name="colorOnSurface">@color/orange_on_surface</item>
     <item name="colorOnSurfaceVariant">@color/orange_on_surface_variant</item>
     <item name="colorOutlineVariant">@color/orange_outline_variant</item>
-    <item name="android:windowLightStatusBar">false</item>
+  </style>
+
+  <style name="AppTheme.Indigo" parent="Base.AppTheme">
+    <item name="colorPrimary">@color/indigo_primary</item>
+    <item name="colorOnPrimary">@color/indigo_on_primary</item>
+    <item name="colorPrimaryContainer">@color/indigo_primary_container</item>
+    <item name="colorOnPrimaryContainer">@color/indigo_on_primary_container</item>
+    <item name="colorSecondary">@color/indigo_primary</item>
+    <item name="colorOnSecondary">@color/indigo_on_primary</item>
+    <item name="colorSecondaryContainer">@color/indigo_primary_container</item>
+    <item name="colorOnSecondaryContainer">@color/indigo_on_primary_container</item>
+    <item name="android:colorBackground">@color/indigo_surface</item>
+    <item name="colorSurface">@color/indigo_surface</item>
+    <item name="colorSurfaceContainerLow">@color/indigo_surface_container</item>
+    <item name="colorSurfaceContainer">@color/indigo_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/indigo_surface_container</item>
+    <item name="colorSurfaceContainerHighest">@color/indigo_surface_container</item>
+    <item name="colorOnSurface">@color/indigo_on_surface</item>
+    <item name="colorOnSurfaceVariant">@color/indigo_on_surface_variant</item>
+    <item name="colorOutlineVariant">@color/indigo_outline_variant</item>
   </style>
 </resources>
