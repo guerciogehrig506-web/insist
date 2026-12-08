@@ -77,15 +77,23 @@
                     android:textStyle="bold"
                     tools:text="早上好，小林" />
 
-                <ImageView
-                    android:id="@+id/greetingBadge"
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                <TextView
+                    android:id="@+id/greetingBrand"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:alpha="0.92"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_miuix_face"
-                    app:tint="@color/header_on" />
+                    android:alpha="0.95"
+                    android:fontFamily="sans-serif-black"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.02"
+                    android:shadowColor="#33000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="3"
+                    android:text="@string/greeting_brand"
+                    android:textColor="@color/header_on"
+                    android:textSize="27sp"
+                    android:textStyle="italic" />
 
             </LinearLayout>
 

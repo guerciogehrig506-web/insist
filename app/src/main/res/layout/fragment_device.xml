@@ -32,15 +32,31 @@
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <!-- 设备基础信息头部 -->
-        <LinearLayout
+        <!-- 设备基础信息头部（右下角完成标记，随主题自适应） -->
+        <FrameLayout
             android:id="@+id/deviceHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:background="@drawable/bg_header_gradient"
-            android:orientation="vertical"
-            android:padding="22dp">
+            android:background="@drawable/bg_header_gradient">
+
+            <ImageView
+                android:id="@+id/deviceHeaderCheck"
+                android:layout_width="112dp"
+                android:layout_height="112dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="10dp"
+                android:layout_marginBottom="6dp"
+                android:alpha="0.3"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_card_check"
+                app:tint="@color/header_on" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="22dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -179,7 +195,9 @@
 
             </LinearLayout>
 
-        </LinearLayout>
+            </LinearLayout>
+
+        </FrameLayout>
 
         <!-- 内存与存储 -->
         <TextView
@@ -297,18 +315,6 @@
                 app:beamCornerRadius="26dp"
                 app:beamStrokeWidth="2dp" />
 
-            <!-- 右下角完成标记（随主题色自适应） -->
-            <ImageView
-                android:layout_width="100dp"
-                android:layout_height="100dp"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="8dp"
-                android:layout_marginBottom="8dp"
-                android:alpha="0.24"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_card_check"
-                app:tint="?attr/colorPrimary" />
-
         </FrameLayout>
 
         <!-- 实时状态 -->
@@ -355,18 +361,6 @@
                 android:layout_height="match_parent"
                 app:beamCornerRadius="26dp"
                 app:beamStrokeWidth="2dp" />
-
-            <!-- 右下角完成标记（随主题色自适应） -->
-            <ImageView
-                android:layout_width="100dp"
-                android:layout_height="100dp"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="8dp"
-                android:layout_marginBottom="8dp"
-                android:alpha="0.24"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_card_check"
-                app:tint="?attr/colorPrimary" />
 
         </FrameLayout>
 
@@ -454,18 +448,6 @@
                 app:beamCornerRadius="26dp"
                 app:beamStrokeWidth="2dp" />
 
-            <!-- 右下角完成标记（随主题色自适应） -->
-            <ImageView
-                android:layout_width="100dp"
-                android:layout_height="100dp"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="8dp"
-                android:layout_marginBottom="8dp"
-                android:alpha="0.24"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_card_check"
-                app:tint="?attr/colorPrimary" />
-
         </FrameLayout>
 
         <!-- 系统详情（可折叠） -->
@@ -536,18 +518,6 @@
                 android:layout_height="match_parent"
                 app:beamCornerRadius="26dp"
                 app:beamStrokeWidth="2dp" />
-
-            <!-- 右下角完成标记（随主题色自适应） -->
-            <ImageView
-                android:layout_width="100dp"
-                android:layout_height="100dp"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="8dp"
-                android:layout_marginBottom="8dp"
-                android:alpha="0.24"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_card_check"
-                app:tint="?attr/colorPrimary" />
 
         </FrameLayout>
 

@@ -182,7 +182,8 @@
     <string name="notification_off">去开启</string>
     <string name="device_entry_title">设备信息</string>
     <string name="device_entry_summary">查看硬件、存储与系统状态</string>
-    <string name="app_version">insist · v1.4.5</string>
+    <string name="app_version">insist · v1.4.6</string>
+    <string name="greeting_brand">Trae</string>
 
     <!-- v1.4 记录 -->
     <string name="records_title">记录</string>
