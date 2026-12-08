@@ -57,6 +57,7 @@ class DeviceFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        AppSettings.applyHeaderGradient(binding.deviceHeader)
         bindStaticInfo()
         buildRealtimeRows()
         buildPermissionRows()

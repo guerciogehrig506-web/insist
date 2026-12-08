@@ -21,4 +21,16 @@
     <color name="status_granted_fg">#6EE7B7</color>
     <color name="status_denied_bg">#232C29</color>
     <color name="status_denied_fg">#9AA5A1</color>
+
+    <!-- 活力橙主题（深色） -->
+    <color name="orange_primary">#FDBA74</color>
+    <color name="orange_on_primary">#431407</color>
+    <color name="orange_primary_container">#7C2D12</color>
+    <color name="orange_on_primary_container">#FFEDD5</color>
+    <color name="orange_surface">#120C08</color>
+    <color name="orange_surface_container">#211711</color>
+    <color name="orange_on_surface">#FAFAF9</color>
+    <color name="orange_on_surface_variant">#D6D3D1</color>
+    <color name="orange_outline_variant">#443127</color>
+    <color name="orange_progress_track">#3B2517</color>
 </resources>

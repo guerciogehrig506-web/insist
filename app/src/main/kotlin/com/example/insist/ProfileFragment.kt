@@ -36,6 +36,7 @@ class ProfileFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupInputs()
+        setupPreferences()
         loadProfile()
         binding.saveButton.setOnClickListener {
             saveProfile()
@@ -58,6 +59,29 @@ class ProfileFragment : Fragment() {
         }
         binding.emailInput.doAfterTextChanged {
             binding.emailLayout.error = null
+        }
+    }
+
+    private fun setupPreferences() {
+        val orangeEnabled = AppSettings.isOrangeTheme(requireContext())
+        binding.orangeThemeSwitch.isChecked = orangeEnabled
+        binding.orangeThemeSummary.setText(
+            if (orangeEnabled) R.string.orange_theme_enabled else R.string.orange_theme_summary,
+        )
+        binding.orangeThemeSwitch.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked == AppSettings.isOrangeTheme(requireContext())) {
+                return@setOnCheckedChangeListener
+            }
+            AppSettings.setOrangeTheme(requireContext(), isChecked)
+            requireActivity().recreate()
+        }
+
+        binding.deviceEntry.setOnClickListener {
+            (activity as? MainActivity)?.selectTab(R.id.nav_device)
+        }
+        binding.profileHeaderCard.setOnClickListener {
+            binding.profileScrollView.smoothScrollTo(0, binding.personalDetailsCard.top)
+            binding.nicknameInput.requestFocus()
         }
     }
 

@@ -34,6 +34,7 @@
 
         <!-- 设备基础信息头部 -->
         <LinearLayout
+            android:id="@+id/deviceHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
@@ -237,7 +238,7 @@
                     android:layout_marginTop="12dp"
                     android:max="100"
                     app:indicatorColor="?attr/colorPrimary"
-                    app:trackColor="@color/progress_track"
+                    app:trackColor="?attr/colorOutlineVariant"
                     app:trackCornerRadius="5dp"
                     app:trackThickness="10dp" />
 
@@ -278,7 +279,7 @@
                     android:layout_marginTop="12dp"
                     android:max="100"
                     app:indicatorColor="?attr/colorPrimary"
-                    app:trackColor="@color/progress_track"
+                    app:trackColor="?attr/colorOutlineVariant"
                     app:trackCornerRadius="5dp"
                     app:trackThickness="10dp" />
 

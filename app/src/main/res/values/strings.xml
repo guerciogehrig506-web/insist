@@ -100,4 +100,39 @@
         <item>其他</item>
         <item>保密</item>
     </string-array>
+
+    <!-- v1.2 今日与主题 -->
+    <string name="nav_today">今日</string>
+    <string name="today_title">今日</string>
+    <string name="today_subtitle">把重要的小事，一件件完成</string>
+    <string name="today_progress">今日进度</string>
+    <string name="today_progress_count">%1$d / %2$d 项已完成</string>
+    <string name="today_empty_progress">从一件小事开始吧</string>
+    <string name="today_all_done">今日事项全部完成，辛苦了</string>
+    <string name="quick_add_title">快速添加</string>
+    <string name="quick_add_hint">想做点什么？</string>
+    <string name="quick_add_example">例如：晚上八点阅读 30 分钟</string>
+    <string name="add_task">添加</string>
+    <string name="task_title_required">先写下待办内容</string>
+    <string name="pending_tasks">待办事项</string>
+    <string name="completed_tasks">已完成</string>
+    <string name="task_count">%1$d 项</string>
+    <string name="task_empty">还没有待办，从添加第一件小事开始</string>
+    <string name="pending_empty">待办已全部完成，享受当下吧</string>
+    <string name="task_added">已添加待办</string>
+    <string name="task_completed">已完成，继续保持</string>
+    <string name="task_deleted">待办已删除</string>
+    <string name="undo">撤销</string>
+    <string name="delete_task">删除待办</string>
+    <string name="task_created_at">%1$s 添加</string>
+    <string name="task_completed_at">%1$s 完成</string>
+
+    <string name="preferences_title">偏好设置</string>
+    <string name="orange_theme_title">活力橙主题</string>
+    <string name="orange_theme_summary">为界面换上温暖明亮的橙色</string>
+    <string name="orange_theme_enabled">已开启</string>
+    <string name="orange_theme_disabled">已关闭</string>
+    <string name="device_entry_title">设备信息</string>
+    <string name="device_entry_summary">查看硬件、存储与系统状态</string>
+    <string name="app_version">insist · v1.2.0</string>
 </resources>

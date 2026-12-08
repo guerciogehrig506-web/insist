@@ -18,4 +18,19 @@
   </style>
 
   <style name="AppTheme" parent="Base.AppTheme" />
+
+  <style name="AppTheme.Orange" parent="Base.AppTheme">
+    <item name="colorPrimary">@color/orange_primary</item>
+    <item name="colorOnPrimary">@color/orange_on_primary</item>
+    <item name="colorPrimaryContainer">@color/orange_primary_container</item>
+    <item name="colorOnPrimaryContainer">@color/orange_on_primary_container</item>
+    <item name="colorSecondary">@color/orange_primary</item>
+    <item name="colorOnSecondary">@color/orange_on_primary</item>
+    <item name="android:colorBackground">@color/orange_surface</item>
+    <item name="colorSurface">@color/orange_surface</item>
+    <item name="colorSurfaceContainerLow">@color/orange_surface_container</item>
+    <item name="colorOnSurface">@color/orange_on_surface</item>
+    <item name="colorOnSurfaceVariant">@color/orange_on_surface_variant</item>
+    <item name="colorOutlineVariant">@color/orange_outline_variant</item>
+  </style>
 </resources>
