@@ -10,9 +10,14 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import com.example.insist.databinding.DialogAddTaskBinding
 import com.example.insist.databinding.FragmentTodayBinding
+import com.example.insist.databinding.ViewHabitItemBinding
 import com.example.insist.databinding.ViewTaskItemBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -25,6 +30,7 @@ class TodayFragment : Fragment() {
     private lateinit var taskStore: TaskStore
     private var tasks = mutableListOf<TaskItem>()
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+    private val dateTimeFormat = SimpleDateFormat("M月d日 HH:mm", Locale.getDefault())
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -71,11 +77,11 @@ class TodayFragment : Fragment() {
 
     private fun setupQuickAdd() {
         binding.addTaskButton.setOnClickListener {
-            addTask()
+            showAddTaskDialog()
         }
         binding.taskInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
-                addTask()
+                showAddTaskDialog()
                 true
             } else {
                 false
@@ -86,32 +92,126 @@ class TodayFragment : Fragment() {
         }
     }
 
-    private fun addTask() {
-        val title = binding.taskInput.text.toString().trim()
-        if (title.isEmpty()) {
-            binding.taskInputLayout.error = getString(R.string.task_title_required)
-            return
+    private fun showAddTaskDialog() {
+        hideKeyboard()
+        val dialogBinding = DialogAddTaskBinding.inflate(layoutInflater)
+        val initialTitle = binding.taskInput.text.toString().trim()
+        dialogBinding.dialogTaskTitle.setText(initialTitle)
+        dialogBinding.dialogTaskTitle.setSelection(initialTitle.length)
+        dialogBinding.taskTypeGroup.check(R.id.typeTaskButton)
+        dialogBinding.repeatGroup.check(R.id.repeatNoneButton)
+
+        var reminderAt: Long? = null
+        dialogBinding.taskTypeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val isHabit = checkedId == R.id.typeHabitButton
+            dialogBinding.repeatNoneButton.isEnabled = !isHabit
+            dialogBinding.repeatWeeklyButton.isEnabled = !isHabit
+            if (isHabit) {
+                dialogBinding.repeatGroup.check(R.id.repeatDailyButton)
+            }
+        }
+        dialogBinding.dialogTaskTitle.doAfterTextChanged {
+            dialogBinding.dialogTaskTitleLayout.error = null
+        }
+        dialogBinding.reminderInput.doAfterTextChanged {
+            if (it.isNullOrEmpty()) reminderAt = null
+        }
+        dialogBinding.reminderInput.setOnClickListener {
+            val initialTime = Calendar.getInstance().apply {
+                timeInMillis = reminderAt ?: (System.currentTimeMillis() + 60 * 60 * 1000L)
+            }
+            val picker = MaterialTimePicker.Builder()
+                .setTimeFormat(TimeFormat.CLOCK_24H)
+                .setHour(initialTime.get(Calendar.HOUR_OF_DAY))
+                .setMinute(initialTime.get(Calendar.MINUTE))
+                .setTitleText(R.string.reminder_time_title)
+                .build()
+            picker.addOnPositiveButtonClickListener {
+                val selectedAt = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, picker.hour)
+                    set(Calendar.MINUTE, picker.minute)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                    if (timeInMillis <= System.currentTimeMillis()) {
+                        add(Calendar.DAY_OF_YEAR, 1)
+                    }
+                }.timeInMillis
+                reminderAt = selectedAt
+                dialogBinding.reminderInput.setText(dateTimeFormat.format(Date(selectedAt)))
+            }
+            picker.show(childFragmentManager, "task_reminder_time")
         }
 
-        tasks.add(
-            TaskItem(
-                id = UUID.randomUUID().toString(),
-                title = title,
-                createdAt = System.currentTimeMillis(),
-            ),
-        )
-        taskStore.save(tasks)
-        binding.taskInput.setText("")
-        binding.taskInputLayout.error = null
-        hideKeyboard()
-        renderTasks()
-        Snackbar.make(binding.root, R.string.task_added, Snackbar.LENGTH_SHORT).show()
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.add_task_details)
+            .setView(dialogBinding.root)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.add_task, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val title = dialogBinding.dialogTaskTitle.text.toString().trim()
+                if (title.isEmpty()) {
+                    dialogBinding.dialogTaskTitleLayout.error =
+                        getString(R.string.task_title_required)
+                    return@setOnClickListener
+                }
+
+                val isHabit = dialogBinding.taskTypeGroup.checkedButtonId == R.id.typeHabitButton
+                val repeatMode = when {
+                    isHabit || dialogBinding.repeatGroup.checkedButtonId == R.id.repeatDailyButton ->
+                        RepeatMode.DAILY
+                    dialogBinding.repeatGroup.checkedButtonId == R.id.repeatWeeklyButton ->
+                        RepeatMode.WEEKLY
+                    else -> RepeatMode.NONE
+                }
+                val task = TaskItem(
+                    id = UUID.randomUUID().toString(),
+                    title = title,
+                    createdAt = System.currentTimeMillis(),
+                    reminderAt = reminderAt,
+                    repeatMode = repeatMode,
+                    isHabit = isHabit,
+                )
+                tasks.add(task)
+                taskStore.save(tasks)
+                ReminderScheduler.schedule(requireContext(), task)
+                binding.taskInput.setText("")
+                binding.taskInputLayout.error = null
+                renderTasks()
+                dialog.dismiss()
+                Snackbar.make(
+                    binding.root,
+                    if (isHabit) R.string.habit_added else R.string.task_added,
+                    Snackbar.LENGTH_SHORT,
+                ).show()
+            }
+        }
+        dialog.show()
     }
 
     private fun renderTasks() {
-        val pending = tasks.filter { !it.isCompleted }.sortedBy { it.createdAt }
-        val completed = tasks.filter { it.isCompleted }
-            .sortedByDescending { it.completedAt ?: it.createdAt }
+        val now = System.currentTimeMillis()
+        val tomorrow = Calendar.getInstance().apply {
+            timeInMillis = now
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            add(Calendar.DAY_OF_YEAR, 1)
+        }.timeInMillis
+        val pending = tasks.filter {
+            !it.isHabit && !it.isCompleted && it.createdAt < tomorrow
+        }.sortedBy { it.createdAt }
+        val completed = tasks.filter {
+            !it.isHabit && it.isCompleted && it.completedAt?.let { completedAt ->
+                ReminderScheduler.isSameDay(completedAt, now)
+            } == true
+        }.sortedByDescending { it.completedAt ?: it.createdAt }
+        val habits = tasks.filter { it.isHabit }.sortedBy { it.createdAt }
+
+        renderHabits(habits)
 
         binding.pendingCount.text = getString(R.string.task_count, pending.size)
         binding.taskListContainer.removeAllViews()
@@ -120,7 +220,11 @@ class TodayFragment : Fragment() {
         }
         binding.emptyState.visibility = if (pending.isEmpty()) View.VISIBLE else View.GONE
         binding.emptyState.setText(
-            if (tasks.isEmpty()) R.string.task_empty else R.string.pending_empty,
+            if (pending.isEmpty() && completed.isEmpty()) {
+                R.string.task_empty
+            } else {
+                R.string.pending_empty
+            },
         )
 
         binding.completedHeader.visibility = if (completed.isEmpty()) View.GONE else View.VISIBLE
@@ -131,15 +235,115 @@ class TodayFragment : Fragment() {
             addTaskRow(binding.completedListContainer, task)
         }
 
-        val total = tasks.size
-        val percent = if (total == 0) 0 else completed.size * 100 / total
+        val checkedHabits = habits.count { habit ->
+            habit.lastCheckIn?.let { ReminderScheduler.isSameDay(it, now) } == true
+        }
+        val total = pending.size + completed.size + habits.size
+        val completedTotal = completed.size + checkedHabits
+        val percent = if (total == 0) 0 else completedTotal * 100 / total
         binding.todayProgressBar.setProgressCompat(percent, true)
         binding.progressPercent.text = "$percent%"
         binding.todayProgressCount.text = when {
             total == 0 -> getString(R.string.today_empty_progress)
-            completed.size == total -> getString(R.string.today_all_done)
-            else -> getString(R.string.today_progress_count, completed.size, total)
+            completedTotal == total -> getString(R.string.today_all_done)
+            else -> getString(R.string.today_progress_count, completedTotal, total)
         }
+    }
+
+    private fun renderHabits(habits: List<TaskItem>) {
+        binding.habitHeader.visibility = if (habits.isEmpty()) View.GONE else View.VISIBLE
+        binding.habitCard.visibility = if (habits.isEmpty()) View.GONE else View.VISIBLE
+        binding.habitCount.text = getString(R.string.task_count, habits.size)
+        binding.habitListContainer.removeAllViews()
+
+        val now = System.currentTimeMillis()
+        habits.forEach { habit ->
+            val row = ViewHabitItemBinding.inflate(
+                layoutInflater,
+                binding.habitListContainer,
+                false,
+            )
+            val checkedToday = habit.lastCheckIn?.let {
+                ReminderScheduler.isSameDay(it, now)
+            } == true
+            val currentStreak = if (
+                checkedToday || habit.lastCheckIn?.let { isYesterday(it, now) } == true
+            ) {
+                habit.streak
+            } else {
+                0
+            }
+            val reminder = habit.reminderAt?.let {
+                getString(R.string.habit_reminder_at, dateTimeFormat.format(Date(it)))
+            }
+            row.habitTitle.text = habit.title
+            row.habitMeta.text = listOfNotNull(
+                getString(R.string.repeat_daily),
+                reminder,
+            ).joinToString(" · ")
+            row.habitStreak.text = getString(R.string.habit_streak, currentStreak)
+            row.checkInButton.setText(
+                if (checkedToday) R.string.habit_checked_today else R.string.habit_check_in,
+            )
+            row.checkInButton.isEnabled = !checkedToday
+            row.checkInButton.setOnClickListener {
+                checkInHabit(habit.id)
+            }
+            row.deleteHabitButton.setOnClickListener {
+                deleteHabit(habit.id)
+            }
+            binding.habitListContainer.addView(row.root)
+        }
+    }
+
+    private fun checkInHabit(habitId: String) {
+        val habit = tasks.find { it.id == habitId && it.isHabit } ?: return
+        val now = System.currentTimeMillis()
+        if (habit.lastCheckIn?.let { ReminderScheduler.isSameDay(it, now) } == true) return
+
+        habit.streak = if (habit.lastCheckIn?.let { isYesterday(it, now) } == true) {
+            habit.streak + 1
+        } else {
+            1
+        }
+        habit.lastCheckIn = now
+        val currentReminder = habit.reminderAt
+        if (
+            currentReminder != null && habit.repeatMode != RepeatMode.NONE &&
+            (currentReminder <= now || ReminderScheduler.isSameDay(currentReminder, now))
+        ) {
+            habit.reminderAt = ReminderScheduler.nextOccurrence(
+                currentReminder,
+                habit.repeatMode,
+                now,
+            )
+            ReminderScheduler.schedule(requireContext(), habit)
+        }
+        taskStore.save(tasks)
+        renderTasks()
+        Snackbar.make(
+            binding.root,
+            getString(R.string.habit_check_in_success, habit.streak),
+            Snackbar.LENGTH_SHORT,
+        ).show()
+    }
+
+    private fun deleteHabit(habitId: String) {
+        val index = tasks.indexOfFirst { it.id == habitId && it.isHabit }
+        if (index < 0) return
+        val removed = tasks.removeAt(index)
+        ReminderScheduler.cancel(requireContext(), removed.id)
+        taskStore.save(tasks)
+        renderTasks()
+
+        Snackbar.make(binding.root, R.string.habit_deleted, Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo) {
+                tasks.add(index.coerceAtMost(tasks.size), removed)
+                taskStore.save(tasks)
+                ReminderScheduler.schedule(requireContext(), removed)
+                renderTasks()
+            }
+            .show()
     }
 
     private fun addTaskRow(container: ViewGroup, task: TaskItem) {
@@ -153,7 +357,7 @@ class TodayFragment : Fragment() {
         }
         row.taskTitle.alpha = if (task.isCompleted) 0.5f else 1f
         row.taskMeta.alpha = if (task.isCompleted) 0.6f else 1f
-        row.taskMeta.text = if (task.isCompleted) {
+        val status = if (task.isCompleted) {
             getString(
                 R.string.task_completed_at,
                 timeFormat.format(Date(task.completedAt ?: task.createdAt)),
@@ -161,6 +365,19 @@ class TodayFragment : Fragment() {
         } else {
             getString(R.string.task_created_at, timeFormat.format(Date(task.createdAt)))
         }
+        val repeat = when (task.repeatMode) {
+            RepeatMode.NONE -> null
+            RepeatMode.DAILY -> getString(R.string.repeat_daily)
+            RepeatMode.WEEKLY -> getString(R.string.repeat_weekly)
+        }
+        val reminder = if (task.isCompleted) {
+            null
+        } else {
+            task.reminderAt?.let {
+                getString(R.string.task_reminder_at, dateTimeFormat.format(Date(it)))
+            }
+        }
+        row.taskMeta.text = listOfNotNull(status, repeat, reminder).joinToString(" · ")
 
         row.taskCheckBox.setOnCheckedChangeListener { _, isChecked ->
             updateTaskStatus(task.id, isChecked)
@@ -173,8 +390,32 @@ class TodayFragment : Fragment() {
 
     private fun updateTaskStatus(taskId: String, completed: Boolean) {
         val task = tasks.find { it.id == taskId } ?: return
+        val now = System.currentTimeMillis()
         task.isCompleted = completed
-        task.completedAt = if (completed) System.currentTimeMillis() else null
+        task.completedAt = if (completed) now else null
+
+        if (completed) {
+            ReminderScheduler.cancel(requireContext(), task.id)
+            createNextTask(task, now)?.let { nextTask ->
+                tasks.add(nextTask)
+                ReminderScheduler.schedule(requireContext(), nextTask)
+            }
+        } else {
+            val generated = tasks.filter { it.generatedFromId == task.id }
+            generated.forEach { ReminderScheduler.cancel(requireContext(), it.id) }
+            tasks.removeAll { it.generatedFromId == task.id }
+            task.reminderAt?.let {
+                if (it <= now && task.repeatMode != RepeatMode.NONE) {
+                    task.reminderAt = ReminderScheduler.nextOccurrence(
+                        it,
+                        task.repeatMode,
+                        now,
+                    )
+                }
+            }
+            ReminderScheduler.schedule(requireContext(), task)
+        }
+
         taskStore.save(tasks)
         renderTasks()
 
@@ -187,10 +428,25 @@ class TodayFragment : Fragment() {
         }
     }
 
+    private fun createNextTask(task: TaskItem, now: Long): TaskItem? {
+        if (task.isHabit || task.repeatMode == RepeatMode.NONE) return null
+        return TaskItem(
+            id = UUID.randomUUID().toString(),
+            title = task.title,
+            createdAt = ReminderScheduler.nextOccurrence(task.createdAt, task.repeatMode, now),
+            reminderAt = task.reminderAt?.let {
+                ReminderScheduler.nextOccurrence(it, task.repeatMode, now)
+            },
+            repeatMode = task.repeatMode,
+            generatedFromId = task.id,
+        )
+    }
+
     private fun deleteTask(taskId: String) {
         val index = tasks.indexOfFirst { it.id == taskId }
         if (index < 0) return
         val removed = tasks.removeAt(index)
+        ReminderScheduler.cancel(requireContext(), removed.id)
         taskStore.save(tasks)
         renderTasks()
 
@@ -198,9 +454,18 @@ class TodayFragment : Fragment() {
             .setAction(R.string.undo) {
                 tasks.add(index.coerceAtMost(tasks.size), removed)
                 taskStore.save(tasks)
+                ReminderScheduler.schedule(requireContext(), removed)
                 renderTasks()
             }
             .show()
+    }
+
+    private fun isYesterday(timestamp: Long, now: Long): Boolean {
+        val yesterday = Calendar.getInstance().apply {
+            timeInMillis = now
+            add(Calendar.DAY_OF_YEAR, -1)
+        }.timeInMillis
+        return ReminderScheduler.isSameDay(timestamp, yesterday)
     }
 
     private fun hideKeyboard() {

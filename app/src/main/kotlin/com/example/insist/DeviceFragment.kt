@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -16,15 +17,20 @@ import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import com.example.insist.databinding.FragmentDeviceBinding
 import com.example.insist.databinding.ViewInfoRowBinding
 import com.example.insist.databinding.ViewPermissionRowBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,6 +42,17 @@ class DeviceFragment : Fragment() {
 
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val realtimeValues = mutableMapOf<RealtimeKey, TextView>()
+    private val permissionPreferences by lazy {
+        requireContext().applicationContext.getSharedPreferences(
+            RUNTIME_PERMISSIONS,
+            Context.MODE_PRIVATE,
+        )
+    }
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        if (_binding != null) buildPermissionRows()
+    }
 
     private val refreshRunnable = object : Runnable {
         override fun run() {
@@ -67,6 +84,7 @@ class DeviceFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        buildPermissionRows()
         refreshHandler.post(refreshRunnable)
     }
 
@@ -118,6 +136,7 @@ class DeviceFragment : Fragment() {
             getString(R.string.perm_storage) to android.Manifest.permission.READ_MEDIA_IMAGES,
         )
 
+        binding.permissionContainer.removeAllViews()
         permissions.forEach { (label, permission) ->
             val row = ViewPermissionRowBinding.inflate(layoutInflater, binding.permissionContainer, false)
             val granted = ContextCompat.checkSelfPermission(
@@ -141,8 +160,46 @@ class DeviceFragment : Fragment() {
                     if (granted) R.color.status_granted_fg else R.color.status_denied_fg,
                 ),
             )
+            row.root.setOnClickListener {
+                if (granted) {
+                    Snackbar.make(
+                        binding.root,
+                        R.string.permission_already_granted,
+                        Snackbar.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    requestPermission(permission)
+                }
+            }
             binding.permissionContainer.addView(row.root)
         }
+    }
+
+    private fun requestPermission(permission: String) {
+        val requestedBefore = permissionPreferences.getBoolean(permission, false)
+        if (!requestedBefore || shouldShowRequestPermissionRationale(permission)) {
+            permissionPreferences.edit {
+                putBoolean(permission, true)
+            }
+            permissionLauncher.launch(permission)
+        } else {
+            showPermissionSettingsDialog()
+        }
+    }
+
+    private fun showPermissionSettingsDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.permission_settings_title)
+            .setMessage(R.string.permission_settings_message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.permission_settings_action) { _, _ ->
+                val intent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", requireContext().packageName, null),
+                )
+                startActivity(intent)
+            }
+            .show()
     }
 
     private fun buildSystemRows() {
@@ -365,5 +422,6 @@ class DeviceFragment : Fragment() {
 
     private companion object {
         const val REFRESH_INTERVAL_MS = 3000L
+        const val RUNTIME_PERMISSIONS = "runtime_permissions"
     }
 }

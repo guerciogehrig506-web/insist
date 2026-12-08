@@ -5,12 +5,24 @@ import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 
+enum class RepeatMode {
+    NONE,
+    DAILY,
+    WEEKLY,
+}
+
 data class TaskItem(
     val id: String,
     val title: String,
     val createdAt: Long,
     var isCompleted: Boolean = false,
     var completedAt: Long? = null,
+    var reminderAt: Long? = null,
+    val repeatMode: RepeatMode = RepeatMode.NONE,
+    val isHabit: Boolean = false,
+    var streak: Int = 0,
+    var lastCheckIn: Long? = null,
+    val generatedFromId: String? = null,
 )
 
 class TaskStore(context: Context) {
@@ -34,6 +46,19 @@ class TaskStore(context: Context) {
                             isCompleted = item.optBoolean("isCompleted", false),
                             completedAt = item.optLong("completedAt", 0L)
                                 .takeIf { it > 0L },
+                            reminderAt = item.optLong("reminderAt", 0L)
+                                .takeIf { it > 0L },
+                            repeatMode = runCatching {
+                                RepeatMode.valueOf(
+                                    item.optString("repeatMode", RepeatMode.NONE.name),
+                                )
+                            }.getOrDefault(RepeatMode.NONE),
+                            isHabit = item.optBoolean("isHabit", false),
+                            streak = item.optInt("streak", 0),
+                            lastCheckIn = item.optLong("lastCheckIn", 0L)
+                                .takeIf { it > 0L },
+                            generatedFromId = item.optString("generatedFromId")
+                                .takeIf { it.isNotBlank() },
                         ),
                     )
                 }
@@ -53,6 +78,12 @@ class TaskStore(context: Context) {
                     put("createdAt", task.createdAt)
                     put("isCompleted", task.isCompleted)
                     put("completedAt", task.completedAt ?: 0L)
+                    put("reminderAt", task.reminderAt ?: 0L)
+                    put("repeatMode", task.repeatMode.name)
+                    put("isHabit", task.isHabit)
+                    put("streak", task.streak)
+                    put("lastCheckIn", task.lastCheckIn ?: 0L)
+                    put("generatedFromId", task.generatedFromId.orEmpty())
                 },
             )
         }

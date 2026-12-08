@@ -1,8 +1,13 @@
 package com.example.insist
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -12,6 +17,11 @@ import com.example.insist.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) ReminderScheduler.rescheduleAll(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppSettings.applyTheme(this)
@@ -22,6 +32,8 @@ class MainActivity : AppCompatActivity() {
 
         applySystemBars()
         setupNavigation(savedInstanceState)
+        ReminderScheduler.ensureNotificationChannel(this)
+        requestNotificationPermission()
     }
 
     private fun applySystemBars() {
@@ -52,8 +64,26 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.setOnItemReselectedListener { }
 
         if (savedInstanceState == null) {
-            binding.bottomNav.selectedItemId = R.id.nav_today
+            showScreen(TodayFragment(), TAG_TODAY)
         }
+    }
+
+    private fun requestNotificationPermission() {
+        if (ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            ReminderScheduler.rescheduleAll(this)
+            return
+        }
+
+        val preferences = getSharedPreferences(RUNTIME_PERMISSIONS, MODE_PRIVATE)
+        if (preferences.getBoolean(Manifest.permission.POST_NOTIFICATIONS, false)) return
+        preferences.edit {
+            putBoolean(Manifest.permission.POST_NOTIFICATIONS, true)
+        }
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     fun selectTab(itemId: Int) {
@@ -71,6 +101,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private companion object {
+        const val RUNTIME_PERMISSIONS = "runtime_permissions"
         const val TAG_TODAY = "today"
         const val TAG_DEVICE = "device"
         const val TAG_PROFILE = "profile"

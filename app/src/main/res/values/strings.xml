@@ -16,7 +16,7 @@
     <string name="section_realtime">实时状态</string>
     <string name="section_permission">权限检测</string>
     <string name="section_system">系统详情</string>
-    <string name="permission_note">仅展示当前授权状态，不会主动申请权限</string>
+    <string name="permission_note">点击未授权项可申请权限；若系统不再弹窗，可前往设置开启</string>
     <string name="permission_granted">已授权</string>
     <string name="permission_denied">未授权</string>
 
@@ -127,6 +127,38 @@
     <string name="task_created_at">%1$s 添加</string>
     <string name="task_completed_at">%1$s 完成</string>
 
+    <!-- v1.3 提醒、重复任务与习惯 -->
+    <string name="add_task_details">添加计划</string>
+    <string name="task_type">类型</string>
+    <string name="type_task">待办</string>
+    <string name="type_habit">习惯</string>
+    <string name="repeat_title">重复</string>
+    <string name="repeat_none">不重复</string>
+    <string name="repeat_daily">每天</string>
+    <string name="repeat_weekly">每周</string>
+    <string name="reminder_optional">提醒时间（可选）</string>
+    <string name="reminder_helper">点击选择时间，系统会发送通知提醒</string>
+    <string name="clear_reminder">清除提醒</string>
+    <string name="reminder_time_title">选择提醒时间</string>
+    <string name="task_reminder_at">%1$s 提醒</string>
+    <string name="reminder_channel_name">计划提醒</string>
+    <string name="reminder_channel_description">待办事项和习惯打卡的本地通知</string>
+    <string name="task_reminder_text">该完成这项待办了</string>
+    <string name="habit_reminder_text">记得完成今天的打卡</string>
+    <string name="habit_title">习惯打卡</string>
+    <string name="habit_check_in">打卡</string>
+    <string name="habit_checked_today">今日已打卡</string>
+    <string name="habit_streak">连续 %1$d 天</string>
+    <string name="habit_reminder_at">%1$s 提醒</string>
+    <string name="habit_added">习惯已添加，坚持从今天开始</string>
+    <string name="habit_check_in_success">打卡成功，已连续 %1$d 天</string>
+    <string name="habit_deleted">习惯已删除</string>
+    <string name="delete_habit">删除习惯</string>
+    <string name="permission_settings_title">前往系统设置</string>
+    <string name="permission_settings_message">该权限已被系统停止询问，请在应用设置中手动开启。</string>
+    <string name="permission_settings_action">去设置</string>
+    <string name="permission_already_granted">该权限已授权</string>
+
     <string name="preferences_title">偏好设置</string>
     <string name="orange_theme_title">活力橙主题</string>
     <string name="orange_theme_summary">为界面换上温暖明亮的橙色</string>
@@ -134,5 +166,5 @@
     <string name="orange_theme_disabled">已关闭</string>
     <string name="device_entry_title">设备信息</string>
     <string name="device_entry_summary">查看硬件、存储与系统状态</string>
-    <string name="app_version">insist · v1.2.0</string>
+    <string name="app_version">insist · v1.3.0</string>
 </resources>

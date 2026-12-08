@@ -1,6 +1,5 @@
 package com.example.insist
 
-import android.app.DatePickerDialog
 import android.os.Bundle
 import android.util.Patterns
 import android.view.LayoutInflater
@@ -11,10 +10,12 @@ import androidx.core.content.edit
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.example.insist.databinding.FragmentProfileBinding
+import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.snackbar.Snackbar
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 class ProfileFragment : Fragment() {
     private var _binding: FragmentProfileBinding? = null
@@ -152,24 +153,43 @@ class ProfileFragment : Fragment() {
     }
 
     private fun showBirthdayPicker() {
-        val calendar = Calendar.getInstance()
+        var selection = MaterialDatePicker.todayInUtcMilliseconds()
         val savedBirthday = binding.birthdayInput.text.toString()
         if (savedBirthday.isNotEmpty()) {
             runCatching { dateFormat.parse(savedBirthday) }
                 .getOrNull()
-                ?.let(calendar::setTime)
+                ?.let { savedDate ->
+                    val local = Calendar.getInstance().apply { time = savedDate }
+                    selection = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                        clear()
+                        set(
+                            local.get(Calendar.YEAR),
+                            local.get(Calendar.MONTH),
+                            local.get(Calendar.DAY_OF_MONTH),
+                        )
+                    }.timeInMillis
+                }
         }
 
-        DatePickerDialog(
-            requireContext(),
-            { _, year, month, dayOfMonth ->
-                calendar.set(year, month, dayOfMonth)
-                binding.birthdayInput.setText(dateFormat.format(calendar.time))
-            },
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH),
-        ).show()
+        val picker = MaterialDatePicker.Builder.datePicker()
+            .setTitleText(R.string.birthday)
+            .setSelection(selection)
+            .build()
+        picker.addOnPositiveButtonClickListener { selectedDate ->
+            val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                timeInMillis = selectedDate
+            }
+            binding.birthdayInput.setText(
+                String.format(
+                    Locale.getDefault(),
+                    "%04d-%02d-%02d",
+                    calendar.get(Calendar.YEAR),
+                    calendar.get(Calendar.MONTH) + 1,
+                    calendar.get(Calendar.DAY_OF_MONTH),
+                ),
+            )
+        }
+        picker.show(childFragmentManager, "birthday_picker")
     }
 
     override fun onDestroyView() {
