@@ -201,7 +201,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="24dp"
+                app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp">
@@ -294,8 +294,20 @@
             <com.example.insist.BorderBeamView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                app:beamCornerRadius="24dp"
+                app:beamCornerRadius="26dp"
                 app:beamStrokeWidth="2dp" />
+
+            <!-- 右下角完成标记（随主题色自适应） -->
+            <ImageView
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="8dp"
+                android:layout_marginBottom="8dp"
+                android:alpha="0.24"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_card_check"
+                app:tint="?attr/colorPrimary" />
 
         </FrameLayout>
 
@@ -319,7 +331,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="24dp"
+                app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp">
@@ -341,8 +353,20 @@
             <com.example.insist.BorderBeamView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                app:beamCornerRadius="24dp"
+                app:beamCornerRadius="26dp"
                 app:beamStrokeWidth="2dp" />
+
+            <!-- 右下角完成标记（随主题色自适应） -->
+            <ImageView
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="8dp"
+                android:layout_marginBottom="8dp"
+                android:alpha="0.24"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_card_check"
+                app:tint="?attr/colorPrimary" />
 
         </FrameLayout>
 
@@ -390,7 +414,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="24dp"
+                app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp">
@@ -427,8 +451,20 @@
             <com.example.insist.BorderBeamView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                app:beamCornerRadius="24dp"
+                app:beamCornerRadius="26dp"
                 app:beamStrokeWidth="2dp" />
+
+            <!-- 右下角完成标记（随主题色自适应） -->
+            <ImageView
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="8dp"
+                android:layout_marginBottom="8dp"
+                android:alpha="0.24"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_card_check"
+                app:tint="?attr/colorPrimary" />
 
         </FrameLayout>
 
@@ -476,7 +512,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="24dp"
+                app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp">
@@ -498,8 +534,20 @@
             <com.example.insist.BorderBeamView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                app:beamCornerRadius="24dp"
+                app:beamCornerRadius="26dp"
                 app:beamStrokeWidth="2dp" />
+
+            <!-- 右下角完成标记（随主题色自适应） -->
+            <ImageView
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="8dp"
+                android:layout_marginBottom="8dp"
+                android:alpha="0.24"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_card_check"
+                app:tint="?attr/colorPrimary" />
 
         </FrameLayout>
 
