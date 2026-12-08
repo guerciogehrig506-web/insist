@@ -55,6 +55,7 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_today -> showScreen(TodayFragment(), TAG_TODAY)
+                R.id.nav_records -> showScreen(RecordFragment(), TAG_RECORDS)
                 R.id.nav_device -> showScreen(DeviceFragment(), TAG_DEVICE)
                 R.id.nav_profile -> showScreen(ProfileFragment(), TAG_PROFILE)
                 else -> return@setOnItemSelectedListener false
@@ -103,6 +104,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val RUNTIME_PERMISSIONS = "runtime_permissions"
         const val TAG_TODAY = "today"
+        const val TAG_RECORDS = "records"
         const val TAG_DEVICE = "device"
         const val TAG_PROFILE = "profile"
     }

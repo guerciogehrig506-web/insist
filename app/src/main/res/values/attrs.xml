@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="BorderBeamView">
+        <attr name="beamCornerRadius" format="dimension" />
+        <attr name="beamStrokeWidth" format="dimension" />
+        <attr name="beamDuration" format="integer" />
+    </declare-styleable>
+</resources>
