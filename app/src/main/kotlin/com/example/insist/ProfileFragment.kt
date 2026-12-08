@@ -113,7 +113,10 @@ class ProfileFragment : Fragment() {
             (activity as? MainActivity)?.selectTab(R.id.nav_device)
         }
         binding.permissionEntry.setOnClickListener {
-            (activity as? MainActivity)?.selectTab(R.id.nav_device)
+            (activity as? MainActivity)?.let { mainActivity ->
+                mainActivity.requestPermissionFocus()
+                mainActivity.selectTab(R.id.nav_device)
+            }
         }
         binding.notificationEntry.setOnClickListener {
             openNotificationSettings()
@@ -141,10 +144,9 @@ class ProfileFragment : Fragment() {
     private fun loadProfile() {
         with(binding) {
             nicknameInput.setText(profilePreferences.getString(KEY_NICKNAME, ""))
-            realNameInput.setText(profilePreferences.getString(KEY_REAL_NAME, ""))
             genderInput.setText(profilePreferences.getString(KEY_GENDER, ""), false)
             birthdayInput.setText(profilePreferences.getString(KEY_BIRTHDAY, ""))
-            phoneInput.setText(profilePreferences.getString(KEY_PHONE, ""))
+            qqInput.setText(profilePreferences.getString(KEY_QQ, ""))
             emailInput.setText(profilePreferences.getString(KEY_EMAIL, ""))
             bioInput.setText(profilePreferences.getString(KEY_BIO, ""))
         }
@@ -157,10 +159,9 @@ class ProfileFragment : Fragment() {
         with(binding) {
             profilePreferences.edit {
                 putString(KEY_NICKNAME, nicknameInput.text.toString().trim())
-                putString(KEY_REAL_NAME, realNameInput.text.toString().trim())
                 putString(KEY_GENDER, genderInput.text.toString())
                 putString(KEY_BIRTHDAY, birthdayInput.text.toString())
-                putString(KEY_PHONE, phoneInput.text.toString().trim())
+                putString(KEY_QQ, qqInput.text.toString().trim())
                 putString(KEY_EMAIL, emailInput.text.toString().trim())
                 putString(KEY_BIO, bioInput.text.toString().trim())
             }
@@ -192,9 +193,9 @@ class ProfileFragment : Fragment() {
 
     private fun updateProfileSummary() {
         val nickname = binding.nicknameInput.text.toString().trim()
-        val phone = binding.phoneInput.text.toString().trim()
+        val qq = binding.qqInput.text.toString().trim()
         val email = binding.emailInput.text.toString().trim()
-        val contact = listOf(phone, email).filter { it.isNotEmpty() }.joinToString(" · ")
+        val contact = listOf(qq, email).filter { it.isNotEmpty() }.joinToString(" · ")
 
         binding.profileName.text = nickname.ifEmpty { getString(R.string.profile_name_placeholder) }
         binding.profileContact.text = contact.ifEmpty {
@@ -252,10 +253,9 @@ class ProfileFragment : Fragment() {
     private companion object {
         const val PREFERENCES_NAME = "user_profile"
         const val KEY_NICKNAME = "nickname"
-        const val KEY_REAL_NAME = "real_name"
         const val KEY_GENDER = "gender"
         const val KEY_BIRTHDAY = "birthday"
-        const val KEY_PHONE = "phone"
+        const val KEY_QQ = "qq"
         const val KEY_EMAIL = "email"
         const val KEY_BIO = "bio"
     }

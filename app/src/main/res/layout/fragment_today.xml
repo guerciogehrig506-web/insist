@@ -31,13 +31,32 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/todayDate"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                tools:text="12月8日 星期一" />
+                android:gravity="end"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/todayDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    tools:text="12月8日 星期一" />
+
+                <TextView
+                    android:id="@+id/todayClock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="monospace"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textStyle="bold"
+                    tools:text="21:45:08" />
+
+            </LinearLayout>
 
         </LinearLayout>
 
@@ -49,15 +68,19 @@
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <!-- 今日进度 -->
-        <LinearLayout
+        <!-- 今日进度（支持按压倾斜与烟花动效） -->
+        <FrameLayout
             android:id="@+id/todayHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:background="@drawable/bg_header_gradient"
-            android:orientation="vertical"
-            android:padding="22dp">
+            android:background="@drawable/bg_header_gradient">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="22dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -136,7 +159,14 @@
 
             </LinearLayout>
 
-        </LinearLayout>
+            </LinearLayout>
+
+            <com.example.insist.FireworksView
+                android:id="@+id/todayFireworks"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+        </FrameLayout>
 
         <!-- 快速添加 -->
         <TextView

@@ -107,5 +107,18 @@ class MainActivity : AppCompatActivity() {
         const val TAG_RECORDS = "records"
         const val TAG_DEVICE = "device"
         const val TAG_PROFILE = "profile"
+
+        @Volatile
+        private var permissionFocusRequested = false
+    }
+
+    fun requestPermissionFocus() {
+        permissionFocusRequested = true
+    }
+
+    fun consumePermissionFocusRequest(): Boolean {
+        val requested = permissionFocusRequested
+        permissionFocusRequested = false
+        return requested
     }
 }

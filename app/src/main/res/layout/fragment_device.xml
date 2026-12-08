@@ -2,6 +2,7 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/deviceScrollView"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
@@ -197,6 +198,11 @@
 
             </LinearLayout>
 
+            <com.example.insist.FireworksView
+                android:id="@+id/deviceFireworks"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
         </FrameLayout>
 
         <!-- 内存与存储 -->
@@ -364,15 +370,12 @@
 
         </FrameLayout>
 
-        <!-- 权限检测（可折叠） -->
+        <!-- 权限检测（入口在「我的-权限管理」） -->
         <LinearLayout
             android:id="@+id/permissionSectionHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center_vertical"
             android:minHeight="44dp"
             android:orientation="horizontal"
@@ -387,14 +390,6 @@
                 android:textAppearance="?attr/textAppearanceTitleMedium"
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
-
-            <ImageView
-                android:id="@+id/permissionChevron"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:contentDescription="@string/section_permission"
-                android:src="@drawable/ic_chevron_right"
-                app:tint="?attr/colorOnSurfaceVariant" />
 
         </LinearLayout>
 

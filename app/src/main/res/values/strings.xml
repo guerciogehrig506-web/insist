@@ -87,11 +87,10 @@
     <string name="profile_subtitle">管理你的个人信息</string>
     <string name="personal_details">个人资料</string>
     <string name="nickname">昵称 *</string>
-    <string name="real_name">姓名</string>
     <string name="gender">性别</string>
     <string name="birthday">生日</string>
     <string name="clear_birthday">清除生日</string>
-    <string name="phone">手机号码</string>
+    <string name="qq_number">QQ号码</string>
     <string name="email">电子邮箱</string>
     <string name="bio">个人简介</string>
     <string name="save_changes">保存修改</string>
@@ -182,7 +181,7 @@
     <string name="notification_off">去开启</string>
     <string name="device_entry_title">设备信息</string>
     <string name="device_entry_summary">查看硬件、存储与系统状态</string>
-    <string name="app_version">insist · v1.4.6</string>
+    <string name="app_version">insist · v1.4.7</string>
     <string name="greeting_brand">Trae</string>
 
     <!-- v1.4 记录 -->

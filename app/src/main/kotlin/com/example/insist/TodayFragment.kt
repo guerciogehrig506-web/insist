@@ -3,6 +3,8 @@ package com.example.insist
 import android.content.Context
 import android.graphics.Paint
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -31,6 +33,15 @@ class TodayFragment : Fragment() {
     private var tasks = mutableListOf<TaskItem>()
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val dateTimeFormat = SimpleDateFormat("M月d日 HH:mm", Locale.getDefault())
+    private val clockFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    private val clockHandler = Handler(Looper.getMainLooper())
+    private val clockRunnable = object : Runnable {
+        override fun run() {
+            if (_binding == null) return
+            binding.todayClock.text = clockFormat.format(Date())
+            clockHandler.postDelayed(this, 1000L - System.currentTimeMillis() % 1000L)
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -47,9 +58,21 @@ class TodayFragment : Fragment() {
         tasks = taskStore.load()
 
         AppSettings.applyHeaderGradient(binding.todayHeader)
+        CardTouchEffect.attach(binding.todayHeader, binding.todayFireworks)
         bindHeader()
         setupQuickAdd()
         renderTasks()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        clockHandler.removeCallbacks(clockRunnable)
+        clockHandler.post(clockRunnable)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        clockHandler.removeCallbacks(clockRunnable)
     }
 
     private fun bindHeader() {
@@ -475,6 +498,7 @@ class TodayFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        clockHandler.removeCallbacks(clockRunnable)
         _binding = null
     }
 }
