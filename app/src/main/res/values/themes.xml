@@ -33,6 +33,11 @@
     <item name="cornerSize">30dp</item>
   </style>
 
+  <style name="ShapeAppearance.App.Avatar" parent="">
+    <item name="cornerFamily">rounded</item>
+    <item name="cornerSize">50%</item>
+  </style>
+
   <style name="Widget.App.TextInputLayout.OutlinedBox" parent="Widget.Material3.TextInputLayout.OutlinedBox">
     <item name="shapeAppearanceOverlay">@style/ShapeAppearance.App.Input</item>
   </style>
@@ -53,6 +58,7 @@
     <item name="shapeAppearance">@style/ShapeAppearance.App.Dialog</item>
     <item name="shapeAppearanceOverlay">@style/ShapeAppearance.App.Dialog</item>
     <item name="android:windowAnimationStyle">@style/Animation.App.Dialog</item>
+    <item name="android:backgroundDimAmount">0.5</item>
     <item name="buttonBarButtonStyle">@style/Widget.App.DialogButton</item>
   </style>
 

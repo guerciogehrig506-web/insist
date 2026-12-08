@@ -181,7 +181,10 @@
     <string name="notification_off">去开启</string>
     <string name="device_entry_title">设备信息</string>
     <string name="device_entry_summary">查看硬件、存储与系统状态</string>
-    <string name="app_version">insist · v1.4.7</string>
+    <string name="app_version">insist · v1.4.8</string>
+    <string name="avatar">头像</string>
+    <string name="avatar_updated">头像已更新</string>
+    <string name="avatar_update_failed">头像保存失败，请重试</string>
     <string name="greeting_brand">Trae</string>
 
     <!-- v1.4 记录 -->

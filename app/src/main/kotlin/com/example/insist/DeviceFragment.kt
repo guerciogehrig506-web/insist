@@ -1,15 +1,11 @@
 package com.example.insist
 
 import android.app.ActivityManager
-import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -18,20 +14,14 @@ import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
 import android.os.SystemClock
-import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import com.example.insist.databinding.FragmentDeviceBinding
 import com.example.insist.databinding.ViewInfoRowBinding
-import com.example.insist.databinding.ViewPermissionRowBinding
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -43,17 +33,6 @@ class DeviceFragment : Fragment() {
 
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val realtimeValues = mutableMapOf<RealtimeKey, TextView>()
-    private val permissionPreferences by lazy {
-        requireContext().applicationContext.getSharedPreferences(
-            RUNTIME_PERMISSIONS,
-            Context.MODE_PRIVATE,
-        )
-    }
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) {
-        if (_binding != null) buildPermissionRows()
-    }
 
     private val refreshRunnable = object : Runnable {
         override fun run() {
@@ -79,7 +58,6 @@ class DeviceFragment : Fragment() {
         CardTouchEffect.attach(binding.deviceHeader, binding.deviceFireworks)
         bindStaticInfo()
         buildRealtimeRows()
-        buildPermissionRows()
         buildSystemRows()
         setupSectionToggles()
         updateRealtime()
@@ -110,18 +88,7 @@ class DeviceFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        buildPermissionRows()
         refreshHandler.post(refreshRunnable)
-        if ((activity as? MainActivity)?.consumePermissionFocusRequest() == true) {
-            binding.root.post {
-                if (_binding != null) {
-                    binding.deviceScrollView.smoothScrollTo(
-                        0,
-                        binding.permissionSectionHeader.top,
-                    )
-                }
-            }
-        }
     }
 
     override fun onPause() {
@@ -157,93 +124,6 @@ class DeviceFragment : Fragment() {
         row.infoLabel.setText(labelRes)
         binding.realtimeContainer.addView(row.root)
         realtimeValues[key] = row.infoValue
-    }
-
-    private fun buildPermissionRows() {
-        val permissions = listOf(
-            getString(R.string.perm_notification) to Manifest.permission.POST_NOTIFICATIONS,
-            getString(R.string.perm_camera) to Manifest.permission.CAMERA,
-            getString(R.string.perm_microphone) to Manifest.permission.RECORD_AUDIO,
-            getString(R.string.perm_location) to Manifest.permission.ACCESS_FINE_LOCATION,
-            getString(R.string.perm_contacts) to Manifest.permission.READ_CONTACTS,
-            getString(R.string.perm_phone_state) to Manifest.permission.READ_PHONE_STATE,
-            getString(R.string.perm_activity) to Manifest.permission.ACTIVITY_RECOGNITION,
-            getString(R.string.perm_bluetooth) to Manifest.permission.BLUETOOTH_CONNECT,
-            getString(R.string.perm_bluetooth_scan) to Manifest.permission.BLUETOOTH_SCAN,
-            getString(R.string.perm_calendar) to Manifest.permission.READ_CALENDAR,
-            getString(R.string.perm_sms) to Manifest.permission.READ_SMS,
-            getString(R.string.perm_call_log) to Manifest.permission.READ_CALL_LOG,
-            getString(R.string.perm_body_sensors) to Manifest.permission.BODY_SENSORS,
-            getString(R.string.perm_nearby_wifi) to Manifest.permission.NEARBY_WIFI_DEVICES,
-            getString(R.string.perm_storage) to Manifest.permission.READ_MEDIA_IMAGES,
-            getString(R.string.perm_media_video) to Manifest.permission.READ_MEDIA_VIDEO,
-            getString(R.string.perm_media_audio) to Manifest.permission.READ_MEDIA_AUDIO,
-        )
-
-        binding.permissionContainer.removeAllViews()
-        permissions.forEach { (label, permission) ->
-            val row = ViewPermissionRowBinding.inflate(layoutInflater, binding.permissionContainer, false)
-            val granted = ContextCompat.checkSelfPermission(
-                requireContext(),
-                permission,
-            ) == PackageManager.PERMISSION_GRANTED
-
-            row.permissionLabel.text = label
-            row.permissionStatus.setText(
-                if (granted) R.string.permission_granted else R.string.permission_denied,
-            )
-            row.permissionStatus.backgroundTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(
-                    requireContext(),
-                    if (granted) R.color.status_granted_bg else R.color.status_denied_bg,
-                ),
-            )
-            row.permissionStatus.setTextColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    if (granted) R.color.status_granted_fg else R.color.status_denied_fg,
-                ),
-            )
-            row.root.setOnClickListener {
-                if (granted) {
-                    Snackbar.make(
-                        binding.root,
-                        R.string.permission_already_granted,
-                        Snackbar.LENGTH_SHORT,
-                    ).show()
-                } else {
-                    requestPermission(permission)
-                }
-            }
-            binding.permissionContainer.addView(row.root)
-        }
-    }
-
-    private fun requestPermission(permission: String) {
-        val requestedBefore = permissionPreferences.getBoolean(permission, false)
-        if (!requestedBefore || shouldShowRequestPermissionRationale(permission)) {
-            permissionPreferences.edit {
-                putBoolean(permission, true)
-            }
-            permissionLauncher.launch(permission)
-        } else {
-            showPermissionSettingsDialog()
-        }
-    }
-
-    private fun showPermissionSettingsDialog() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.permission_settings_title)
-            .setMessage(R.string.permission_settings_message)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.permission_settings_action) { _, _ ->
-                val intent = Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", requireContext().packageName, null),
-                )
-                startActivity(intent)
-            }
-            .show()
     }
 
     private fun buildSystemRows() {
@@ -466,7 +346,6 @@ class DeviceFragment : Fragment() {
 
     private companion object {
         const val REFRESH_INTERVAL_MS = 3000L
-        const val RUNTIME_PERMISSIONS = "runtime_permissions"
         const val SECTION_PREFERENCES = "device_sections"
         const val KEY_SYSTEM_EXPANDED = "system_expanded"
     }

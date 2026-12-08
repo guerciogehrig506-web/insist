@@ -112,6 +112,21 @@ class FireworksView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * 覆盖层不参与父布局 wrap_content 的高度计算：
+     * 非精确测量时高度记为 0，避免把卡片撑满整个视口；
+     * 父布局尺寸确定后会以 EXACTLY 重新测量，此时再铺满卡片。
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val height = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            MeasureSpec.getSize(heightMeasureSpec)
+        } else {
+            0
+        }
+        setMeasuredDimension(width, height)
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         bursts.forEach { burst ->
