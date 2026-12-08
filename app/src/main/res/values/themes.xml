@@ -43,18 +43,13 @@
     <item name="itemActiveIndicatorStyle">@style/Widget.App.BottomNavigation.ActiveIndicator</item>
     <item name="itemIconTint">@color/nav_item_tint</item>
     <item name="itemTextColor">@color/nav_item_tint</item>
-    <item name="android:paddingTop">6dp</item>
-    <item name="android:paddingBottom">6dp</item>
+    <item name="itemIconSize">22dp</item>
+    <item name="android:paddingTop">0dp</item>
+    <item name="android:paddingBottom">0dp</item>
   </style>
 
   <style name="Widget.App.BottomNavigation.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-    <item name="android:color">@color/nav_indicator</item>
-    <item name="shapeAppearance">@style/ShapeAppearance.App.NavIndicator</item>
-  </style>
-
-  <style name="ShapeAppearance.App.NavIndicator" parent="">
-    <item name="cornerFamily">rounded</item>
-    <item name="cornerSize">24dp</item>
+    <item name="android:color">@android:color/transparent</item>
   </style>
 
   <style name="Widget.App.TextInputLayout.OutlinedBox" parent="Widget.Material3.TextInputLayout.OutlinedBox">
@@ -68,6 +63,9 @@
   <style name="Widget.App.Button.Toggle" parent="Widget.Material3.Button.OutlinedButton">
     <item name="cornerRadius">16dp</item>
     <item name="android:textSize">14sp</item>
+    <item name="android:minWidth">0dp</item>
+    <item name="android:paddingStart">4dp</item>
+    <item name="android:paddingEnd">4dp</item>
     <item name="android:insetTop">0dp</item>
     <item name="android:insetBottom">0dp</item>
     <item name="strokeWidth">1dp</item>

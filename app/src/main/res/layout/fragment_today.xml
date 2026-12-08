@@ -203,20 +203,23 @@
                     android:id="@+id/taskInputLayout"
                     style="@style/Widget.App.TextInputLayout.OutlinedBox"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="56dp"
                     android:layout_weight="1"
                     android:hint="@string/quick_add_hint"
-                    app:errorEnabled="true"
+                    app:errorEnabled="false"
                     app:hintEnabled="false">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/taskInput"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
                         android:imeOptions="actionDone"
                         android:inputType="textCapSentences"
                         android:maxLength="80"
-                        android:maxLines="1" />
+                        android:maxLines="1"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp" />
 
                 </com.google.android.material.textfield.TextInputLayout>
 

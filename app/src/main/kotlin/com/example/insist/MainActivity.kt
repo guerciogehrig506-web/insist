@@ -11,6 +11,7 @@ import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import com.example.insist.databinding.ActivityMainBinding
@@ -46,7 +47,11 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             binding.fragmentContainer.updatePadding(top = bars.top)
-            binding.bottomNav.updatePadding(bottom = bars.bottom)
+            // 底部胶囊栏通过外边距避开手势条，保持自身小巧
+            val baseMargin = (10 * resources.displayMetrics.density).toInt()
+            binding.navCard.updateLayoutParams<android.view.ViewGroup.MarginLayoutParams> {
+                bottomMargin = baseMargin + bars.bottom
+            }
             insets
         }
     }
