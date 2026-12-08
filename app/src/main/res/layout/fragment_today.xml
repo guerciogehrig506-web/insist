@@ -206,7 +206,8 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:hint="@string/quick_add_hint"
-                    app:errorEnabled="true">
+                    app:errorEnabled="true"
+                    app:hintEnabled="false">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/taskInput"
@@ -222,7 +223,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/addTaskButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="52dp"
+                    android:layout_height="56dp"
                     android:layout_marginStart="10dp"
                     android:text="@string/add_task"
                     app:cornerRadius="17dp"

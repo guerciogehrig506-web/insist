@@ -14,7 +14,6 @@ import com.example.insist.databinding.ViewHistoryItemBinding
 import com.example.insist.databinding.ViewMemoItemBinding
 import com.example.insist.databinding.ViewSummaryItemBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -115,7 +114,7 @@ class RecordFragment : Fragment() {
         recordStore.saveSummary(dateKeyFormat.format(Date()), content)
         binding.summaryLayout.error = null
         hideKeyboard()
-        Snackbar.make(binding.root, R.string.summary_saved, Snackbar.LENGTH_SHORT).show()
+        AppAlert.show(binding.root, R.string.summary_saved)
         renderSummaries()
         renderHistory()
     }
@@ -164,7 +163,7 @@ class RecordFragment : Fragment() {
             renderMemos()
             dialog.dismiss()
             hideKeyboard()
-            Snackbar.make(binding.root, R.string.memo_saved, Snackbar.LENGTH_SHORT).show()
+            AppAlert.show(binding.root, R.string.memo_saved)
         }
         dialog.show()
     }
@@ -203,13 +202,11 @@ class RecordFragment : Fragment() {
         recordStore.saveMemos(memos)
         renderMemos()
 
-        Snackbar.make(binding.root, R.string.memo_deleted, Snackbar.LENGTH_LONG)
-            .setAction(R.string.undo) {
-                memos.add(index.coerceAtMost(memos.size), removed)
-                recordStore.saveMemos(memos)
-                renderMemos()
-            }
-            .show()
+        AppAlert.show(binding.root, R.string.memo_deleted, R.string.undo) {
+            memos.add(index.coerceAtMost(memos.size), removed)
+            recordStore.saveMemos(memos)
+            renderMemos()
+        }
     }
 
     private fun renderSummaries() {

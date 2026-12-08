@@ -24,7 +24,6 @@ import com.example.insist.databinding.ViewPermissionRowBinding
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -202,7 +201,7 @@ class ProfileFragment : Fragment() {
         }
 
         updateProfileSummary()
-        Snackbar.make(binding.root, R.string.profile_saved, Snackbar.LENGTH_SHORT).show()
+        AppAlert.show(binding.root, R.string.profile_saved)
     }
 
     private fun validateInputs(): Boolean {
@@ -231,9 +230,15 @@ class ProfileFragment : Fragment() {
         val email = binding.emailInput.text.toString().trim()
         val contact = listOf(qq, email).filter { it.isNotEmpty() }.joinToString(" · ")
 
+        val profileCompleted = nickname.isNotEmpty() &&
+            binding.genderInput.text.toString().isNotBlank() &&
+            binding.birthdayInput.text.toString().isNotBlank() &&
+            (qq.isNotEmpty() || email.isNotEmpty())
         binding.profileName.text = nickname.ifEmpty { getString(R.string.profile_name_placeholder) }
-        binding.profileContact.text = contact.ifEmpty {
-            getString(R.string.profile_contact_placeholder)
+        binding.profileContact.text = when {
+            profileCompleted -> getString(R.string.profile_contact_completed)
+            contact.isNotEmpty() -> contact
+            else -> getString(R.string.profile_contact_placeholder)
         }
         binding.avatarInitial.text = nickname.firstOrNull()?.uppercaseChar()?.toString()
             ?: getString(R.string.avatar_placeholder)
@@ -326,11 +331,7 @@ class ProfileFragment : Fragment() {
             )
             row.root.setOnClickListener {
                 if (granted) {
-                    Snackbar.make(
-                        binding.root,
-                        R.string.permission_already_granted,
-                        Snackbar.LENGTH_SHORT,
-                    ).show()
+                    AppAlert.show(binding.root, R.string.permission_already_granted)
                 } else {
                     requestPermission(permission)
                 }
@@ -374,9 +375,9 @@ class ProfileFragment : Fragment() {
             } ?: error("无法读取所选图片")
         }.onSuccess {
             renderAvatar()
-            Snackbar.make(binding.root, R.string.avatar_updated, Snackbar.LENGTH_SHORT).show()
+            AppAlert.show(binding.root, R.string.avatar_updated)
         }.onFailure {
-            Snackbar.make(binding.root, R.string.avatar_update_failed, Snackbar.LENGTH_SHORT).show()
+            AppAlert.show(binding.root, R.string.avatar_update_failed)
         }
     }
 

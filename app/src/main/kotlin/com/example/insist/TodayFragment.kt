@@ -17,7 +17,6 @@ import com.example.insist.databinding.FragmentTodayBinding
 import com.example.insist.databinding.ViewHabitItemBinding
 import com.example.insist.databinding.ViewTaskItemBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import java.text.SimpleDateFormat
@@ -203,11 +202,7 @@ class TodayFragment : Fragment() {
             binding.taskInputLayout.error = null
             renderTasks()
             dialog.dismiss()
-            Snackbar.make(
-                binding.root,
-                if (isHabit) R.string.habit_added else R.string.task_added,
-                Snackbar.LENGTH_SHORT,
-            ).show()
+            AppAlert.show(binding.root, if (isHabit) R.string.habit_added else R.string.task_added)
         }
         dialog.show()
     }
@@ -342,11 +337,7 @@ class TodayFragment : Fragment() {
         }
         taskStore.save(tasks)
         renderTasks()
-        Snackbar.make(
-            binding.root,
-            getString(R.string.habit_check_in_success, habit.streak),
-            Snackbar.LENGTH_SHORT,
-        ).show()
+        AppAlert.show(binding.root, getString(R.string.habit_check_in_success, habit.streak))
     }
 
     private fun deleteHabit(habitId: String) {
@@ -357,14 +348,12 @@ class TodayFragment : Fragment() {
         taskStore.save(tasks)
         renderTasks()
 
-        Snackbar.make(binding.root, R.string.habit_deleted, Snackbar.LENGTH_LONG)
-            .setAction(R.string.undo) {
-                tasks.add(index.coerceAtMost(tasks.size), removed)
-                taskStore.save(tasks)
-                ReminderScheduler.schedule(requireContext(), removed)
-                renderTasks()
-            }
-            .show()
+        AppAlert.show(binding.root, R.string.habit_deleted, R.string.undo) {
+            tasks.add(index.coerceAtMost(tasks.size), removed)
+            taskStore.save(tasks)
+            ReminderScheduler.schedule(requireContext(), removed)
+            renderTasks()
+        }
     }
 
     private fun addTaskRow(container: ViewGroup, task: TaskItem) {
@@ -441,11 +430,9 @@ class TodayFragment : Fragment() {
         renderTasks()
 
         if (completed) {
-            Snackbar.make(binding.root, R.string.task_completed, Snackbar.LENGTH_LONG)
-                .setAction(R.string.undo) {
-                    updateTaskStatus(taskId, false)
-                }
-                .show()
+            AppAlert.show(binding.root, R.string.task_completed, R.string.undo) {
+                updateTaskStatus(taskId, false)
+            }
         }
     }
 
@@ -471,14 +458,12 @@ class TodayFragment : Fragment() {
         taskStore.save(tasks)
         renderTasks()
 
-        Snackbar.make(binding.root, R.string.task_deleted, Snackbar.LENGTH_LONG)
-            .setAction(R.string.undo) {
-                tasks.add(index.coerceAtMost(tasks.size), removed)
-                taskStore.save(tasks)
-                ReminderScheduler.schedule(requireContext(), removed)
-                renderTasks()
-            }
-            .show()
+        AppAlert.show(binding.root, R.string.task_deleted, R.string.undo) {
+            tasks.add(index.coerceAtMost(tasks.size), removed)
+            taskStore.save(tasks)
+            ReminderScheduler.schedule(requireContext(), removed)
+            renderTasks()
+        }
     }
 
     private fun isYesterday(timestamp: Long, now: Long): Boolean {

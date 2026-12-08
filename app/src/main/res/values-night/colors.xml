@@ -10,6 +10,8 @@
     <color name="brand_on_surface_variant">#A9B5B0</color>
     <color name="brand_outline_variant">#26322F</color>
     <color name="progress_track">#1E2A27</color>
+    <color name="nav_indicator">#26302D</color>
+    <color name="ripple_highlight">#1FFFFFFF</color>
 
     <color name="header_gradient_start">#0E4B45</color>
     <color name="header_gradient_end">#062B28</color>

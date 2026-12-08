@@ -99,6 +99,7 @@
     <string name="email_invalid">请输入有效的电子邮箱</string>
     <string name="profile_name_placeholder">设置你的昵称</string>
     <string name="profile_contact_placeholder">完善资料，让小管家更懂你</string>
+    <string name="profile_contact_completed">资料已完善，小管家陪你坚持下去</string>
     <string name="avatar_placeholder">我</string>
     <string name="local_storage_notice">资料会自动保存在本机，下次打开仍可继续编辑</string>
     <string-array name="gender_options">
@@ -181,7 +182,7 @@
     <string name="notification_off">去开启</string>
     <string name="device_entry_title">设备信息</string>
     <string name="device_entry_summary">查看硬件、存储与系统状态</string>
-    <string name="app_version">insist · v1.4.8</string>
+    <string name="app_version">insist · v1.5.0</string>
     <string name="avatar">头像</string>
     <string name="avatar_updated">头像已更新</string>
     <string name="avatar_update_failed">头像保存失败，请重试</string>

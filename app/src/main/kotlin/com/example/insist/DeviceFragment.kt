@@ -68,20 +68,28 @@ class DeviceFragment : Fragment() {
             SECTION_PREFERENCES,
             Context.MODE_PRIVATE,
         )
+        var realtimeExpanded = preferences.getBoolean(KEY_REALTIME_EXPANDED, false)
         var systemExpanded = preferences.getBoolean(KEY_SYSTEM_EXPANDED, false)
 
-        fun applyState(expanded: Boolean) {
-            binding.systemCard.visibility = if (expanded) View.VISIBLE else View.GONE
-            binding.systemChevron.animate()
+        fun applyState(expanded: Boolean, card: View, chevron: View) {
+            card.visibility = if (expanded) View.VISIBLE else View.GONE
+            chevron.animate()
                 .rotation(if (expanded) 90f else 0f)
                 .setDuration(160L)
                 .start()
         }
 
-        applyState(systemExpanded)
+        applyState(realtimeExpanded, binding.realtimeCard, binding.realtimeChevron)
+        applyState(systemExpanded, binding.systemCard, binding.systemChevron)
+
+        binding.realtimeSectionHeader.setOnClickListener {
+            realtimeExpanded = !realtimeExpanded
+            applyState(realtimeExpanded, binding.realtimeCard, binding.realtimeChevron)
+            preferences.edit { putBoolean(KEY_REALTIME_EXPANDED, realtimeExpanded) }
+        }
         binding.systemSectionHeader.setOnClickListener {
             systemExpanded = !systemExpanded
-            applyState(systemExpanded)
+            applyState(systemExpanded, binding.systemCard, binding.systemChevron)
             preferences.edit { putBoolean(KEY_SYSTEM_EXPANDED, systemExpanded) }
         }
     }
@@ -347,6 +355,7 @@ class DeviceFragment : Fragment() {
     private companion object {
         const val REFRESH_INTERVAL_MS = 3000L
         const val SECTION_PREFERENCES = "device_sections"
+        const val KEY_REALTIME_EXPANDED = "realtime_expanded"
         const val KEY_SYSTEM_EXPANDED = "system_expanded"
     }
 }
