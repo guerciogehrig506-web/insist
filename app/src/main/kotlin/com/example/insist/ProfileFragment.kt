@@ -29,6 +29,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
@@ -41,6 +42,7 @@ class ProfileFragment : Fragment() {
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     private var permissionExpanded = false
     private var detailsExpanded = false
+    private var statsRange = Range.MONTH
     private val permissionPreferences by lazy {
         requireContext().getSharedPreferences(RUNTIME_PERMISSIONS, android.content.Context.MODE_PRIVATE)
     }
@@ -81,6 +83,7 @@ class ProfileFragment : Fragment() {
         setupShortcuts()
         setupPersonalDetails()
         setupHealth()
+        setupOverview()
         loadProfile()
         renderAvatar()
         binding.saveButton.setOnClickListener {
@@ -93,6 +96,7 @@ class ProfileFragment : Fragment() {
         if (_binding != null) {
             updateNotificationStatus()
             if (permissionExpanded) buildPermissionRows()
+            updateOverviewStats()
         }
     }
 
@@ -169,10 +173,6 @@ class ProfileFragment : Fragment() {
         detailsExpanded = expanded
         binding.personalDetailsSection.visibility =
             if (expanded) View.VISIBLE else View.GONE
-        binding.profileChevron.animate()
-            .rotation(if (expanded) 90f else 0f)
-            .setDuration(160L)
-            .start()
         if (expanded) {
             binding.profileScrollView.postDelayed({
                 if (_binding != null) {
@@ -184,6 +184,111 @@ class ProfileFragment : Fragment() {
             }, 120L)
         }
     }
+
+    private fun setupOverview() {
+        binding.settingsButton.setOnClickListener {
+            binding.profileScrollView.smoothScrollTo(0, binding.shortcutsSectionTitle.top)
+        }
+        binding.chipOverview.setOnClickListener { selectChip(binding.chipOverview, 0) }
+        binding.chipTheme.setOnClickListener {
+            selectChip(binding.chipTheme, binding.themeSectionTitle.top)
+        }
+        binding.chipPermission.setOnClickListener {
+            selectChip(binding.chipPermission, binding.permissionPanel.top)
+        }
+        binding.chipProfile.setOnClickListener {
+            selectChip(binding.chipProfile, 0)
+            setDetailsExpanded(true)
+        }
+        binding.rangeWeek.setOnClickListener { selectRange(Range.WEEK) }
+        binding.rangeMonth.setOnClickListener { selectRange(Range.MONTH) }
+        binding.rangeYear.setOnClickListener { selectRange(Range.YEAR) }
+        binding.rangeAll.setOnClickListener { selectRange(Range.ALL) }
+
+        selectChip(binding.chipOverview, 0)
+        selectRange(Range.MONTH)
+        updateOverviewStats()
+    }
+
+    private fun selectChip(chip: View, scrollTarget: Int) {
+        listOf(binding.chipOverview, binding.chipTheme, binding.chipPermission, binding.chipProfile)
+            .forEach { it.isSelected = it === chip }
+        if (scrollTarget >= 0) {
+            binding.profileScrollView.smoothScrollTo(0, scrollTarget)
+        }
+    }
+
+    private fun selectRange(range: Range) {
+        statsRange = range
+        binding.rangeWeek.isSelected = range == Range.WEEK
+        binding.rangeMonth.isSelected = range == Range.MONTH
+        binding.rangeYear.isSelected = range == Range.YEAR
+        binding.rangeAll.isSelected = range == Range.ALL
+        updateCheckinStats()
+    }
+
+    private fun updateOverviewStats() {
+        val tasks = TaskStore(requireContext()).load()
+        binding.statTasksValue.text = tasks.count { !it.isHabit }.toString()
+        binding.statHabitsValue.text = tasks.count { it.isHabit }.toString()
+        binding.statMemosValue.text = RecordStore(requireContext()).loadMemos().size.toString()
+        updateCheckinStats()
+    }
+
+    private fun updateCheckinStats() {
+        val tasks = TaskStore(requireContext()).load()
+        val completedTimes = tasks.mapNotNull { task ->
+            if (task.isCompleted) task.completedAt else null
+        }
+
+        val now = Calendar.getInstance()
+        val rangeStart = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            when (statsRange) {
+                Range.WEEK -> set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
+                Range.MONTH -> set(Calendar.DAY_OF_MONTH, 1)
+                Range.YEAR -> set(Calendar.DAY_OF_YEAR, 1)
+                Range.ALL -> Unit
+            }
+        }.timeInMillis
+
+        val formatted = completedTimes
+            .filter { it >= rangeStart }
+            .map { formatDay(it) }
+            .toSet()
+        val count = formatted.size
+
+        val dayMillis = 24 * 60 * 60 * 1000L
+        val elapsedDays = when (statsRange) {
+            Range.WEEK -> ((now.timeInMillis - rangeStart) / dayMillis).toInt() + 1
+            Range.MONTH -> now.get(Calendar.DAY_OF_MONTH)
+            Range.YEAR -> now.get(Calendar.DAY_OF_YEAR)
+            Range.ALL -> {
+                val earliest = completedTimes.minOrNull() ?: now.timeInMillis
+                ((now.timeInMillis - earliest) / dayMillis).toInt() + 1
+            }
+        }
+        val progress = count.toFloat() / elapsedDays.coerceAtLeast(1).toFloat()
+
+        binding.checkinDonut.setProgress(progress)
+        binding.checkinCount.text = getString(R.string.donut_days, count)
+        binding.checkinCaption.setText(
+            when (statsRange) {
+                Range.WEEK -> R.string.checkin_caption_week
+                Range.MONTH -> R.string.checkin_caption_month
+                Range.YEAR -> R.string.checkin_caption_year
+                Range.ALL -> R.string.checkin_caption_all
+            },
+        )
+    }
+
+    private fun formatDay(time: Long): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(time))
+
+    private enum class Range { WEEK, MONTH, YEAR, ALL }
 
     private fun setupThemes() {
         renderThemeSelection(AppSettings.currentTheme(requireContext()))
