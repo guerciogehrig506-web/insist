@@ -7,17 +7,22 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.GestureDetector
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.DialogAddTaskBinding
+import com.example.persistence.databinding.DialogSubtaskBinding
+import com.example.persistence.databinding.DialogTemplateEditBinding
 import com.example.persistence.databinding.FragmentTodayBinding
 import com.example.persistence.databinding.ViewHabitItemBinding
 import com.example.persistence.databinding.ViewTaskItemBinding
@@ -37,6 +42,7 @@ class TodayFragment : Fragment() {
     private var _binding: FragmentTodayBinding? = null
     private val binding get() = _binding!!
     private lateinit var taskStore: TaskStore
+    private lateinit var templateStore: TemplateStore
     private var tasks = mutableListOf<TaskItem>()
     private var completedCollapsed = false
     private var batchMode = false
@@ -66,17 +72,12 @@ class TodayFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         taskStore = TaskStore(requireContext())
+        templateStore = TemplateStore(requireContext())
         tasks = taskStore.load()
 
         AppSettings.applyHeaderGradient(binding.todayHeader)
         CardTouchEffect.attach(binding.todayHeader, binding.todayFireworks)
         bindHeader()
-        // 欢迎卡：环形进度使用白色系以适配渐变背景，并随机展示一句鼓励文案
-        binding.todayRing.setColors(Color.parseColor("#66FFFFFF"), Color.WHITE)
-        val quotes = resources.getStringArray(R.array.encouragement_quotes)
-        if (quotes.isNotEmpty()) {
-            binding.encouragementQuote.text = quotes[quotes.indices.random()]
-        }
         setupQuickAdd()
         setupBatch()
         binding.completedHeader.setOnClickListener {
@@ -84,6 +85,16 @@ class TodayFragment : Fragment() {
             renderTasks()
         }
         renderTasks()
+        // 首屏骨架屏：短暂占位后淡出，避免内容闪烁
+        binding.skeletonContainer.visibility = View.VISIBLE
+        binding.taskListContainer.visibility = View.GONE
+        binding.emptyState.visibility = View.GONE
+        binding.root.postDelayed({
+            if (_binding == null) return@postDelayed
+            binding.skeletonContainer.visibility = View.GONE
+            binding.taskListContainer.visibility = View.VISIBLE
+            renderTasks()
+        }, 420L)
     }
 
     private fun setupBatch() {
@@ -212,46 +223,95 @@ class TodayFragment : Fragment() {
         }
     }
 
-    /** 任务模板：一键按预设快速新建一组待办。 */
+    /** 任务模板：一键按预设快速新建一组待办，并支持编辑模板内容。 */
     private fun showTemplateDialog() {
-        val study = listOf(
-            "复习今天的学习内容" to TaskCategory.STUDY,
-            "整理课堂笔记" to TaskCategory.STUDY,
-            "完成 30 分钟专注阅读" to TaskCategory.STUDY,
-        )
-        val work = listOf(
-            "梳理今日待办清单" to TaskCategory.WORK,
-            "处理邮件与消息" to TaskCategory.WORK,
-            "复盘今天的工作进展" to TaskCategory.WORK,
-        )
+        val templates = templateStore.load()
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.template_title)
-            .setItems(
-                arrayOf(
-                    getString(R.string.template_study),
-                    getString(R.string.template_work),
-                ),
-            ) { _, which ->
-                val preset = if (which == 0) study else work
-                val now = System.currentTimeMillis()
-                preset.forEachIndexed { index, (title, category) ->
-                    tasks.add(
-                        TaskItem(
-                            id = UUID.randomUUID().toString(),
-                            title = title,
-                            createdAt = now + index,
-                            category = category,
-                        ),
-                    )
-                }
-                taskStore.save(tasks)
-                renderTasks()
-                AppAlert.show(
-                    binding.root,
-                    getString(R.string.template_applied, preset.size),
-                )
+            .setItems(templates.map { it.name }.toTypedArray()) { _, which ->
+                applyTemplate(templates[which])
+            }
+            .setNeutralButton(R.string.template_edit) { _, _ ->
+                showTemplateEditPicker()
             }
             .show()
+    }
+
+    private fun applyTemplate(template: TaskTemplate) {
+        val now = System.currentTimeMillis()
+        template.tasks.forEachIndexed { index, item ->
+            tasks.add(
+                TaskItem(
+                    id = UUID.randomUUID().toString(),
+                    title = item.title,
+                    createdAt = now + index,
+                    category = item.category,
+                ),
+            )
+        }
+        taskStore.save(tasks)
+        renderTasks()
+        AppAlert.show(
+            binding.root,
+            getString(R.string.template_applied, template.tasks.size),
+        )
+    }
+
+    private fun showTemplateEditPicker() {
+        val templates = templateStore.load()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.template_edit_pick)
+            .setItems(templates.map { it.name }.toTypedArray()) { _, which ->
+                showTemplateEditor(templates, which)
+            }
+            .show()
+    }
+
+    private fun showTemplateEditor(templates: MutableList<TaskTemplate>, index: Int) {
+        val template = templates[index]
+        val dialogBinding = DialogTemplateEditBinding.inflate(layoutInflater)
+        dialogBinding.templateNameInput.setText(template.name)
+        dialogBinding.templateTasksInput.setText(
+            template.tasks.joinToString("\n") { it.title },
+        )
+        dialogBinding.templateNameInput.doAfterTextChanged {
+            dialogBinding.templateNameLayout.error = null
+        }
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.template_edit_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val name = dialogBinding.templateNameInput.text.toString().trim()
+                if (name.isEmpty()) {
+                    dialogBinding.templateNameLayout.error =
+                        getString(R.string.template_name_required)
+                    return@setOnClickListener
+                }
+                val categoryByTitle = template.tasks.associate { it.title to it.category }
+                val fallback = template.tasks.firstOrNull()?.category ?: TaskCategory.LIFE
+                val newTasks = dialogBinding.templateTasksInput.text.toString()
+                    .split("\n")
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .map { title ->
+                        TemplateTask(title, categoryByTitle[title] ?: fallback)
+                    }
+                if (newTasks.isEmpty()) {
+                    dialogBinding.templateTasksInput.error =
+                        getString(R.string.template_tasks_required)
+                    return@setOnClickListener
+                }
+                templates[index] = TaskTemplate(name, newTasks)
+                templateStore.save(templates)
+                dialog.dismiss()
+                AppAlert.show(binding.root, R.string.template_saved)
+            }
+        }
+        dialog.show()
     }
 
     private fun showAddTaskDialog() {
@@ -367,6 +427,11 @@ class TodayFragment : Fragment() {
                 dueAt = dueAt,
                 habitGoal = habitGoal,
                 habitUnit = habitUnit,
+                subtasks = dialogBinding.dialogSubtaskInput.text.toString()
+                    .split("\n")
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .map { SubTask(UUID.randomUUID().toString(), it) },
             )
             tasks.add(task)
             taskStore.save(tasks)
@@ -479,13 +544,6 @@ class TodayFragment : Fragment() {
         val percent = if (total == 0) 0 else completedTotal * 100 / total
         binding.todayProgressBar.setProgressCompat(percent, true)
         binding.progressPercent.text = "$percent%"
-        binding.todayRing.setProgress(percent / 100f)
-        binding.ringPercent.text = "$percent%"
-        binding.todayProgressCount.text = when {
-            total == 0 -> getString(R.string.today_empty_progress)
-            completedTotal == total -> getString(R.string.today_all_done)
-            else -> getString(R.string.today_progress_count, completedTotal, total)
-        }
     }
 
     private fun renderHabits(habits: List<TaskItem>) {
@@ -700,6 +758,7 @@ class TodayFragment : Fragment() {
             }
         }
         row.taskMeta.text = listOfNotNull(status, repeat, reminder).joinToString(" · ")
+        renderSubtasks(row, task)
 
         val tags = buildList {
             add(
@@ -761,8 +820,146 @@ class TodayFragment : Fragment() {
             row.deleteTaskButton.setOnClickListener {
                 deleteTask(task.id)
             }
+            attachTaskGestures(row, task)
         }
         container.addView(row.root)
+    }
+
+    private fun renderSubtasks(row: ViewTaskItemBinding, task: TaskItem) {
+        row.subtaskContainer.removeAllViews()
+        if (task.subtasks.isEmpty()) {
+            row.subtaskContainer.visibility = View.GONE
+            return
+        }
+        row.subtaskContainer.visibility = View.VISIBLE
+        val onSurface = MaterialColors.getColor(
+            row.root,
+            com.google.android.material.R.attr.colorOnSurface,
+        )
+        val primary = MaterialColors.getColor(
+            row.root,
+            androidx.appcompat.R.attr.colorPrimary,
+        )
+        val density = resources.displayMetrics.density
+        task.subtasks.forEach { sub ->
+            val view = TextView(requireContext()).apply {
+                text = if (sub.done) "●  ${sub.title}" else "○  ${sub.title}"
+                textSize = 13f
+                setTextColor(if (sub.done) onSurface else primary)
+                alpha = if (sub.done) 0.55f else 1f
+                paintFlags = if (sub.done) {
+                    paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                } else {
+                    paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+                }
+                setPadding(0, (4 * density).toInt(), 0, 0)
+                setOnClickListener { toggleSubtask(task.id, sub.id) }
+            }
+            row.subtaskContainer.addView(view)
+        }
+    }
+
+    private fun toggleSubtask(taskId: String, subtaskId: String) {
+        val task = tasks.find { it.id == taskId } ?: return
+        task.subtasks = task.subtasks.map {
+            if (it.id == subtaskId) it.copy(done = !it.done) else it
+        }
+        taskStore.save(tasks)
+        renderTasks()
+    }
+
+    /** 列表手势：左滑切换完成状态，长按唤起任务操作菜单。 */
+    private fun attachTaskGestures(row: ViewTaskItemBinding, task: TaskItem) {
+        val threshold = 72f * resources.displayMetrics.density
+        var downX = 0f
+        var swiping = false
+        row.root.isClickable = true
+        row.root.setOnLongClickListener {
+            showTaskActions(task)
+            true
+        }
+        row.root.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    swiping = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downX
+                    if (dx < -threshold / 3f) {
+                        swiping = true
+                        view.translationX = dx.coerceAtLeast(-threshold * 1.6f)
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    val dx = event.rawX - downX
+                    if (swiping) {
+                        view.cancelLongPress()
+                        view.animate().translationX(0f).setDuration(150L).start()
+                        if (dx < -threshold) {
+                            view.post { updateTaskStatus(task.id, !task.isCompleted) }
+                        }
+                    }
+                    swiping = false
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    view.animate().translationX(0f).setDuration(150L).start()
+                    swiping = false
+                }
+            }
+            false
+        }
+    }
+
+    private fun showTaskActions(task: TaskItem) {
+        val markLabel = if (task.isCompleted) {
+            getString(R.string.action_mark_undone)
+        } else {
+            getString(R.string.action_mark_done)
+        }
+        val options = arrayOf(
+            markLabel,
+            getString(R.string.action_add_subtask),
+            getString(R.string.action_delete_task),
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(task.title)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> updateTaskStatus(task.id, !task.isCompleted)
+                    1 -> showAddSubtaskDialog(task)
+                    else -> deleteTask(task.id)
+                }
+            }
+            .show()
+    }
+
+    private fun showAddSubtaskDialog(task: TaskItem) {
+        val dialogBinding = DialogSubtaskBinding.inflate(layoutInflater)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.action_add_subtask)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val title = dialogBinding.subtaskInput.text.toString().trim()
+                if (title.isEmpty()) {
+                    dialogBinding.subtaskInputLayout.error =
+                        getString(R.string.subtask_required)
+                    return@setOnClickListener
+                }
+                task.subtasks = task.subtasks + SubTask(
+                    UUID.randomUUID().toString(),
+                    title,
+                )
+                taskStore.save(tasks)
+                dialog.dismiss()
+                renderTasks()
+            }
+        }
+        dialog.show()
     }
 
     private fun updateTaskStatus(taskId: String, completed: Boolean) {

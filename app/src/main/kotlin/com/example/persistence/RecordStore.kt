@@ -12,11 +12,14 @@ data class MemoItem(
     var updatedAt: Long,
     var richHtml: String = "",
     var tags: List<String> = emptyList(),
-    var imagePath: String? = null,
+    var imagePaths: List<String> = emptyList(),
     var linkedDate: String? = null,
     var linkedTaskId: String? = null,
     var pinned: Boolean = false,
     var deletedAt: Long? = null,
+    var folder: String = "",
+    var locked: Boolean = false,
+    var passwordHash: String = "",
 )
 
 data class SummaryItem(
@@ -49,11 +52,26 @@ class RecordStore(context: Context) {
                             tags = item.optString("tags")
                                 .split("\u001F")
                                 .filter { it.isNotBlank() },
-                            imagePath = item.optString("imagePath").takeIf { it.isNotBlank() },
+                            imagePaths = runCatching {
+                                val raw = item.optString("imagePaths")
+                                val list = if (raw.isNotBlank()) {
+                                    raw.split("\u001F").filter { it.isNotBlank() }
+                                } else {
+                                    emptyList()
+                                }
+                                list.ifEmpty {
+                                    listOfNotNull(
+                                        item.optString("imagePath").takeIf { it.isNotBlank() },
+                                    )
+                                }
+                            }.getOrDefault(emptyList()),
                             linkedDate = item.optString("linkedDate").takeIf { it.isNotBlank() },
                             linkedTaskId = item.optString("linkedTaskId").takeIf { it.isNotBlank() },
                             pinned = item.optBoolean("pinned", false),
                             deletedAt = item.optLong("deletedAt", 0L).takeIf { it > 0L },
+                            folder = item.optString("folder"),
+                            locked = item.optBoolean("locked", false),
+                            passwordHash = item.optString("passwordHash"),
                         ),
                     )
                 }
@@ -74,11 +92,14 @@ class RecordStore(context: Context) {
                     put("updatedAt", memo.updatedAt)
                     put("richHtml", memo.richHtml)
                     put("tags", memo.tags.joinToString("\u001F"))
-                    put("imagePath", memo.imagePath.orEmpty())
+                    put("imagePaths", memo.imagePaths.joinToString("\u001F"))
                     put("linkedDate", memo.linkedDate.orEmpty())
                     put("linkedTaskId", memo.linkedTaskId.orEmpty())
                     put("pinned", memo.pinned)
                     put("deletedAt", memo.deletedAt ?: 0L)
+                    put("folder", memo.folder)
+                    put("locked", memo.locked)
+                    put("passwordHash", memo.passwordHash)
                 },
             )
         }

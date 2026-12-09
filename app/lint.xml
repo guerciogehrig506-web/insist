@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- 项目未使用 Fragment 的 LiveData / BackPressed / MenuProvider 观察者 API，
+         关闭对应深度调用图检查以避免全量分析耗时过长。 -->
+    <issue id="FragmentLiveDataObserve" severity="ignore" />
+    <issue id="FragmentBackPressedCallback" severity="ignore" />
+    <issue id="FragmentAddMenuProvider" severity="ignore" />
+</lint>

@@ -265,26 +265,6 @@ class DeviceFragment : Fragment() {
         }
         binding.storageProgress.setIndicatorColor(stateColor(storageState))
 
-        // 存储告警三态视觉；通知开关关闭时静默不展示
-        val storageAlertEnabled = AppSettings.notifyStorage(requireContext())
-        if (storageAlertEnabled && storageState != UsageState.SAFE) {
-            val labelRes = when (storageState) {
-                UsageState.WARNING -> R.string.storage_warning
-                UsageState.DANGER -> R.string.storage_danger
-                UsageState.SAFE -> 0
-            }
-            binding.storageWarning.text = getString(
-                R.string.storage_alert,
-                storage.percent,
-                threshold,
-            ) + " · " + getString(labelRes)
-            binding.storageWarning.setTextColor(stateColor(storageState))
-            binding.storageWarning.setBackgroundColor(stateBgColor(storageState))
-            binding.storageWarning.visibility = View.VISIBLE
-        } else {
-            binding.storageWarning.visibility = View.GONE
-        }
-
         binding.headerBattery.text = battery?.let { "${it.percent}%" } ?: getString(R.string.unknown_value)
         binding.headerMemory.text = "${memory.percent}%"
         binding.headerStorage.text = "${storage.percent}%"
@@ -385,15 +365,6 @@ class DeviceFragment : Fragment() {
             UsageState.SAFE -> R.color.status_success
             UsageState.WARNING -> R.color.status_warning
             UsageState.DANGER -> R.color.status_danger
-        },
-    )
-
-    private fun stateBgColor(state: UsageState): Int = ContextCompat.getColor(
-        requireContext(),
-        when (state) {
-            UsageState.SAFE -> R.color.status_success_bg
-            UsageState.WARNING -> R.color.status_warning_bg
-            UsageState.DANGER -> R.color.status_danger_bg
         },
     )
 

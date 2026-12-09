@@ -18,6 +18,8 @@
     <color name="header_on_variant">#B3FFFFFF</color>
 
     <color name="divider">#1F2A27</color>
+    <color name="memo_paper_start">#1A1713</color>
+    <color name="memo_paper_end">#221D17</color>
     <color name="status_granted_bg">#0E3A2A</color>
     <color name="status_granted_fg">#6EE7B7</color>
     <color name="status_denied_bg">#232C29</color>
