@@ -1,6 +1,7 @@
 package com.example.insist
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -49,8 +50,21 @@ class ProfileFragment : Fragment() {
         if (_binding != null) buildPermissionRows()
     }
     private val avatarPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null && _binding != null) saveAvatar(uri)
+        if (uri != null) {
+            avatarCropLauncher.launch(
+                Intent(requireContext(), AvatarCropActivity::class.java).setData(uri),
+            )
+        }
     }
+    private val avatarCropLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val bytes = result.data?.getByteArrayExtra(AvatarCropActivity.EXTRA_AVATAR)
+            if (bytes != null && _binding != null) saveAvatar(bytes)
+        }
+    }
+    private val healthStore by lazy { HealthStore(requireContext()) }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -67,6 +81,7 @@ class ProfileFragment : Fragment() {
         setupThemes()
         setupShortcuts()
         setupPersonalDetails()
+        setupHealth()
         loadProfile()
         renderAvatar()
         binding.saveButton.setOnClickListener {
@@ -78,6 +93,7 @@ class ProfileFragment : Fragment() {
         super.onResume()
         if (_binding != null) {
             updateNotificationStatus()
+            updateLifeStats()
             if (permissionExpanded) buildPermissionRows()
         }
     }
@@ -99,6 +115,66 @@ class ProfileFragment : Fragment() {
         binding.emailInput.doAfterTextChanged {
             binding.emailLayout.error = null
         }
+    }
+
+    private fun setupHealth() {
+        binding.heightInput.doAfterTextChanged { updateBmi() }
+        binding.weightInput.doAfterTextChanged { updateBmi() }
+        binding.addDietButton.setOnClickListener {
+            healthStore.addDietRecord()
+            updateLifeStats()
+        }
+        binding.addExerciseButton.setOnClickListener {
+            healthStore.addExerciseRecord(30)
+            updateLifeStats()
+        }
+        updateLifeStats()
+    }
+
+    private fun updateBmi() {
+        val heightCm = binding.heightInput.text.toString().trim().toFloatOrNull()
+        val weightKg = binding.weightInput.text.toString().trim().toFloatOrNull()
+        if (heightCm == null || weightKg == null || heightCm < 50f || heightCm > 260f ||
+            weightKg < 10f || weightKg > 400f
+        ) {
+            binding.bmiValue.setText(R.string.bmi_placeholder)
+            return
+        }
+        val heightM = heightCm / 100f
+        val bmi = weightKg / (heightM * heightM)
+        val category = when {
+            bmi < 18.5f -> R.string.bmi_underweight
+            bmi < 24f -> R.string.bmi_normal
+            bmi < 28f -> R.string.bmi_overweight
+            else -> R.string.bmi_obese
+        }
+        binding.bmiValue.text = getString(
+            R.string.bmi_format,
+            String.format(Locale.getDefault(), "%.1f", bmi),
+            getString(category),
+        )
+    }
+
+    private fun updateLifeStats() {
+        binding.dietValue.text = getString(R.string.count_times, healthStore.dietToday())
+        binding.exerciseValue.text =
+            getString(R.string.count_minutes, healthStore.exerciseToday())
+
+        val tasks = TaskStore(requireContext()).load()
+        val startOfDay = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val completedToday = tasks.count { task ->
+            !task.isHabit && task.isCompleted && (task.completedAt ?: 0L) >= startOfDay
+        }
+        val habitCheckins = tasks.count { task ->
+            task.isHabit && (task.lastCheckIn ?: 0L) >= startOfDay
+        }
+        binding.tasksDoneValue.text = getString(R.string.count_items, completedToday)
+        binding.habitCheckinValue.text = getString(R.string.count_units, habitCheckins)
     }
 
     private fun setupPersonalDetails() {
@@ -182,10 +258,6 @@ class ProfileFragment : Fragment() {
         binding.notificationEntry.setOnClickListener {
             openNotificationSettings()
         }
-        binding.profileHeaderCard.setOnClickListener {
-            binding.profileScrollView.smoothScrollTo(0, binding.personalDetailsCard.top)
-            binding.nicknameInput.requestFocus()
-        }
         updateNotificationStatus()
     }
 
@@ -210,8 +282,12 @@ class ProfileFragment : Fragment() {
             qqInput.setText(profilePreferences.getString(KEY_QQ, ""))
             emailInput.setText(profilePreferences.getString(KEY_EMAIL, ""))
             bioInput.setText(profilePreferences.getString(KEY_BIO, ""))
+            heightInput.setText(profilePreferences.getString(KEY_HEIGHT, ""))
+            weightInput.setText(profilePreferences.getString(KEY_WEIGHT, ""))
         }
         updateProfileSummary()
+        updateBmi()
+        updateLifeStats()
     }
 
     private fun saveProfile() {
@@ -225,10 +301,13 @@ class ProfileFragment : Fragment() {
                 putString(KEY_QQ, qqInput.text.toString().trim())
                 putString(KEY_EMAIL, emailInput.text.toString().trim())
                 putString(KEY_BIO, bioInput.text.toString().trim())
+                putString(KEY_HEIGHT, heightInput.text.toString().trim())
+                putString(KEY_WEIGHT, weightInput.text.toString().trim())
             }
         }
 
         updateProfileSummary()
+        updateBmi()
         AppAlert.show(binding.root, R.string.profile_saved)
     }
 
@@ -395,12 +474,10 @@ class ProfileFragment : Fragment() {
             .show()
     }
 
-    private fun saveAvatar(uri: Uri) {
+    private fun saveAvatar(bytes: ByteArray) {
         val file = File(requireContext().filesDir, AVATAR_FILE_NAME)
         runCatching {
-            requireContext().contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(file).use { output -> input.copyTo(output) }
-            } ?: error("无法读取所选图片")
+            FileOutputStream(file).use { output -> output.write(bytes) }
         }.onSuccess {
             renderAvatar()
             AppAlert.show(binding.root, R.string.avatar_updated)
@@ -438,5 +515,7 @@ class ProfileFragment : Fragment() {
         const val KEY_QQ = "qq"
         const val KEY_EMAIL = "email"
         const val KEY_BIO = "bio"
+        const val KEY_HEIGHT = "height"
+        const val KEY_WEIGHT = "weight"
     }
 }

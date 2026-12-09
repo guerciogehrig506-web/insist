@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Bundle
+import android.view.View
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -49,8 +50,19 @@ class MainActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.fragmentContainer.updatePadding(top = bars.top)
-            // 底部胶囊栏通过外边距避开手势条，保持自身小巧
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val keyboardVisible = imeBottom > 0
+
+            binding.fragmentContainer.updatePadding(
+                top = bars.top,
+                bottom = if (keyboardVisible) imeBottom else 0,
+            )
+            // 键盘弹出时隐藏底部胶囊栏，避免遮挡输入框
+            val navVisibility = if (keyboardVisible) View.GONE else View.VISIBLE
+            if (binding.navCard.visibility != navVisibility) {
+                binding.navCard.visibility = navVisibility
+            }
+
             val baseMargin = (10 * resources.displayMetrics.density).toInt()
             binding.navCard.updateLayoutParams<android.view.ViewGroup.MarginLayoutParams> {
                 bottomMargin = baseMargin + bars.bottom
