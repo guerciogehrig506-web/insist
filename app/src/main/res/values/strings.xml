@@ -183,8 +183,13 @@
     <string name="notification_off">去开启</string>
     <string name="device_entry_title">设备信息</string>
     <string name="device_entry_summary">查看硬件、存储与系统状态</string>
-    <string name="app_version">insist · v1.5.5.2</string>
+    <string name="app_version">insist · v1.5.5.3</string>
     <string name="profile_tasks_status">%1$d 个待办进行中</string>
+    <string name="settings_title">设置</string>
+    <string name="settings_overview_subtitle">返回概览与签到统计</string>
+    <string name="settings_theme_subtitle">切换应用外观颜色</string>
+    <string name="settings_permission_subtitle">设备信息、通知与权限管理</string>
+    <string name="settings_profile_subtitle">基础资料与健康档案</string>
 
     <string name="ai_title">AI</string>
     <string name="ai_subtitle">由 DeepSeek 驱动，随时聊聊</string>

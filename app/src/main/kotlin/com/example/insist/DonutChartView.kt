@@ -43,11 +43,11 @@ class DonutChartView @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
-        // 取较短边，绘制正圆并居中
-        val size = width.coerceAtLeast(height).toFloat()
+        // 取较短边，绘制正圆并居中，避免出现椭圆或被裁切
+        val size = width.coerceAtMost(height).toFloat()
         val cx = width / 2f
         val cy = height / 2f
-        val radius = (size - strokeWidth - 8f * density) / 2f
+        val radius = (size - strokeWidth - 6f * density) / 2f
         arcRect.set(
             cx - radius,
             cy - radius,

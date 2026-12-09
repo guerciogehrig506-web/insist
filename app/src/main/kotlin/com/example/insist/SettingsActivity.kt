@@ -1,0 +1,458 @@
+package com.example.insist
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.util.Patterns
+import android.view.View
+import android.widget.ArrayAdapter
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
+import com.example.insist.databinding.ActivitySettingsBinding
+import com.example.insist.databinding.ViewPermissionRowBinding
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+
+class SettingsActivity : AppCompatActivity() {
+    private lateinit var binding: ActivitySettingsBinding
+    private val profilePreferences by lazy {
+        getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+    }
+    private val permissionPreferences by lazy {
+        getSharedPreferences(RUNTIME_PERMISSIONS, MODE_PRIVATE)
+    }
+    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    private var permissionPanelExpanded = false
+    private var themeExpanded = false
+    private var permissionExpanded = false
+    private var profileExpanded = false
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        buildPermissionRows()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        AppSettings.applyTheme(this)
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        binding = ActivitySettingsBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        applySystemBars()
+
+        setupGroups()
+        setupThemes()
+        setupShortcuts()
+        setupInputs()
+        setupHealth()
+        loadProfile()
+        updateNotificationStatus()
+
+        binding.settingsBack.setOnClickListener { finish() }
+        binding.groupOverview.setOnClickListener { finish() }
+
+        when (intent.getStringExtra(EXTRA_EXPAND)) {
+            EXPAND_THEME -> expandGroup(GROUP_THEME)
+            EXPAND_PERMISSION -> expandGroup(GROUP_PERMISSION)
+            EXPAND_PROFILE -> expandGroup(GROUP_PROFILE)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateNotificationStatus()
+        if (permissionPanelExpanded) buildPermissionRows()
+    }
+
+    private fun applySystemBars() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        controller.isAppearanceLightStatusBars = !isNight
+        controller.isAppearanceLightNavigationBars = !isNight
+        ViewCompat.setOnApplyWindowInsetsListener(binding.settingsRoot) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            binding.settingsTopBar.updatePadding(top = bars.top + 8)
+            insets
+        }
+    }
+
+    private fun setupGroups() {
+        binding.groupTheme.setOnClickListener { toggleGroup(GROUP_THEME) }
+        binding.groupPermission.setOnClickListener { toggleGroup(GROUP_PERMISSION) }
+        binding.groupProfile.setOnClickListener { toggleGroup(GROUP_PROFILE) }
+    }
+
+    private fun toggleGroup(group: Int) {
+        val expanded = when (group) {
+            GROUP_THEME -> !themeExpanded
+            GROUP_PERMISSION -> !permissionExpanded
+            GROUP_PROFILE -> !profileExpanded
+            else -> false
+        }
+        themeExpanded = group == GROUP_THEME && expanded
+        permissionExpanded = group == GROUP_PERMISSION && expanded
+        profileExpanded = group == GROUP_PROFILE && expanded
+        renderGroups()
+    }
+
+    private fun expandGroup(group: Int) {
+        when (group) {
+            GROUP_THEME -> themeExpanded = true
+            GROUP_PERMISSION -> permissionExpanded = true
+            GROUP_PROFILE -> profileExpanded = true
+        }
+        renderGroups()
+    }
+
+    private fun renderGroups() {
+        binding.contentTheme.visibility = if (themeExpanded) View.VISIBLE else View.GONE
+        binding.themeChevron.animate().rotation(if (themeExpanded) 90f else 0f)
+            .setDuration(160L).start()
+        binding.contentPermission.visibility =
+            if (permissionExpanded) View.VISIBLE else View.GONE
+        binding.permissionChevron.animate().rotation(if (permissionExpanded) 90f else 0f)
+            .setDuration(160L).start()
+        binding.contentProfile.visibility = if (profileExpanded) View.VISIBLE else View.GONE
+        binding.profileChevron.animate().rotation(if (profileExpanded) 90f else 0f)
+            .setDuration(160L).start()
+        if (permissionExpanded) updateNotificationStatus()
+    }
+
+    private fun setupThemes() {
+        renderThemeSelection(AppSettings.currentTheme(this))
+        binding.themeTeal.setOnClickListener { selectTheme(AppTheme.TEAL) }
+        binding.themeOrange.setOnClickListener { selectTheme(AppTheme.ORANGE) }
+        binding.themeIndigo.setOnClickListener { selectTheme(AppTheme.INDIGO) }
+    }
+
+    private fun selectTheme(theme: AppTheme) {
+        if (theme == AppSettings.currentTheme(this)) return
+        AppSettings.setTheme(this, theme)
+        setResult(
+            Activity.RESULT_OK,
+            Intent().putExtra(EXTRA_THEME_CHANGED, true),
+        )
+        finish()
+    }
+
+    private fun renderThemeSelection(theme: AppTheme) {
+        val selectedColor = MaterialColors.getColor(
+            binding.root,
+            androidx.appcompat.R.attr.colorPrimary,
+        )
+        val normalColor = ContextCompat.getColor(this, R.color.divider)
+        val density = resources.displayMetrics.density
+        val options = listOf(
+            binding.themeTeal to AppTheme.TEAL,
+            binding.themeOrange to AppTheme.ORANGE,
+            binding.themeIndigo to AppTheme.INDIGO,
+        )
+        options.forEach { (card, value) ->
+            val selected = value == theme
+            card.setStrokeColor(if (selected) selectedColor else normalColor)
+            card.strokeWidth = ((if (selected) 2 else 1) * density).toInt()
+        }
+    }
+
+    private fun setupShortcuts() {
+        binding.deviceEntry.setOnClickListener {
+            setResult(
+                Activity.RESULT_OK,
+                Intent().putExtra(EXTRA_NAV, R.id.nav_device),
+            )
+            finish()
+        }
+        binding.permissionEntry.setOnClickListener {
+            permissionPanelExpanded = !permissionPanelExpanded
+            binding.permissionPanel.visibility =
+                if (permissionPanelExpanded) View.VISIBLE else View.GONE
+            binding.permissionExpandChevron.animate()
+                .rotation(if (permissionPanelExpanded) 90f else 0f)
+                .setDuration(160L)
+                .start()
+            if (permissionPanelExpanded) buildPermissionRows()
+        }
+        binding.notificationEntry.setOnClickListener { openNotificationSettings() }
+    }
+
+    private fun openNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        runCatching { startActivity(intent) }
+    }
+
+    private fun updateNotificationStatus() {
+        val enabled = NotificationManagerCompat.from(this).areNotificationsEnabled()
+        binding.notificationStatus.setText(
+            if (enabled) R.string.notification_on else R.string.notification_off,
+        )
+    }
+
+    private fun setupInputs() {
+        binding.genderInput.setAdapter(
+            ArrayAdapter(
+                this,
+                android.R.layout.simple_list_item_1,
+                resources.getStringArray(R.array.gender_options),
+            ),
+        )
+        binding.birthdayInput.setOnClickListener { showBirthdayPicker() }
+        binding.nicknameInput.doAfterTextChanged { binding.nicknameLayout.error = null }
+        binding.emailInput.doAfterTextChanged { binding.emailLayout.error = null }
+    }
+
+    private fun setupHealth() {
+        binding.heightInput.doAfterTextChanged { updateBmi() }
+        binding.weightInput.doAfterTextChanged { updateBmi() }
+        binding.bmiHintButton.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.bmi_formula_title)
+                .setMessage(R.string.bmi_formula)
+                .setPositiveButton(R.string.confirm, null)
+                .show()
+        }
+        updateBmi()
+    }
+
+    private fun updateBmi() {
+        val heightCm = binding.heightInput.text.toString().trim().toFloatOrNull()
+        val weightKg = binding.weightInput.text.toString().trim().toFloatOrNull()
+        if (heightCm == null || weightKg == null || heightCm < 50f || heightCm > 260f ||
+            weightKg < 10f || weightKg > 400f
+        ) {
+            binding.bmiValue.setText(R.string.bmi_placeholder)
+            return
+        }
+        val heightM = heightCm / 100f
+        val bmi = weightKg / (heightM * heightM)
+        val category = when {
+            bmi < 18.5f -> R.string.bmi_underweight
+            bmi < 24f -> R.string.bmi_normal
+            bmi < 28f -> R.string.bmi_overweight
+            else -> R.string.bmi_obese
+        }
+        binding.bmiValue.text = getString(
+            R.string.bmi_format,
+            String.format(Locale.getDefault(), "%.1f", bmi),
+            getString(category),
+        )
+    }
+
+    private fun loadProfile() {
+        with(binding) {
+            nicknameInput.setText(profilePreferences.getString(KEY_NICKNAME, ""))
+            genderInput.setText(profilePreferences.getString(KEY_GENDER, ""), false)
+            birthdayInput.setText(profilePreferences.getString(KEY_BIRTHDAY, ""))
+            qqInput.setText(profilePreferences.getString(KEY_QQ, ""))
+            emailInput.setText(profilePreferences.getString(KEY_EMAIL, ""))
+            bioInput.setText(profilePreferences.getString(KEY_BIO, ""))
+            heightInput.setText(profilePreferences.getString(KEY_HEIGHT, ""))
+            weightInput.setText(profilePreferences.getString(KEY_WEIGHT, ""))
+        }
+        updateBmi()
+        binding.saveButton.setOnClickListener { saveProfile() }
+    }
+
+    private fun saveProfile() {
+        if (!validateInputs()) return
+        with(binding) {
+            profilePreferences.edit {
+                putString(KEY_NICKNAME, nicknameInput.text.toString().trim())
+                putString(KEY_GENDER, genderInput.text.toString())
+                putString(KEY_BIRTHDAY, birthdayInput.text.toString())
+                putString(KEY_QQ, qqInput.text.toString().trim())
+                putString(KEY_EMAIL, emailInput.text.toString().trim())
+                putString(KEY_BIO, bioInput.text.toString().trim())
+                putString(KEY_HEIGHT, heightInput.text.toString().trim())
+                putString(KEY_WEIGHT, weightInput.text.toString().trim())
+            }
+        }
+        updateBmi()
+        AppAlert.show(binding.root, R.string.profile_saved)
+    }
+
+    private fun validateInputs(): Boolean {
+        val nickname = binding.nicknameInput.text.toString().trim()
+        val email = binding.emailInput.text.toString().trim()
+        binding.nicknameLayout.error = if (nickname.isEmpty()) {
+            getString(R.string.nickname_required)
+        } else {
+            null
+        }
+        binding.emailLayout.error = if (
+            email.isNotEmpty() && !Patterns.EMAIL_ADDRESS.matcher(email).matches()
+        ) {
+            getString(R.string.email_invalid)
+        } else {
+            null
+        }
+        return binding.nicknameLayout.error == null && binding.emailLayout.error == null
+    }
+
+    private fun showBirthdayPicker() {
+        var selection = MaterialDatePicker.todayInUtcMilliseconds()
+        val savedBirthday = binding.birthdayInput.text.toString()
+        if (savedBirthday.isNotEmpty()) {
+            runCatching { dateFormat.parse(savedBirthday) }
+                .getOrNull()
+                ?.let { savedDate ->
+                    val local = Calendar.getInstance().apply { time = savedDate }
+                    selection = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                        clear()
+                        set(
+                            local.get(Calendar.YEAR),
+                            local.get(Calendar.MONTH),
+                            local.get(Calendar.DAY_OF_MONTH),
+                        )
+                    }.timeInMillis
+                }
+        }
+        val picker = MaterialDatePicker.Builder.datePicker()
+            .setTitleText(R.string.birthday)
+            .setSelection(selection)
+            .build()
+        picker.addOnPositiveButtonClickListener { selectedDate ->
+            val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                timeInMillis = selectedDate
+            }
+            binding.birthdayInput.setText(
+                String.format(
+                    Locale.getDefault(),
+                    "%04d-%02d-%02d",
+                    calendar.get(Calendar.YEAR),
+                    calendar.get(Calendar.MONTH) + 1,
+                    calendar.get(Calendar.DAY_OF_MONTH),
+                ),
+            )
+        }
+        picker.show(supportFragmentManager, "birthday_picker")
+    }
+
+    private fun buildPermissionRows() {
+        val permissions = listOf(
+            getString(R.string.perm_notification) to Manifest.permission.POST_NOTIFICATIONS,
+            getString(R.string.perm_camera) to Manifest.permission.CAMERA,
+            getString(R.string.perm_microphone) to Manifest.permission.RECORD_AUDIO,
+            getString(R.string.perm_location) to Manifest.permission.ACCESS_FINE_LOCATION,
+            getString(R.string.perm_contacts) to Manifest.permission.READ_CONTACTS,
+            getString(R.string.perm_phone_state) to Manifest.permission.READ_PHONE_STATE,
+            getString(R.string.perm_activity) to Manifest.permission.ACTIVITY_RECOGNITION,
+            getString(R.string.perm_bluetooth) to Manifest.permission.BLUETOOTH_CONNECT,
+            getString(R.string.perm_bluetooth_scan) to Manifest.permission.BLUETOOTH_SCAN,
+            getString(R.string.perm_calendar) to Manifest.permission.READ_CALENDAR,
+            getString(R.string.perm_sms) to Manifest.permission.READ_SMS,
+            getString(R.string.perm_call_log) to Manifest.permission.READ_CALL_LOG,
+            getString(R.string.perm_body_sensors) to Manifest.permission.BODY_SENSORS,
+            getString(R.string.perm_nearby_wifi) to Manifest.permission.NEARBY_WIFI_DEVICES,
+            getString(R.string.perm_storage) to Manifest.permission.READ_MEDIA_IMAGES,
+            getString(R.string.perm_media_video) to Manifest.permission.READ_MEDIA_VIDEO,
+            getString(R.string.perm_media_audio) to Manifest.permission.READ_MEDIA_AUDIO,
+        )
+        binding.permissionContainer.removeAllViews()
+        permissions.forEach { (label, permission) ->
+            val row = ViewPermissionRowBinding.inflate(
+                layoutInflater,
+                binding.permissionContainer,
+                false,
+            )
+            val granted = ContextCompat.checkSelfPermission(
+                this,
+                permission,
+            ) == PackageManager.PERMISSION_GRANTED
+            row.permissionLabel.text = label
+            row.permissionStatus.setText(
+                if (granted) R.string.permission_granted else R.string.permission_denied,
+            )
+            row.permissionStatus.backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(
+                    this,
+                    if (granted) R.color.status_granted_bg else R.color.status_denied_bg,
+                ),
+            )
+            row.permissionStatus.setTextColor(
+                ContextCompat.getColor(
+                    this,
+                    if (granted) R.color.status_granted_fg else R.color.status_denied_fg,
+                ),
+            )
+            row.root.setOnClickListener {
+                if (granted) {
+                    AppAlert.show(binding.root, R.string.permission_already_granted)
+                } else {
+                    requestPermission(permission)
+                }
+            }
+            binding.permissionContainer.addView(row.root)
+        }
+    }
+
+    private fun requestPermission(permission: String) {
+        val requestedBefore = permissionPreferences.getBoolean(permission, false)
+        if (!requestedBefore || shouldShowRequestPermissionRationale(permission)) {
+            permissionPreferences.edit { putBoolean(permission, true) }
+            permissionLauncher.launch(permission)
+        } else {
+            showPermissionSettingsDialog()
+        }
+    }
+
+    private fun showPermissionSettingsDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.permission_settings_title)
+            .setMessage(R.string.permission_settings_message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.permission_settings_action) { _, _ ->
+                val intent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null),
+                )
+                startActivity(intent)
+            }
+            .show()
+    }
+
+    companion object {
+        const val PREFERENCES_NAME = "user_profile"
+        const val RUNTIME_PERMISSIONS = "runtime_permissions"
+        const val KEY_NICKNAME = "nickname"
+        const val KEY_GENDER = "gender"
+        const val KEY_BIRTHDAY = "birthday"
+        const val KEY_QQ = "qq"
+        const val KEY_EMAIL = "email"
+        const val KEY_BIO = "bio"
+        const val KEY_HEIGHT = "height"
+        const val KEY_WEIGHT = "weight"
+
+        const val EXTRA_EXPAND = "extra_expand"
+        const val EXPAND_THEME = "theme"
+        const val EXPAND_PERMISSION = "permission"
+        const val EXPAND_PROFILE = "profile"
+        const val EXTRA_THEME_CHANGED = "theme_changed"
+        const val EXTRA_NAV = "nav"
+
+        const val GROUP_THEME = 0
+        const val GROUP_PERMISSION = 1
+        const val GROUP_PROFILE = 2
+    }
+}
