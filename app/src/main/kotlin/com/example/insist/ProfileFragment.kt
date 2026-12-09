@@ -39,6 +39,7 @@ class ProfileFragment : Fragment() {
     }
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     private var permissionExpanded = false
+    private var detailsExpanded = false
     private val permissionPreferences by lazy {
         requireContext().getSharedPreferences(RUNTIME_PERMISSIONS, android.content.Context.MODE_PRIVATE)
     }
@@ -65,6 +66,7 @@ class ProfileFragment : Fragment() {
         setupInputs()
         setupThemes()
         setupShortcuts()
+        setupPersonalDetails()
         loadProfile()
         renderAvatar()
         binding.saveButton.setOnClickListener {
@@ -96,6 +98,32 @@ class ProfileFragment : Fragment() {
         }
         binding.emailInput.doAfterTextChanged {
             binding.emailLayout.error = null
+        }
+    }
+
+    private fun setupPersonalDetails() {
+        binding.profileHeaderCard.setOnClickListener {
+            setDetailsExpanded(!detailsExpanded)
+        }
+    }
+
+    private fun setDetailsExpanded(expanded: Boolean) {
+        detailsExpanded = expanded
+        binding.personalDetailsSection.visibility =
+            if (expanded) View.VISIBLE else View.GONE
+        binding.profileChevron.animate()
+            .rotation(if (expanded) 90f else 0f)
+            .setDuration(160L)
+            .start()
+        if (expanded) {
+            binding.profileScrollView.postDelayed({
+                if (_binding != null) {
+                    binding.profileScrollView.smoothScrollTo(
+                        0,
+                        binding.personalDetailsSection.top,
+                    )
+                }
+            }, 120L)
         }
     }
 

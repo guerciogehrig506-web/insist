@@ -116,6 +116,7 @@
                 </LinearLayout>
 
                 <ImageView
+                    android:id="@+id/profileChevron"
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:contentDescription="@string/personal_details"
@@ -550,7 +551,15 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 个人资料 -->
+        <!-- 个人资料（点击顶部资料卡展开） -->
+        <LinearLayout
+            android:id="@+id/personalDetailsSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -723,6 +732,8 @@
             android:text="@string/save_changes"
             android:textSize="16sp"
             app:cornerRadius="18dp" />
+
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"

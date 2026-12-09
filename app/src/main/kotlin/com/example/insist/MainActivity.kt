@@ -2,8 +2,10 @@ package com.example.insist
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Bundle
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -15,6 +17,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import com.example.insist.databinding.ActivityMainBinding
+import com.google.android.material.color.MaterialColors
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -56,21 +59,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private lateinit var navItems: List<Pair<Int, String>>
+
     private fun setupNavigation(savedInstanceState: Bundle?) {
-        binding.bottomNav.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.nav_today -> showScreen(TodayFragment(), TAG_TODAY)
-                R.id.nav_records -> showScreen(RecordFragment(), TAG_RECORDS)
-                R.id.nav_device -> showScreen(DeviceFragment(), TAG_DEVICE)
-                R.id.nav_profile -> showScreen(ProfileFragment(), TAG_PROFILE)
-                else -> return@setOnItemSelectedListener false
+        navItems = listOf(
+            R.id.nav_today to TAG_TODAY,
+            R.id.nav_records to TAG_RECORDS,
+            R.id.nav_ai to TAG_AI,
+            R.id.nav_device to TAG_DEVICE,
+            R.id.nav_profile to TAG_PROFILE,
+        )
+        navItems.forEach { (viewId, _) ->
+            binding.root.findViewById<TextView>(viewId).setOnClickListener {
+                selectTab(viewId)
             }
-            true
         }
-        binding.bottomNav.setOnItemReselectedListener { }
 
         if (savedInstanceState == null) {
-            showScreen(TodayFragment(), TAG_TODAY)
+            selectTab(R.id.nav_today)
+        } else {
+            val currentTag = supportFragmentManager
+                .findFragmentById(R.id.fragmentContainer)?.tag
+            val currentId = navItems.firstOrNull { it.second == currentTag }?.first
+                ?: R.id.nav_today
+            renderSelection(currentId)
         }
     }
 
@@ -93,7 +105,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun selectTab(itemId: Int) {
-        binding.bottomNav.selectedItemId = itemId
+        val entry = navItems.firstOrNull { it.first == itemId } ?: return
+        renderSelection(itemId)
+        val fragment = when (entry.second) {
+            TAG_TODAY -> TodayFragment()
+            TAG_RECORDS -> RecordFragment()
+            TAG_AI -> AiFragment()
+            TAG_DEVICE -> DeviceFragment()
+            TAG_PROFILE -> ProfileFragment()
+            else -> return
+        }
+        showScreen(fragment, entry.second)
+    }
+
+    private fun renderSelection(selectedId: Int) {
+        val primary = MaterialColors.getColor(
+            binding.navBar,
+            androidx.appcompat.R.attr.colorPrimary,
+        )
+        val normal = MaterialColors.getColor(
+            binding.navBar,
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
+        )
+        navItems.forEach { (viewId, _) ->
+            val view = binding.root.findViewById<TextView>(viewId)
+            val color = if (viewId == selectedId) primary else normal
+            view.setTextColor(color)
+            view.compoundDrawableTintList = ColorStateList.valueOf(color)
+        }
     }
 
     private fun showScreen(fragment: Fragment, tag: String) {
@@ -110,6 +149,7 @@ class MainActivity : AppCompatActivity() {
         const val RUNTIME_PERMISSIONS = "runtime_permissions"
         const val TAG_TODAY = "today"
         const val TAG_RECORDS = "records"
+        const val TAG_AI = "ai"
         const val TAG_DEVICE = "device"
         const val TAG_PROFILE = "profile"
     }

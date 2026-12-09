@@ -68,8 +68,8 @@ class DeviceFragment : Fragment() {
             SECTION_PREFERENCES,
             Context.MODE_PRIVATE,
         )
-        var realtimeExpanded = preferences.getBoolean(KEY_REALTIME_EXPANDED, false)
-        var systemExpanded = preferences.getBoolean(KEY_SYSTEM_EXPANDED, false)
+        var realtimeExpanded = preferences.getBoolean(KEY_REALTIME_EXPANDED, true)
+        var systemExpanded = preferences.getBoolean(KEY_SYSTEM_EXPANDED, true)
 
         fun applyState(expanded: Boolean, card: View, chevron: View) {
             card.visibility = if (expanded) View.VISIBLE else View.GONE

@@ -86,6 +86,21 @@ class BorderBeamView @JvmOverloads constructor(
         paint.shader = sweepGradient
     }
 
+    /**
+     * 描边层不参与父布局 wrap_content 的测量：
+     * 非精确测量时返回 0 高度，避免把包裹卡片撑到整屏；
+     * 父布局尺寸确定后会以 EXACTLY 重新测量，此时再铺满。
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val height = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            MeasureSpec.getSize(heightMeasureSpec)
+        } else {
+            0
+        }
+        setMeasuredDimension(width, height)
+    }
+
     override fun onDraw(canvas: Canvas) {
         val gradient = sweepGradient ?: return
         beamMatrix.setRotate(rotation, width / 2f, height / 2f)

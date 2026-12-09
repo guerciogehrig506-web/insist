@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -35,12 +36,34 @@ object ReminderScheduler {
         val triggerAt = task.reminderAt ?: return
         if (triggerAt <= System.currentTimeMillis()) return
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarmManager.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerAt,
-            reminderPendingIntent(context, task),
-        )
+        val pendingIntent = reminderPendingIntent(context, task)
+
+        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            alarmManager.canScheduleExactAlarms()
+        if (canExact) {
+            // 精确定时并允许在 Doze 下唤醒，保证后台准时提醒
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAt,
+                pendingIntent,
+            )
+        } else {
+            // 无精确闹钟权限时退化为闹钟型定时，系统同样保证准时唤醒
+            alarmManager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(triggerAt, contentPendingIntent(context, task)),
+                pendingIntent,
+            )
+        }
     }
+
+    private fun contentPendingIntent(context: Context, task: TaskItem): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            task.id.hashCode(),
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     fun cancel(context: Context, taskId: String) {
         val pendingIntent = reminderPendingIntent(context, taskId, null)

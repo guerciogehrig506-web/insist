@@ -3,6 +3,7 @@
 
     <!-- 底部导航 -->
     <string name="nav_device">设备</string>
+    <string name="nav_ai">AI</string>
     <string name="nav_profile">我的</string>
 
     <!-- 设备页 -->
@@ -182,7 +183,21 @@
     <string name="notification_off">去开启</string>
     <string name="device_entry_title">设备信息</string>
     <string name="device_entry_summary">查看硬件、存储与系统状态</string>
-    <string name="app_version">insist · v1.5.1</string>
+    <string name="app_version">insist · v1.5.2</string>
+
+    <string name="ai_title">AI</string>
+    <string name="ai_subtitle">由 DeepSeek 驱动，随时聊聊</string>
+    <string name="ai_input_hint">输入消息…</string>
+    <string name="ai_send">发送</string>
+    <string name="ai_api_key">API Key</string>
+    <string name="ai_api_key_title">填写 DeepSeek API Key</string>
+    <string name="ai_api_key_hint">API Key</string>
+    <string name="ai_api_key_helper">仅保存在本机，不会上传到任何服务器</string>
+    <string name="ai_api_key_missing">请先填写 API Key</string>
+    <string name="ai_api_key_saved">API Key 已保存</string>
+    <string name="ai_thinking">正在思考…</string>
+    <string name="ai_error">请求失败：%1$s</string>
+    <string name="ai_greeting">你好，我是 AI 助手。有什么想聊的？</string>
     <string name="avatar">头像</string>
     <string name="avatar_updated">头像已更新</string>
     <string name="avatar_update_failed">头像保存失败，请重试</string>
