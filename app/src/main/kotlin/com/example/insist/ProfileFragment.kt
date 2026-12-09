@@ -4,10 +4,15 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.insist.databinding.FragmentProfileBinding
 import java.io.File
@@ -24,6 +29,7 @@ class ProfileFragment : Fragment() {
         requireContext().getSharedPreferences(PREFERENCES_NAME, android.content.Context.MODE_PRIVATE)
     }
     private var statsRange = Range.MONTH
+    private var periodOffset = 0
 
     private val avatarPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -86,11 +92,6 @@ class ProfileFragment : Fragment() {
 
     private fun setupAvatar() {
         binding.avatarCard.setOnClickListener { avatarPicker.launch("image/*") }
-        binding.cameraBadge.setOnClickListener { avatarPicker.launch("image/*") }
-        // 点击资料卡直接打开设置中的「资料」二级菜单
-        binding.profileHeaderCard.setOnClickListener {
-            openSettings(SettingsActivity.EXPAND_PROFILE)
-        }
     }
 
     private fun openSettings(expand: String? = null) {
@@ -111,11 +112,88 @@ class ProfileFragment : Fragment() {
 
     private fun selectRange(range: Range) {
         statsRange = range
+        periodOffset = 0
         binding.rangeWeek.isSelected = range == Range.WEEK
         binding.rangeMonth.isSelected = range == Range.MONTH
         binding.rangeYear.isSelected = range == Range.YEAR
         binding.rangeAll.isSelected = range == Range.ALL
+        buildPeriodChips()
         updateCheckinStats()
+    }
+
+    /** 生成环形图下方的周期切换按钮，例如 11月 / 12月 / 1月。 */
+    private fun buildPeriodChips() {
+        val container = binding.periodContainer
+        container.removeAllViews()
+        if (statsRange == Range.ALL) {
+            binding.periodScroll.visibility = View.GONE
+            return
+        }
+        binding.periodScroll.visibility = View.VISIBLE
+        val offsets = when (statsRange) {
+            Range.WEEK -> (-3..0).toList()
+            Range.MONTH -> (-11..0).toList()
+            Range.YEAR -> (-4..0).toList()
+            Range.ALL -> emptyList()
+        }
+        offsets.forEach { offset ->
+            val chip = createPeriodChip(periodLabel(offset))
+            chip.isSelected = offset == periodOffset
+            chip.setOnClickListener {
+                periodOffset = offset
+                for (index in 0 until container.childCount) {
+                    container.getChildAt(index).isSelected = container.getChildAt(index) === chip
+                }
+                updateCheckinStats()
+            }
+            container.addView(chip)
+        }
+        binding.periodScroll.post { binding.periodScroll.fullScroll(View.FOCUS_RIGHT) }
+    }
+
+    private fun createPeriodChip(label: String): TextView {
+        val density = resources.displayMetrics.density
+        return TextView(requireContext()).apply {
+            text = label
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(ContextCompat.getColorStateList(requireContext(), R.color.chip_text))
+            background = ContextCompat.getDrawable(requireContext(), R.drawable.bg_chip)
+            val paddingHorizontal = (16 * density).toInt()
+            setPadding(paddingHorizontal, 0, paddingHorizontal, 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                (36 * density).toInt(),
+            ).apply { marginEnd = (8 * density).toInt() }
+            isClickable = true
+            isFocusable = true
+        }
+    }
+
+    private fun periodLabel(offset: Int): String {
+        val now = Calendar.getInstance()
+        return when (statsRange) {
+            Range.WEEK -> when (offset) {
+                0 -> getString(R.string.period_this_week)
+                -1 -> getString(R.string.period_last_week)
+                else -> getString(R.string.period_weeks_ago, -offset)
+            }
+            Range.MONTH -> {
+                val calendar = Calendar.getInstance().apply { add(Calendar.MONTH, offset) }
+                val year = calendar.get(Calendar.YEAR)
+                val month = calendar.get(Calendar.MONTH) + 1
+                if (year == now.get(Calendar.YEAR)) {
+                    getString(R.string.period_month, month)
+                } else {
+                    getString(R.string.period_month_year, year, month)
+                }
+            }
+            Range.YEAR -> {
+                val calendar = Calendar.getInstance().apply { add(Calendar.YEAR, offset) }
+                getString(R.string.period_year, calendar.get(Calendar.YEAR))
+            }
+            Range.ALL -> ""
+        }
     }
 
     private fun updateOverviewStats() {
@@ -130,9 +208,10 @@ class ProfileFragment : Fragment() {
             add(Calendar.DAY_OF_YEAR, 1)
         }.timeInMillis
         val visibleTasks = tasks.filter { !it.isHabit && it.createdAt < tomorrow }
+        // 「待办」只统计尚未完成的待办，完成后应实时减少
         val openTasks = visibleTasks.count { !it.isCompleted }
 
-        binding.statTasksValue.text = visibleTasks.size.toString()
+        binding.statTasksValue.text = openTasks.toString()
         binding.statHabitsValue.text = tasks.count { it.isHabit }.toString()
         binding.statMemosValue.text = RecordStore(requireContext()).loadMemos().size.toString()
         binding.profileBadges.text = getString(R.string.profile_tasks_status, openTasks)
@@ -145,48 +224,88 @@ class ProfileFragment : Fragment() {
             if (task.isCompleted) task.completedAt else null
         }
 
-        val now = Calendar.getInstance()
-        val rangeStart = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            when (statsRange) {
-                Range.WEEK -> set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
-                Range.MONTH -> set(Calendar.DAY_OF_MONTH, 1)
-                Range.YEAR -> set(Calendar.DAY_OF_YEAR, 1)
-                Range.ALL -> Unit
-            }
-        }.timeInMillis
-
-        val formatted = completedTimes
-            .filter { it >= rangeStart }
-            .map { formatDay(it) }
-            .toSet()
-        val count = formatted.size
-
         val dayMillis = 24 * 60 * 60 * 1000L
-        val elapsedDays = when (statsRange) {
-            Range.WEEK -> ((now.timeInMillis - rangeStart) / dayMillis).toInt() + 1
-            Range.MONTH -> now.get(Calendar.DAY_OF_MONTH)
-            Range.YEAR -> now.get(Calendar.DAY_OF_YEAR)
+        val rangeStart: Long
+        val rangeEnd: Long
+        val totalDays: Int
+
+        when (statsRange) {
+            Range.WEEK -> {
+                val start = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                    set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
+                    add(Calendar.DAY_OF_YEAR, periodOffset * 7)
+                }
+                rangeStart = start.timeInMillis
+                val end = Calendar.getInstance().apply {
+                    timeInMillis = rangeStart
+                    add(Calendar.DAY_OF_YEAR, 7)
+                }
+                rangeEnd = end.timeInMillis
+                totalDays = 7
+            }
+            Range.MONTH -> {
+                val start = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                    set(Calendar.DAY_OF_MONTH, 1)
+                    add(Calendar.MONTH, periodOffset)
+                }
+                rangeStart = start.timeInMillis
+                val end = Calendar.getInstance().apply {
+                    timeInMillis = rangeStart
+                    add(Calendar.MONTH, 1)
+                }
+                rangeEnd = end.timeInMillis
+                totalDays = start.getActualMaximum(Calendar.DAY_OF_MONTH)
+            }
+            Range.YEAR -> {
+                val start = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                    set(Calendar.DAY_OF_YEAR, 1)
+                    add(Calendar.YEAR, periodOffset)
+                }
+                rangeStart = start.timeInMillis
+                val end = Calendar.getInstance().apply {
+                    timeInMillis = rangeStart
+                    add(Calendar.YEAR, 1)
+                }
+                rangeEnd = end.timeInMillis
+                totalDays = start.getActualMaximum(Calendar.DAY_OF_YEAR)
+            }
             Range.ALL -> {
-                val earliest = completedTimes.minOrNull() ?: now.timeInMillis
-                ((now.timeInMillis - earliest) / dayMillis).toInt() + 1
+                val earliest = completedTimes.minOrNull() ?: System.currentTimeMillis()
+                rangeStart = earliest
+                rangeEnd = Long.MAX_VALUE
+                totalDays = (((System.currentTimeMillis() - earliest) / dayMillis).toInt() + 1)
+                    .coerceAtLeast(1)
             }
         }
-        val progress = count.toFloat() / elapsedDays.coerceAtLeast(1).toFloat()
+
+        val count = completedTimes
+            .filter { it >= rangeStart && it < rangeEnd }
+            .map { formatDay(it) }
+            .toSet()
+            .size
+
+        // 进度按完整周期天数计算：本周 1/7、本月 1/当月天数、本年 1/365(366)
+        val progress = count.toFloat() / totalDays.coerceAtLeast(1).toFloat()
 
         binding.checkinDonut.setProgress(progress)
         binding.checkinCount.text = getString(R.string.donut_days, count)
-        binding.checkinCaption.setText(
-            when (statsRange) {
-                Range.WEEK -> R.string.checkin_caption_week
-                Range.MONTH -> R.string.checkin_caption_month
-                Range.YEAR -> R.string.checkin_caption_year
-                Range.ALL -> R.string.checkin_caption_all
-            },
-        )
+        binding.checkinCaption.text = if (statsRange == Range.ALL) {
+            getString(R.string.checkin_caption_all)
+        } else {
+            getString(R.string.checkin_caption_period, periodLabel(periodOffset))
+        }
     }
 
     private fun formatDay(time: Long): String =

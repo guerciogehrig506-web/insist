@@ -65,8 +65,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="50dp"
-                android:clickable="true"
-                android:focusable="true"
                 app:cardBackgroundColor="@android:color/transparent"
                 app:cardCornerRadius="28dp"
                 app:cardElevation="0dp"
@@ -246,27 +244,6 @@
 
                 </com.google.android.material.card.MaterialCardView>
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cameraBadge"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:layout_gravity="end|bottom"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="?attr/colorPrimary"
-                    app:cardCornerRadius="15dp"
-                    app:cardElevation="1dp">
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/change_avatar"
-                        android:src="@drawable/ic_camera"
-                        app:tint="?attr/colorOnPrimary" />
-
-                </com.google.android.material.card.MaterialCardView>
-
             </FrameLayout>
 
         </FrameLayout>
@@ -368,6 +345,22 @@
                     </LinearLayout>
 
                 </FrameLayout>
+
+                <HorizontalScrollView
+                    android:id="@+id/periodScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:clipToPadding="false"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/periodContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+
+                </HorizontalScrollView>
 
             </LinearLayout>
 

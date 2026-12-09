@@ -69,7 +69,6 @@ class SettingsActivity : AppCompatActivity() {
         updateNotificationStatus()
 
         binding.settingsBack.setOnClickListener { finish() }
-        binding.groupOverview.setOnClickListener { finish() }
 
         when (intent.getStringExtra(EXTRA_EXPAND)) {
             EXPAND_THEME -> expandGroup(GROUP_THEME)
