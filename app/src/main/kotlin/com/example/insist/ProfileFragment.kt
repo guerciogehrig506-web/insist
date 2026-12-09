@@ -14,6 +14,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.PopupMenu
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -186,36 +187,44 @@ class ProfileFragment : Fragment() {
     }
 
     private fun setupOverview() {
-        binding.settingsButton.setOnClickListener {
-            binding.profileScrollView.smoothScrollTo(0, binding.shortcutsSectionTitle.top)
-        }
-        binding.chipOverview.setOnClickListener { selectChip(binding.chipOverview, 0) }
-        binding.chipTheme.setOnClickListener {
-            selectChip(binding.chipTheme, binding.themeSectionTitle.top)
-        }
-        binding.chipPermission.setOnClickListener {
-            selectChip(binding.chipPermission, binding.permissionPanel.top)
-        }
-        binding.chipProfile.setOnClickListener {
-            selectChip(binding.chipProfile, 0)
-            setDetailsExpanded(true)
+        binding.settingsButton.setOnClickListener { anchor ->
+            val popup = PopupMenu(requireContext(), anchor)
+            popup.menu.add(0, 0, 0, R.string.chip_overview)
+            popup.menu.add(0, 1, 1, R.string.chip_theme)
+            popup.menu.add(0, 2, 2, R.string.chip_permission)
+            popup.menu.add(0, 3, 3, R.string.chip_profile)
+            popup.setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    0 -> binding.profileScrollView.smoothScrollTo(0, 0)
+                    1 -> binding.profileScrollView.smoothScrollTo(
+                        0,
+                        binding.themeSectionTitle.top,
+                    )
+                    2 -> {
+                        permissionExpanded = true
+                        binding.permissionPanel.visibility = View.VISIBLE
+                        binding.permissionChevron.animate().rotation(90f).setDuration(160L).start()
+                        buildPermissionRows()
+                        binding.profileScrollView.smoothScrollTo(
+                            0,
+                            binding.permissionPanel.top,
+                        )
+                    }
+                    3 -> {
+                        setDetailsExpanded(true)
+                    }
+                }
+                true
+            }
+            popup.show()
         }
         binding.rangeWeek.setOnClickListener { selectRange(Range.WEEK) }
         binding.rangeMonth.setOnClickListener { selectRange(Range.MONTH) }
         binding.rangeYear.setOnClickListener { selectRange(Range.YEAR) }
         binding.rangeAll.setOnClickListener { selectRange(Range.ALL) }
 
-        selectChip(binding.chipOverview, 0)
         selectRange(Range.MONTH)
         updateOverviewStats()
-    }
-
-    private fun selectChip(chip: View, scrollTarget: Int) {
-        listOf(binding.chipOverview, binding.chipTheme, binding.chipPermission, binding.chipProfile)
-            .forEach { it.isSelected = it === chip }
-        if (scrollTarget >= 0) {
-            binding.profileScrollView.smoothScrollTo(0, scrollTarget)
-        }
     }
 
     private fun selectRange(range: Range) {
@@ -229,9 +238,11 @@ class ProfileFragment : Fragment() {
 
     private fun updateOverviewStats() {
         val tasks = TaskStore(requireContext()).load()
+        val openTasks = tasks.count { !it.isHabit && !it.isCompleted }
         binding.statTasksValue.text = tasks.count { !it.isHabit }.toString()
         binding.statHabitsValue.text = tasks.count { it.isHabit }.toString()
         binding.statMemosValue.text = RecordStore(requireContext()).loadMemos().size.toString()
+        binding.profileBadges.text = getString(R.string.profile_tasks_status, openTasks)
         updateCheckinStats()
     }
 
@@ -426,9 +437,7 @@ class ProfileFragment : Fragment() {
         val email = binding.emailInput.text.toString().trim()
         val gender = binding.genderInput.text.toString().trim()
         val birthday = binding.birthdayInput.text.toString().trim()
-        val bio = binding.bioInput.text.toString().trim()
 
-        val filled = listOf(nickname, gender, birthday, qq, email, bio).count { it.isNotEmpty() }
         val profileCompleted = nickname.isNotEmpty() && gender.isNotEmpty() &&
             birthday.isNotEmpty() && (qq.isNotEmpty() || email.isNotEmpty())
 
@@ -438,14 +447,11 @@ class ProfileFragment : Fragment() {
         } else {
             getString(R.string.profile_contact_placeholder)
         }
-        val level = (1 + filled).coerceAtMost(6)
-        binding.profileBadges.text = buildString {
-            append(getString(R.string.profile_level, level))
-            append("  ·  ")
-            repeat(level) { append("⭐") }
-        }
         binding.avatarInitial.text = nickname.firstOrNull()?.uppercaseChar()?.toString()
             ?: getString(R.string.avatar_placeholder)
+
+        // 资料变化时同步刷新待办数徽标
+        if (_binding != null) updateOverviewStats()
     }
 
     private fun showBirthdayPicker() {

@@ -8,14 +8,14 @@ import android.util.AttributeSet
 import android.view.View
 import com.google.android.material.color.MaterialColors
 
-/** 环形进度图：用于签到统计。 */
+/** 环形进度图：用于签到统计。始终绘制为正圆。 */
 class DonutChartView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
 
     private val density = resources.displayMetrics.density
-    private val strokeWidth = 24f * density
+    private val strokeWidth = 26f * density
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = this@DonutChartView.strokeWidth
@@ -43,12 +43,16 @@ class DonutChartView @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
-        val inset = strokeWidth / 2f + 4f * density
+        // 取较短边，绘制正圆并居中
+        val size = width.coerceAtLeast(height).toFloat()
+        val cx = width / 2f
+        val cy = height / 2f
+        val radius = (size - strokeWidth - 8f * density) / 2f
         arcRect.set(
-            inset,
-            inset,
-            width - inset,
-            height - inset,
+            cx - radius,
+            cy - radius,
+            cx + radius,
+            cy + radius,
         )
         canvas.drawArc(arcRect, 0f, 360f, false, trackPaint)
         if (progress > 0f) {
