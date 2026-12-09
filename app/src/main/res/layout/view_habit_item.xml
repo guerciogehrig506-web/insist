@@ -48,6 +48,14 @@
         tools:text="每天 · 明天 08:00 提醒" />
 
     <LinearLayout
+        android:id="@+id/habitHeatmap"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="12dp"
+        android:orientation="horizontal" />
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"

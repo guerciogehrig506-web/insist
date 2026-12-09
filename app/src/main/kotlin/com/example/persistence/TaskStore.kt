@@ -35,6 +35,9 @@ data class TaskItem(
     var streak: Int = 0,
     var bestStreak: Int = 0,
     var lastCheckIn: Long? = null,
+    val habitGoal: Int = 0,
+    val habitUnit: String = "",
+    var checkIns: MutableMap<String, Int> = mutableMapOf(),
     val generatedFromId: String? = null,
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val category: TaskCategory? = null,
@@ -74,6 +77,16 @@ class TaskStore(context: Context) {
                             bestStreak = item.optInt("bestStreak", 0),
                             lastCheckIn = item.optLong("lastCheckIn", 0L)
                                 .takeIf { it > 0L },
+                            habitGoal = item.optInt("habitGoal", 0),
+                            habitUnit = item.optString("habitUnit"),
+                            checkIns = runCatching {
+                                val obj = JSONObject(item.optString("checkIns", "{}"))
+                                val map = mutableMapOf<String, Int>()
+                                obj.keys().forEach { key ->
+                                    map[key] = obj.optInt(key, 0)
+                                }
+                                map
+                            }.getOrDefault(mutableMapOf()),
                             generatedFromId = item.optString("generatedFromId")
                                 .takeIf { it.isNotBlank() },
                             priority = runCatching {
@@ -112,6 +125,14 @@ class TaskStore(context: Context) {
                     put("streak", task.streak)
                     put("bestStreak", task.bestStreak)
                     put("lastCheckIn", task.lastCheckIn ?: 0L)
+                    put("habitGoal", task.habitGoal)
+                    put("habitUnit", task.habitUnit)
+                    put(
+                        "checkIns",
+                        JSONObject().apply {
+                            task.checkIns.forEach { (key, value) -> put(key, value) }
+                        }.toString(),
+                    )
                     put("generatedFromId", task.generatedFromId.orEmpty())
                     put("priority", task.priority.name)
                     put("category", task.category?.name.orEmpty())
