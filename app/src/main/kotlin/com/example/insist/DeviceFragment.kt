@@ -236,6 +236,18 @@ class DeviceFragment : Fragment() {
         binding.storageValue.text = "${formatBytes(storage.used)} / ${formatBytes(storage.total)}"
         binding.storageProgress.setProgressCompat(storage.percent, true)
 
+        val threshold = AppSettings.storageThreshold(requireContext())
+        if (storage.percent >= threshold) {
+            binding.storageWarning.text = getString(
+                R.string.storage_alert,
+                storage.percent,
+                threshold,
+            )
+            binding.storageWarning.visibility = View.VISIBLE
+        } else {
+            binding.storageWarning.visibility = View.GONE
+        }
+
         binding.headerBattery.text = battery?.let { "${it.percent}%" } ?: getString(R.string.unknown_value)
         binding.headerMemory.text = "${memory.percent}%"
         binding.headerStorage.text = "${storage.percent}%"

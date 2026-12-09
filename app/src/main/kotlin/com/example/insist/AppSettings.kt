@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.View
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
@@ -19,6 +20,30 @@ object AppSettings {
     private const val PREFERENCES_NAME = "app_settings"
     private const val KEY_THEME = "app_theme"
     private const val KEY_ORANGE_LEGACY = "orange_theme"
+    private const val KEY_DARK_MODE = "dark_mode"
+    private const val KEY_STORAGE_THRESHOLD = "storage_threshold"
+
+    private fun preferences(context: Context) =
+        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+
+    fun darkMode(context: Context): Int =
+        preferences(context).getInt(KEY_DARK_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+
+    fun setDarkMode(context: Context, mode: Int) {
+        preferences(context).edit { putInt(KEY_DARK_MODE, mode) }
+        AppCompatDelegate.setDefaultNightMode(mode)
+    }
+
+    fun applyDarkMode(context: Context) {
+        AppCompatDelegate.setDefaultNightMode(darkMode(context))
+    }
+
+    fun storageThreshold(context: Context): Int =
+        preferences(context).getInt(KEY_STORAGE_THRESHOLD, 90)
+
+    fun setStorageThreshold(context: Context, value: Int) {
+        preferences(context).edit { putInt(KEY_STORAGE_THRESHOLD, value) }
+    }
 
     fun currentTheme(context: Context): AppTheme {
         val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)

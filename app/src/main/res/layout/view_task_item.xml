@@ -34,6 +34,15 @@
             tools:text="阅读 30 分钟" />
 
         <TextView
+            android:id="@+id/taskTags"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="?attr/colorPrimary"
+            tools:text="高 · 学习 · 截止 12月10日 18:00" />
+
+        <TextView
             android:id="@+id/taskMeta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

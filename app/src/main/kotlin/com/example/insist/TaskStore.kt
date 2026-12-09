@@ -11,6 +11,18 @@ enum class RepeatMode {
     WEEKLY,
 }
 
+enum class TaskPriority {
+    HIGH,
+    MEDIUM,
+    LOW,
+}
+
+enum class TaskCategory {
+    STUDY,
+    WORK,
+    LIFE,
+}
+
 data class TaskItem(
     val id: String,
     val title: String,
@@ -23,6 +35,9 @@ data class TaskItem(
     var streak: Int = 0,
     var lastCheckIn: Long? = null,
     val generatedFromId: String? = null,
+    val priority: TaskPriority = TaskPriority.MEDIUM,
+    val category: TaskCategory? = null,
+    val dueAt: Long? = null,
 )
 
 class TaskStore(context: Context) {
@@ -59,6 +74,17 @@ class TaskStore(context: Context) {
                                 .takeIf { it > 0L },
                             generatedFromId = item.optString("generatedFromId")
                                 .takeIf { it.isNotBlank() },
+                            priority = runCatching {
+                                TaskPriority.valueOf(
+                                    item.optString("priority", TaskPriority.MEDIUM.name),
+                                )
+                            }.getOrDefault(TaskPriority.MEDIUM),
+                            category = item.optString("category")
+                                .takeIf { it.isNotBlank() }
+                                ?.let { value ->
+                                    runCatching { TaskCategory.valueOf(value) }.getOrNull()
+                                },
+                            dueAt = item.optLong("dueAt", 0L).takeIf { it > 0L },
                         ),
                     )
                 }
@@ -84,6 +110,9 @@ class TaskStore(context: Context) {
                     put("streak", task.streak)
                     put("lastCheckIn", task.lastCheckIn ?: 0L)
                     put("generatedFromId", task.generatedFromId.orEmpty())
+                    put("priority", task.priority.name)
+                    put("category", task.category?.name.orEmpty())
+                    put("dueAt", task.dueAt ?: 0L)
                 },
             )
         }

@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppSettings.applyTheme(this)
+        AppSettings.applyDarkMode(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -154,6 +155,7 @@ class MainActivity : AppCompatActivity() {
 
         supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
+            .setCustomAnimations(R.anim.fragment_fade_in, R.anim.fragment_fade_out)
             .replace(R.id.fragmentContainer, fragment, tag)
             .commit()
     }

@@ -10,6 +10,11 @@ data class MemoItem(
     var content: String,
     val createdAt: Long,
     var updatedAt: Long,
+    var richHtml: String = "",
+    var tags: List<String> = emptyList(),
+    var imagePath: String? = null,
+    var linkedDate: String? = null,
+    var linkedTaskId: String? = null,
 )
 
 data class SummaryItem(
@@ -37,6 +42,13 @@ class RecordStore(context: Context) {
                             content = item.getString("content"),
                             createdAt = item.optLong("createdAt", 0L),
                             updatedAt = item.optLong("updatedAt", 0L),
+                            richHtml = item.optString("richHtml"),
+                            tags = item.optString("tags")
+                                .split("\u001F")
+                                .filter { it.isNotBlank() },
+                            imagePath = item.optString("imagePath").takeIf { it.isNotBlank() },
+                            linkedDate = item.optString("linkedDate").takeIf { it.isNotBlank() },
+                            linkedTaskId = item.optString("linkedTaskId").takeIf { it.isNotBlank() },
                         ),
                     )
                 }
@@ -55,6 +67,11 @@ class RecordStore(context: Context) {
                     put("content", memo.content)
                     put("createdAt", memo.createdAt)
                     put("updatedAt", memo.updatedAt)
+                    put("richHtml", memo.richHtml)
+                    put("tags", memo.tags.joinToString("\u001F"))
+                    put("imagePath", memo.imagePath.orEmpty())
+                    put("linkedDate", memo.linkedDate.orEmpty())
+                    put("linkedTaskId", memo.linkedTaskId.orEmpty())
                 },
             )
         }

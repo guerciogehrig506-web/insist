@@ -16,6 +16,7 @@ import com.example.insist.databinding.DialogAddTaskBinding
 import com.example.insist.databinding.FragmentTodayBinding
 import com.example.insist.databinding.ViewHabitItemBinding
 import com.example.insist.databinding.ViewTaskItemBinding
+import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
@@ -23,6 +24,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
 
 class TodayFragment : Fragment() {
@@ -122,8 +124,19 @@ class TodayFragment : Fragment() {
         dialogBinding.dialogTaskTitle.setSelection(initialTitle.length)
         dialogBinding.taskTypeGroup.check(R.id.typeTaskButton)
         dialogBinding.repeatGroup.check(R.id.repeatNoneButton)
+        dialogBinding.priorityGroup.check(R.id.priorityMediumButton)
 
         var reminderAt: Long? = null
+        var dueAt: Long? = null
+        dialogBinding.dueInput.doAfterTextChanged {
+            if (it.isNullOrEmpty()) dueAt = null
+        }
+        dialogBinding.dueInput.setOnClickListener {
+            showDueDateTimePicker { picked ->
+                dueAt = picked
+                dialogBinding.dueInput.setText(dateTimeFormat.format(Date(picked)))
+            }
+        }
         dialogBinding.taskTypeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             val isHabit = checkedId == R.id.typeHabitButton
@@ -187,6 +200,17 @@ class TodayFragment : Fragment() {
                     RepeatMode.WEEKLY
                 else -> RepeatMode.NONE
             }
+            val priority = when (dialogBinding.priorityGroup.checkedButtonId) {
+                R.id.priorityHighButton -> TaskPriority.HIGH
+                R.id.priorityLowButton -> TaskPriority.LOW
+                else -> TaskPriority.MEDIUM
+            }
+            val category = when (dialogBinding.categoryGroup.checkedButtonId) {
+                R.id.categoryStudyButton -> TaskCategory.STUDY
+                R.id.categoryWorkButton -> TaskCategory.WORK
+                R.id.categoryLifeButton -> TaskCategory.LIFE
+                else -> null
+            }
             val task = TaskItem(
                 id = UUID.randomUUID().toString(),
                 title = title,
@@ -194,6 +218,9 @@ class TodayFragment : Fragment() {
                 reminderAt = reminderAt,
                 repeatMode = repeatMode,
                 isHabit = isHabit,
+                priority = priority,
+                category = category,
+                dueAt = dueAt,
             )
             tasks.add(task)
             taskStore.save(tasks)
@@ -205,6 +232,39 @@ class TodayFragment : Fragment() {
             AppAlert.show(binding.root, if (isHabit) R.string.habit_added else R.string.task_added)
         }
         dialog.show()
+    }
+
+    /** 先选日期再选时间，组成截止时间。 */
+    private fun showDueDateTimePicker(onPicked: (Long) -> Unit) {
+        val datePicker = MaterialDatePicker.Builder.datePicker()
+            .setTitleText(R.string.task_due)
+            .build()
+        datePicker.addOnPositiveButtonClickListener { selection ->
+            val date = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                timeInMillis = selection
+            }
+            val timePicker = MaterialTimePicker.Builder()
+                .setTimeFormat(TimeFormat.CLOCK_24H)
+                .setHour(18)
+                .setMinute(0)
+                .setTitleText(R.string.task_due)
+                .build()
+            timePicker.addOnPositiveButtonClickListener {
+                val result = Calendar.getInstance().apply {
+                    clear()
+                    set(
+                        date.get(Calendar.YEAR),
+                        date.get(Calendar.MONTH),
+                        date.get(Calendar.DAY_OF_MONTH),
+                        timePicker.hour,
+                        timePicker.minute,
+                    )
+                }
+                onPicked(result.timeInMillis)
+            }
+            timePicker.show(childFragmentManager, "task_due_time")
+        }
+        datePicker.show(childFragmentManager, "task_due_date")
     }
 
     private fun renderTasks() {
@@ -389,6 +449,33 @@ class TodayFragment : Fragment() {
         }
         row.taskMeta.text = listOfNotNull(status, repeat, reminder).joinToString(" · ")
 
+        val tags = buildList {
+            add(
+                getString(
+                    when (task.priority) {
+                        TaskPriority.HIGH -> R.string.priority_high
+                        TaskPriority.MEDIUM -> R.string.priority_medium
+                        TaskPriority.LOW -> R.string.priority_low
+                    },
+                ),
+            )
+            task.category?.let {
+                add(
+                    getString(
+                        when (it) {
+                            TaskCategory.STUDY -> R.string.category_study
+                            TaskCategory.WORK -> R.string.category_work
+                            TaskCategory.LIFE -> R.string.category_life
+                        },
+                    ),
+                )
+            }
+            task.dueAt?.let {
+                add(getString(R.string.task_due_at, dateTimeFormat.format(Date(it))))
+            }
+        }
+        row.taskTags.text = tags.joinToString("  ·  ")
+
         row.taskCheckBox.setOnCheckedChangeListener { _, isChecked ->
             updateTaskStatus(task.id, isChecked)
         }
@@ -447,6 +534,11 @@ class TodayFragment : Fragment() {
             },
             repeatMode = task.repeatMode,
             generatedFromId = task.id,
+            priority = task.priority,
+            category = task.category,
+            dueAt = task.dueAt?.let {
+                ReminderScheduler.nextOccurrence(it, task.repeatMode, now)
+            },
         )
     }
 

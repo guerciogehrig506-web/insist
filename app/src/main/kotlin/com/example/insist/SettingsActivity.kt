@@ -14,6 +14,7 @@ import android.view.View
 import android.widget.ArrayAdapter
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -54,6 +55,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppSettings.applyTheme(this)
+        AppSettings.applyDarkMode(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
@@ -62,6 +64,8 @@ class SettingsActivity : AppCompatActivity() {
 
         setupGroups()
         setupThemes()
+        setupDarkMode()
+        setupThreshold()
         setupShortcuts()
         setupInputs()
         setupHealth()
@@ -138,8 +142,52 @@ class SettingsActivity : AppCompatActivity() {
         if (permissionExpanded) updateNotificationStatus()
     }
 
-    private fun setupThemes() {
-        renderThemeSelection(AppSettings.currentTheme(this))
+    private fun setupDarkMode() {
+        when (AppSettings.darkMode(this)) {
+            AppCompatDelegate.MODE_NIGHT_NO -> binding.darkLight.isChecked = true
+            AppCompatDelegate.MODE_NIGHT_YES -> binding.darkDark.isChecked = true
+            else -> binding.darkFollow.isChecked = true
+        }
+        binding.darkModeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val mode = when (checkedId) {
+                R.id.darkLight -> AppCompatDelegate.MODE_NIGHT_NO
+                R.id.darkDark -> AppCompatDelegate.MODE_NIGHT_YES
+                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+            if (mode != AppSettings.darkMode(this)) {
+                AppSettings.setDarkMode(this, mode)
+            }
+        }
+    }
+
+    private fun setupThreshold() {
+        updateThresholdLabel()
+        binding.groupAlert.setOnClickListener {
+            val options = intArrayOf(80, 85, 90, 95)
+            val labels = options.map {
+                getString(R.string.alert_threshold_value, it)
+            }.toTypedArray()
+            val checked = options.indexOf(AppSettings.storageThreshold(this)).coerceAtLeast(0)
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.alert_threshold_dialog_title)
+                .setSingleChoiceItems(labels, checked) { dialog, which ->
+                    AppSettings.setStorageThreshold(this, options[which])
+                    updateThresholdLabel()
+                    dialog.dismiss()
+                }
+                .show()
+        }
+    }
+
+    private fun updateThresholdLabel() {
+        binding.thresholdValue.text = getString(
+            R.string.alert_threshold_value,
+            AppSettings.storageThreshold(this),
+        )
+    }
+
+    private fun setupThemes() {        renderThemeSelection(AppSettings.currentTheme(this))
         binding.themeTeal.setOnClickListener { selectTheme(AppTheme.TEAL) }
         binding.themeOrange.setOnClickListener { selectTheme(AppTheme.ORANGE) }
         binding.themeIndigo.setOnClickListener { selectTheme(AppTheme.INDIGO) }

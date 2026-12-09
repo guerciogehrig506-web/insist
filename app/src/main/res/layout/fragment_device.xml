@@ -311,6 +311,17 @@
                         app:trackCornerRadius="5dp"
                         app:trackThickness="10dp" />
 
+                    <TextView
+                        android:id="@+id/storageWarning"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorError"
+                        android:visibility="gone"
+                        tools:text="存储占用已达 92%，超过设定的 90%，建议清理空间"
+                        tools:visibility="visible" />
+
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>

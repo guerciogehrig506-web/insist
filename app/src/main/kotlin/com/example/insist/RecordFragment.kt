@@ -1,11 +1,22 @@
 package com.example.insist
 
 import android.content.Context
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
+import android.text.Html
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StyleSpan
+import android.text.style.UnderlineSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.example.insist.databinding.DialogMemoBinding
@@ -13,10 +24,15 @@ import com.example.insist.databinding.FragmentRecordsBinding
 import com.example.insist.databinding.ViewHistoryItemBinding
 import com.example.insist.databinding.ViewMemoItemBinding
 import com.example.insist.databinding.ViewSummaryItemBinding
+import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
 
 class RecordFragment : Fragment() {
@@ -28,9 +44,29 @@ class RecordFragment : Fragment() {
     private var memos = mutableListOf<MemoItem>()
     private var tasks = mutableListOf<TaskItem>()
 
+    private var memoQuery = ""
+    private var historyQuery = ""
+    private var historyFilterDate: String? = null
+
+    private var memoImagePickerBinding: DialogMemoBinding? = null
+    private var pendingMemoImagePath: String? = null
+    private var memoLinkedDate: String? = null
+    private var memoLinkedTaskId: String? = null
+
     private val dateKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     private val dayFormat = SimpleDateFormat("M月d日 EEEE", Locale.getDefault())
     private val timeFormat = SimpleDateFormat("M月d日 HH:mm", Locale.getDefault())
+
+    private val memoImagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val path = copyImageToFiles(uri) ?: return@registerForActivityResult
+        pendingMemoImagePath = path
+        val dialogBinding = memoImagePickerBinding ?: return@registerForActivityResult
+        decodeMemoImage(path)?.let { bitmap ->
+            dialogBinding.memoImagePreview.setImageBitmap(bitmap)
+            dialogBinding.memoImagePreview.visibility = View.VISIBLE
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -52,6 +88,7 @@ class RecordFragment : Fragment() {
         setupSegments()
         setupMemos()
         setupSummary()
+        setupHistory()
         renderMemos()
         renderSummaries()
         renderHistory()
@@ -68,18 +105,39 @@ class RecordFragment : Fragment() {
     private fun setupSegments() {
         binding.recordSegmentGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
-            binding.memoSection.visibility =
-                if (checkedId == R.id.segmentMemos) View.VISIBLE else View.GONE
-            binding.summarySection.visibility =
-                if (checkedId == R.id.segmentSummary) View.VISIBLE else View.GONE
-            binding.historySection.visibility =
-                if (checkedId == R.id.segmentHistory) View.VISIBLE else View.GONE
+            val target = when (checkedId) {
+                R.id.segmentMemos -> binding.memoSection
+                R.id.segmentSummary -> binding.summarySection
+                else -> binding.historySection
+            }
+            showSection(target)
+        }
+    }
+
+    /** 分段切换时淡入淡出，避免生硬跳转。 */
+    private fun showSection(target: View) {
+        val sections = listOf(binding.memoSection, binding.summarySection, binding.historySection)
+        sections.forEach { section ->
+            section.animate().cancel()
+            if (section === target) {
+                if (section.visibility != View.VISIBLE) {
+                    section.alpha = 0f
+                    section.visibility = View.VISIBLE
+                }
+                section.animate().alpha(1f).setDuration(200L).start()
+            } else {
+                section.visibility = View.GONE
+            }
         }
     }
 
     private fun setupMemos() {
         binding.addMemoButton.setOnClickListener {
             showMemoDialog(null)
+        }
+        binding.memoSearchInput.doAfterTextChanged {
+            memoQuery = it?.toString().orEmpty()
+            renderMemos()
         }
     }
 
@@ -93,6 +151,15 @@ class RecordFragment : Fragment() {
             saveSummary()
         }
         updateSummaryHint()
+    }
+
+    private fun setupHistory() {
+        binding.historySearchInput.doAfterTextChanged {
+            historyQuery = it?.toString().orEmpty()
+            renderHistory()
+        }
+        binding.historyDateFilter.setOnClickListener { showHistoryDateFilter() }
+        binding.exportHistoryButton.setOnClickListener { exportHistory() }
     }
 
     private fun updateSummaryHint() {
@@ -121,42 +188,104 @@ class RecordFragment : Fragment() {
 
     private fun showMemoDialog(existing: MemoItem?) {
         val dialogBinding = DialogMemoBinding.inflate(layoutInflater)
+        memoImagePickerBinding = dialogBinding
+        pendingMemoImagePath = existing?.imagePath
+        memoLinkedDate = existing?.linkedDate
+        memoLinkedTaskId = existing?.linkedTaskId
+
         dialogBinding.memoDialogTitle.setText(
             if (existing == null) R.string.memo_new_title else R.string.memo_edit_title,
         )
-        val initial = existing?.content.orEmpty()
-        dialogBinding.memoInput.setText(initial)
-        dialogBinding.memoInput.setSelection(initial.length)
+        val html = existing?.richHtml.orEmpty()
+        if (html.isNotBlank()) {
+            dialogBinding.memoInput.setText(Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY))
+        } else {
+            dialogBinding.memoInput.setText(existing?.content.orEmpty())
+        }
+        dialogBinding.memoInput.setSelection(dialogBinding.memoInput.text?.length ?: 0)
+        dialogBinding.memoTagsInput.setText(existing?.tags?.joinToString("，").orEmpty())
+        updateMemoLinkLabel(dialogBinding)
+        existing?.imagePath?.let { path ->
+            decodeMemoImage(path)?.let { bitmap ->
+                dialogBinding.memoImagePreview.setImageBitmap(bitmap)
+                dialogBinding.memoImagePreview.visibility = View.VISIBLE
+            }
+        }
         dialogBinding.memoInput.doAfterTextChanged {
             dialogBinding.memoInputLayout.error = null
+        }
+
+        dialogBinding.memoBold.setOnClickListener {
+            applySpan(dialogBinding, StyleSpan(Typeface.BOLD))
+        }
+        dialogBinding.memoItalic.setOnClickListener {
+            applySpan(dialogBinding, StyleSpan(Typeface.ITALIC))
+        }
+        dialogBinding.memoUnderline.setOnClickListener {
+            applySpan(dialogBinding, UnderlineSpan())
+        }
+        dialogBinding.memoImageButton.setOnClickListener {
+            memoImagePicker.launch("image/*")
+        }
+        dialogBinding.memoLinkButton.setOnClickListener {
+            showMemoLinkDialog(dialogBinding)
         }
 
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setView(dialogBinding.root)
             .create()
+        dialog.setOnDismissListener {
+            if (memoImagePickerBinding === dialogBinding) {
+                memoImagePickerBinding = null
+                pendingMemoImagePath = null
+                memoLinkedDate = null
+                memoLinkedTaskId = null
+            }
+        }
         dialogBinding.memoCancelButton.setOnClickListener {
             dialog.dismiss()
         }
         dialogBinding.memoSaveButton.setOnClickListener {
-            val content = dialogBinding.memoInput.text.toString().trim()
-            if (content.isEmpty()) {
-                dialogBinding.memoInputLayout.error = getString(R.string.memo_content_required)
+            val editable = dialogBinding.memoInput.text ?: return@setOnClickListener
+            val plain = editable.toString().trim()
+            if (plain.isEmpty()) {
+                dialogBinding.memoInputLayout.error =
+                    getString(R.string.memo_content_required)
                 return@setOnClickListener
             }
+            val richHtml = Html.toHtml(
+                SpannableString(editable),
+                Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE,
+            )
+            val tags = dialogBinding.memoTagsInput.text.toString()
+                .split(",", "，", ";", "；")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
             val now = System.currentTimeMillis()
             if (existing == null) {
                 memos.add(
                     0,
                     MemoItem(
                         id = UUID.randomUUID().toString(),
-                        content = content,
+                        content = plain,
                         createdAt = now,
                         updatedAt = now,
+                        richHtml = richHtml,
+                        tags = tags,
+                        imagePath = pendingMemoImagePath,
+                        linkedDate = memoLinkedDate,
+                        linkedTaskId = memoLinkedTaskId,
                     ),
                 )
             } else {
-                existing.content = content
+                existing.content = plain
                 existing.updatedAt = now
+                existing.richHtml = richHtml
+                existing.tags = tags
+                existing.imagePath = pendingMemoImagePath
+                existing.linkedDate = memoLinkedDate
+                existing.linkedTaskId = memoLinkedTaskId
             }
             recordStore.saveMemos(memos)
             memos = recordStore.loadMemos()
@@ -168,18 +297,143 @@ class RecordFragment : Fragment() {
         dialog.show()
     }
 
+    private fun applySpan(dialogBinding: DialogMemoBinding, span: Any) {
+        val edit = dialogBinding.memoInput
+        val text = edit.text ?: return
+        val start = edit.selectionStart
+        val end = edit.selectionEnd
+        if (start < 0 || end <= start) {
+            AppAlert.show(binding.root, R.string.memo_select_text_first)
+            return
+        }
+        val spannable = if (text is Spannable) text else SpannableString(text)
+        spannable.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        edit.setText(spannable)
+        edit.setSelection(end)
+    }
+
+    private fun showMemoLinkDialog(dialogBinding: DialogMemoBinding) {
+        val options = arrayOf(
+            getString(R.string.memo_link_none),
+            getString(R.string.memo_link_date),
+            getString(R.string.memo_link_task),
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.memo_link)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        memoLinkedDate = null
+                        memoLinkedTaskId = null
+                        updateMemoLinkLabel(dialogBinding)
+                    }
+                    1 -> showMemoDatePicker(dialogBinding)
+                    2 -> showMemoTaskPicker(dialogBinding)
+                }
+            }
+            .show()
+    }
+
+    private fun showMemoDatePicker(dialogBinding: DialogMemoBinding) {
+        val picker = MaterialDatePicker.Builder.datePicker()
+            .setTitleText(R.string.memo_link_date)
+            .build()
+        picker.addOnPositiveButtonClickListener { selection ->
+            val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                timeInMillis = selection
+            }
+            memoLinkedDate = String.format(
+                Locale.getDefault(),
+                "%04d-%02d-%02d",
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH) + 1,
+                calendar.get(Calendar.DAY_OF_MONTH),
+            )
+            memoLinkedTaskId = null
+            updateMemoLinkLabel(dialogBinding)
+        }
+        picker.show(childFragmentManager, "memo_link_date")
+    }
+
+    private fun showMemoTaskPicker(dialogBinding: DialogMemoBinding) {
+        val candidates = tasks.filter { !it.isHabit }
+        if (candidates.isEmpty()) {
+            AppAlert.show(binding.root, R.string.memo_link_no_task)
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.memo_link_task)
+            .setItems(candidates.map { it.title }.toTypedArray()) { _, which ->
+                memoLinkedTaskId = candidates[which].id
+                memoLinkedDate = null
+                updateMemoLinkLabel(dialogBinding)
+            }
+            .show()
+    }
+
+    private fun updateMemoLinkLabel(dialogBinding: DialogMemoBinding) {
+        dialogBinding.memoLinkButton.text = when {
+            memoLinkedDate != null ->
+                getString(R.string.memo_linked_date, formatDateKey(memoLinkedDate!!))
+            memoLinkedTaskId != null ->
+                getString(R.string.memo_linked_task, taskTitle(memoLinkedTaskId!!))
+            else -> getString(R.string.memo_link_none)
+        }
+    }
+
+    private fun taskTitle(taskId: String): String =
+        tasks.firstOrNull { it.id == taskId }?.title
+            ?: getString(R.string.memo_link_task_missing)
+
     private fun renderMemos() {
-        binding.memoEmpty.visibility = if (memos.isEmpty()) View.VISIBLE else View.GONE
-        binding.memoListCard.visibility = if (memos.isEmpty()) View.GONE else View.VISIBLE
+        val query = memoQuery.trim()
+        val list = if (query.isEmpty()) {
+            memos
+        } else {
+            memos.filter { memo ->
+                memo.content.contains(query, true) ||
+                    memo.tags.any { it.contains(query, true) }
+            }
+        }
+        binding.memoEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        binding.memoListCard.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
         binding.memoListContainer.removeAllViews()
 
-        memos.forEach { memo ->
+        list.forEach { memo ->
             val row = ViewMemoItemBinding.inflate(
                 layoutInflater,
                 binding.memoListContainer,
                 false,
             )
-            row.memoContent.text = memo.content
+            row.memoContent.text = if (memo.richHtml.isBlank()) {
+                memo.content
+            } else {
+                Html.fromHtml(memo.richHtml, Html.FROM_HTML_MODE_LEGACY)
+            }
+            if (!memo.imagePath.isNullOrBlank()) {
+                decodeMemoImage(memo.imagePath!!)?.let { bitmap ->
+                    row.memoImage.setImageBitmap(bitmap)
+                    row.memoImage.visibility = View.VISIBLE
+                }
+            }
+            if (memo.tags.isNotEmpty()) {
+                row.memoTags.text = getString(
+                    R.string.memo_tag_prefix,
+                    memo.tags.joinToString(" · "),
+                )
+                row.memoTags.visibility = View.VISIBLE
+            }
+            val link = when {
+                memo.linkedDate != null ->
+                    getString(R.string.memo_linked_date, formatDateKey(memo.linkedDate!!))
+                memo.linkedTaskId != null ->
+                    getString(R.string.memo_linked_task, taskTitle(memo.linkedTaskId!!))
+                else -> null
+            }
+            if (link != null) {
+                row.memoLink.text = link
+                row.memoLink.visibility = View.VISIBLE
+            }
             row.memoTime.text = if (memo.updatedAt > memo.createdAt) {
                 getString(R.string.memo_updated_at, timeFormat.format(Date(memo.updatedAt)))
             } else {
@@ -236,7 +490,7 @@ class RecordFragment : Fragment() {
         val summaries = recordStore.loadSummaries()
             .filter { it.content.isNotBlank() }
             .associateBy { it.dateKey }
-        val keys = (counts.keys + summaries.keys).sortedDescending().take(30)
+        val keys = filteredHistoryKeys(counts.keys + summaries.keys, summaries)
 
         binding.historyEmpty.visibility = if (keys.isEmpty()) View.VISIBLE else View.GONE
         binding.historyCard.visibility = if (keys.isEmpty()) View.GONE else View.VISIBLE
@@ -259,6 +513,120 @@ class RecordFragment : Fragment() {
             binding.historyContainer.addView(row.root)
         }
     }
+
+    private fun filteredHistoryKeys(
+        allKeys: Set<String>,
+        summaries: Map<String, SummaryItem>,
+    ): List<String> {
+        val query = historyQuery.trim()
+        return allKeys
+            .asSequence()
+            .filter { historyFilterDate == null || it == historyFilterDate }
+            .filter { key ->
+                if (query.isEmpty()) {
+                    true
+                } else {
+                    val summary = summaries[key]?.content.orEmpty()
+                    formatDateKey(key).contains(query, true) ||
+                        summary.contains(query, true)
+                }
+            }
+            .sortedDescending()
+            .take(30)
+            .toList()
+    }
+
+    private fun showHistoryDateFilter() {
+        val options = arrayOf(
+            getString(R.string.history_filter_all),
+            getString(R.string.history_filter_pick),
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.history_filter_title)
+            .setItems(options) { _, which ->
+                if (which == 0) {
+                    historyFilterDate = null
+                    binding.historyDateFilter.setText(R.string.history_filter_all)
+                    renderHistory()
+                } else {
+                    val picker = MaterialDatePicker.Builder.datePicker()
+                        .setTitleText(R.string.history_filter_title)
+                        .build()
+                    picker.addOnPositiveButtonClickListener { selection ->
+                        val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                            timeInMillis = selection
+                        }
+                        historyFilterDate = String.format(
+                            Locale.getDefault(),
+                            "%04d-%02d-%02d",
+                            calendar.get(Calendar.YEAR),
+                            calendar.get(Calendar.MONTH) + 1,
+                            calendar.get(Calendar.DAY_OF_MONTH),
+                        )
+                        binding.historyDateFilter.text = formatDateKey(historyFilterDate!!)
+                        renderHistory()
+                    }
+                    picker.show(childFragmentManager, "history_filter_date")
+                }
+            }
+            .show()
+    }
+
+    private fun exportHistory() {
+        val counts = mutableMapOf<String, Int>()
+        tasks.filter { it.isCompleted && it.completedAt != null }.forEach { task ->
+            val key = dateKeyFormat.format(Date(task.completedAt!!))
+            counts[key] = (counts[key] ?: 0) + 1
+        }
+        val summaries = recordStore.loadSummaries()
+            .filter { it.content.isNotBlank() }
+            .associateBy { it.dateKey }
+        val keys = filteredHistoryKeys(counts.keys + summaries.keys, summaries)
+        if (keys.isEmpty()) {
+            AppAlert.show(binding.root, R.string.history_export_empty)
+            return
+        }
+        val text = buildString {
+            keys.forEach { key ->
+                append(formatDateKey(key)).append('\n')
+                append(getString(R.string.history_completed, counts[key] ?: 0)).append('\n')
+                val summary = summaries[key]?.content?.trim()
+                if (!summary.isNullOrEmpty()) {
+                    append(summary).append('\n')
+                }
+                append('\n')
+            }
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.history_export_subject))
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        runCatching {
+            startActivity(Intent.createChooser(intent, getString(R.string.history_export)))
+        }
+    }
+
+    private fun copyImageToFiles(uri: Uri): String? = runCatching {
+        val file = File(requireContext().filesDir, "memo_${UUID.randomUUID()}.jpg")
+        val input = requireContext().contentResolver.openInputStream(uri)
+            ?: return@runCatching null
+        input.use { source ->
+            FileOutputStream(file).use { output -> source.copyTo(output) }
+        }
+        file.absolutePath
+    }.getOrNull()
+
+    private fun decodeMemoImage(path: String) = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        while (bounds.outWidth / sample > 1000 || bounds.outHeight / sample > 1000) {
+            sample *= 2
+        }
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        BitmapFactory.decodeFile(path, options)
+    }.getOrNull()
 
     private fun formatDateKey(key: String): String {
         val date = runCatching { dateKeyFormat.parse(key) }.getOrNull() ?: return key
