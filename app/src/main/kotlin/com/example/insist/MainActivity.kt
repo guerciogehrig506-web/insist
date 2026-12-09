@@ -144,6 +144,7 @@ class MainActivity : AppCompatActivity() {
             val color = if (viewId == selectedId) primary else normal
             view.setTextColor(color)
             view.compoundDrawableTintList = ColorStateList.valueOf(color)
+            view.isSelected = viewId == selectedId
         }
     }
 

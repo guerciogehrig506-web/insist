@@ -38,6 +38,36 @@
     <item name="cornerSize">50%</item>
   </style>
 
+  <!-- 表单输入框：标签在框外上方，细边框，聚焦时主题色高亮 -->
+  <style name="Widget.App.TextInputLayout.Form" parent="Widget.App.TextInputLayout.OutlinedBox">
+    <item name="hintEnabled">false</item>
+    <item name="boxStrokeColor">@color/input_stroke</item>
+    <item name="boxStrokeWidth">1dp</item>
+    <item name="boxStrokeWidthFocused">1.6dp</item>
+    <item name="boxCornerRadiusTopStart">14dp</item>
+    <item name="boxCornerRadiusTopEnd">14dp</item>
+    <item name="boxCornerRadiusBottomStart">14dp</item>
+    <item name="boxCornerRadiusBottomEnd">14dp</item>
+  </style>
+
+  <style name="Widget.App.TextInputLayout.Form.Dropdown" parent="Widget.App.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+    <item name="hintEnabled">false</item>
+    <item name="boxStrokeColor">@color/input_stroke</item>
+    <item name="boxStrokeWidth">1dp</item>
+    <item name="boxStrokeWidthFocused">1.6dp</item>
+    <item name="boxCornerRadiusTopStart">14dp</item>
+    <item name="boxCornerRadiusTopEnd">14dp</item>
+    <item name="boxCornerRadiusBottomStart">14dp</item>
+    <item name="boxCornerRadiusBottomEnd">14dp</item>
+  </style>
+
+  <style name="Widget.App.FormLabel" parent="">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:textAppearance">?attr/textAppearanceLabelMedium</item>
+    <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+  </style>
+
   <!-- 悬浮胶囊底栏 -->
   <style name="Widget.App.NavItem" parent="">
     <item name="android:layout_width">0dp</item>
@@ -45,13 +75,16 @@
     <item name="android:layout_weight">1</item>
     <item name="android:gravity">center</item>
     <item name="android:orientation">vertical</item>
+    <item name="android:layout_marginStart">3dp</item>
+    <item name="android:layout_marginEnd">3dp</item>
+    <item name="android:layout_marginTop">5dp</item>
+    <item name="android:layout_marginBottom">5dp</item>
     <item name="android:textSize">10sp</item>
     <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     <item name="android:clickable">true</item>
     <item name="android:focusable">true</item>
-    <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
-    <item name="android:drawablePadding">1dp</item>
-    <item name="android:textStyle">bold</item>
+    <item name="android:background">@drawable/bg_nav_item</item>
+    <item name="android:drawablePadding">3dp</item>
   </style>
 
   <style name="Widget.App.TextInputLayout.OutlinedBox" parent="Widget.Material3.TextInputLayout.OutlinedBox">

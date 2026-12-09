@@ -29,7 +29,7 @@
         <LinearLayout
             android:id="@+id/navBar"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="58dp"
             android:orientation="horizontal"
             android:paddingStart="6dp"
             android:paddingEnd="6dp">

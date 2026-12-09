@@ -64,7 +64,6 @@ class ProfileFragment : Fragment() {
             if (bytes != null && _binding != null) saveAvatar(bytes)
         }
     }
-    private val healthStore by lazy { HealthStore(requireContext()) }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -93,7 +92,6 @@ class ProfileFragment : Fragment() {
         super.onResume()
         if (_binding != null) {
             updateNotificationStatus()
-            updateLifeStats()
             if (permissionExpanded) buildPermissionRows()
         }
     }
@@ -111,24 +109,30 @@ class ProfileFragment : Fragment() {
         }
         binding.nicknameInput.doAfterTextChanged {
             binding.nicknameLayout.error = null
+            updateProfileSummary()
         }
+        binding.qqInput.doAfterTextChanged { updateProfileSummary() }
         binding.emailInput.doAfterTextChanged {
             binding.emailLayout.error = null
+            updateProfileSummary()
+        }
+        binding.bioInput.doAfterTextChanged { updateProfileSummary() }
+        binding.genderInput.setOnItemClickListener { _, _, _, _ ->
+            updateProfileSummary()
         }
     }
 
     private fun setupHealth() {
         binding.heightInput.doAfterTextChanged { updateBmi() }
         binding.weightInput.doAfterTextChanged { updateBmi() }
-        binding.addDietButton.setOnClickListener {
-            healthStore.addDietRecord()
-            updateLifeStats()
+        binding.bmiHintButton.setOnClickListener {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.bmi_formula_title)
+                .setMessage(R.string.bmi_formula)
+                .setPositiveButton(R.string.confirm, null)
+                .show()
         }
-        binding.addExerciseButton.setOnClickListener {
-            healthStore.addExerciseRecord(30)
-            updateLifeStats()
-        }
-        updateLifeStats()
+        updateBmi()
     }
 
     private fun updateBmi() {
@@ -153,28 +157,6 @@ class ProfileFragment : Fragment() {
             String.format(Locale.getDefault(), "%.1f", bmi),
             getString(category),
         )
-    }
-
-    private fun updateLifeStats() {
-        binding.dietValue.text = getString(R.string.count_times, healthStore.dietToday())
-        binding.exerciseValue.text =
-            getString(R.string.count_minutes, healthStore.exerciseToday())
-
-        val tasks = TaskStore(requireContext()).load()
-        val startOfDay = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        val completedToday = tasks.count { task ->
-            !task.isHabit && task.isCompleted && (task.completedAt ?: 0L) >= startOfDay
-        }
-        val habitCheckins = tasks.count { task ->
-            task.isHabit && (task.lastCheckIn ?: 0L) >= startOfDay
-        }
-        binding.tasksDoneValue.text = getString(R.string.count_items, completedToday)
-        binding.habitCheckinValue.text = getString(R.string.count_units, habitCheckins)
     }
 
     private fun setupPersonalDetails() {
@@ -255,6 +237,9 @@ class ProfileFragment : Fragment() {
         binding.avatarCard.setOnClickListener {
             avatarPicker.launch("image/*")
         }
+        binding.cameraBadge.setOnClickListener {
+            avatarPicker.launch("image/*")
+        }
         binding.notificationEntry.setOnClickListener {
             openNotificationSettings()
         }
@@ -287,7 +272,6 @@ class ProfileFragment : Fragment() {
         }
         updateProfileSummary()
         updateBmi()
-        updateLifeStats()
     }
 
     private fun saveProfile() {
@@ -335,17 +319,25 @@ class ProfileFragment : Fragment() {
         val nickname = binding.nicknameInput.text.toString().trim()
         val qq = binding.qqInput.text.toString().trim()
         val email = binding.emailInput.text.toString().trim()
-        val contact = listOf(qq, email).filter { it.isNotEmpty() }.joinToString(" · ")
+        val gender = binding.genderInput.text.toString().trim()
+        val birthday = binding.birthdayInput.text.toString().trim()
+        val bio = binding.bioInput.text.toString().trim()
 
-        val profileCompleted = nickname.isNotEmpty() &&
-            binding.genderInput.text.toString().isNotBlank() &&
-            binding.birthdayInput.text.toString().isNotBlank() &&
-            (qq.isNotEmpty() || email.isNotEmpty())
+        val filled = listOf(nickname, gender, birthday, qq, email, bio).count { it.isNotEmpty() }
+        val profileCompleted = nickname.isNotEmpty() && gender.isNotEmpty() &&
+            birthday.isNotEmpty() && (qq.isNotEmpty() || email.isNotEmpty())
+
         binding.profileName.text = nickname.ifEmpty { getString(R.string.profile_name_placeholder) }
-        binding.profileContact.text = when {
-            profileCompleted -> getString(R.string.profile_contact_completed)
-            contact.isNotEmpty() -> contact
-            else -> getString(R.string.profile_contact_placeholder)
+        binding.profileContact.text = if (profileCompleted) {
+            getString(R.string.profile_contact_completed)
+        } else {
+            getString(R.string.profile_contact_placeholder)
+        }
+        val level = (1 + filled).coerceAtMost(6)
+        binding.profileBadges.text = buildString {
+            append(getString(R.string.profile_level, level))
+            append("  ·  ")
+            repeat(level) { append("⭐") }
         }
         binding.avatarInitial.text = nickname.firstOrNull()?.uppercaseChar()?.toString()
             ?: getString(R.string.avatar_placeholder)
@@ -387,6 +379,7 @@ class ProfileFragment : Fragment() {
                     calendar.get(Calendar.DAY_OF_MONTH),
                 ),
             )
+            updateProfileSummary()
         }
         picker.show(childFragmentManager, "birthday_picker")
     }
