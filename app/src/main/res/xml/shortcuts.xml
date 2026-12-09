@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_task"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_new_task"
+        android:shortcutShortLabel="@string/shortcut_new_task"
+        android:shortcutLongLabel="@string/shortcut_new_task_long"
+        android:shortcutDisabledMessage="@string/shortcut_disabled">
+        <intent
+            android:action="com.example.persistence.action.NEW_TASK"
+            android:targetPackage="com.example.persistence"
+            android:targetClass="com.example.persistence.MainActivity" />
+        <category android:name="android.intent.category.DEFAULT" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="new_memo"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_new_memo"
+        android:shortcutShortLabel="@string/shortcut_new_memo"
+        android:shortcutLongLabel="@string/shortcut_new_memo_long"
+        android:shortcutDisabledMessage="@string/shortcut_disabled">
+        <intent
+            android:action="com.example.persistence.action.NEW_MEMO"
+            android:targetPackage="com.example.persistence"
+            android:targetClass="com.example.persistence.MainActivity" />
+        <category android:name="android.intent.category.DEFAULT" />
+    </shortcut>
+</shortcuts>

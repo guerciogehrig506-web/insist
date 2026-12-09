@@ -2,6 +2,7 @@ package com.example.persistence
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,6 +14,7 @@ import android.provider.Settings
 import android.util.Patterns
 import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -31,6 +33,7 @@ import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
@@ -47,6 +50,20 @@ class SettingsActivity : AppCompatActivity() {
     private var themeExpanded = false
     private var permissionExpanded = false
     private var profileExpanded = false
+    private var dataOperationRunning = false
+    private val backupManager by lazy { DataBackupManager(applicationContext) }
+
+    private val exportBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        uri?.let(::exportBackup)
+    }
+
+    private val importBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        uri?.let(::readBackup)
+    }
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -76,6 +93,7 @@ class SettingsActivity : AppCompatActivity() {
         setupNotificationToggles()
         setupThreshold()
         setupShortcuts()
+        setupDataManagement()
         setupInputs()
         setupHealth()
         loadProfile()
@@ -305,12 +323,27 @@ class SettingsActivity : AppCompatActivity() {
             if (permissionPanelExpanded) buildPermissionRows()
         }
         binding.notificationEntry.setOnClickListener { openNotificationSettings() }
+        binding.exactAlarmEntry.setOnClickListener { openExactAlarmSettings() }
     }
 
     private fun openNotificationSettings() {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-        runCatching { startActivity(intent) }
+        openSystemSettings(intent)
+    }
+
+    private fun openExactAlarmSettings() {
+        val intent = Intent(
+            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+            Uri.parse("package:$packageName"),
+        )
+        openSystemSettings(intent)
+    }
+
+    private fun openSystemSettings(intent: Intent) {
+        runCatching { startActivity(intent) }.onFailure {
+            AppAlert.show(binding.root, R.string.system_settings_unavailable)
+        }
     }
 
     private fun updateNotificationStatus() {
@@ -318,6 +351,144 @@ class SettingsActivity : AppCompatActivity() {
         binding.notificationStatus.setText(
             if (enabled) R.string.notification_on else R.string.notification_off,
         )
+        val exactAlarmsEnabled = getSystemService(AlarmManager::class.java)
+            .canScheduleExactAlarms()
+        binding.exactAlarmStatus.setText(
+            if (exactAlarmsEnabled) R.string.exact_alarm_available
+            else R.string.exact_alarm_unavailable,
+        )
+    }
+
+    private fun setupDataManagement() {
+        binding.exportBackupButton.setOnClickListener {
+            if (dataOperationRunning) return@setOnClickListener
+            val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+            exportBackupLauncher.launch("persistence-backup-$timestamp.json")
+        }
+        binding.importBackupButton.setOnClickListener {
+            if (dataOperationRunning) return@setOnClickListener
+            importBackupLauncher.launch(arrayOf("*/*"))
+        }
+    }
+
+    private fun exportBackup(uri: Uri) {
+        runBackupTask(
+            statusRes = R.string.data_exporting,
+            failureRes = R.string.data_export_failed,
+            operation = { backupManager.exportTo(uri) },
+        ) {
+            binding.dataBackupStatus.setText(R.string.data_export_success)
+            AppAlert.show(binding.root, R.string.data_export_success)
+        }
+    }
+
+    private fun readBackup(uri: Uri) {
+        runBackupTask(
+            statusRes = R.string.data_reading_backup,
+            failureRes = R.string.data_import_read_failed,
+            operation = { backupManager.parse(uri) },
+        ) { preview ->
+            showImportPreview(preview)
+        }
+    }
+
+    private fun showImportPreview(preview: DataBackupManager.BackupPreview) {
+        val exportedAt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+            .format(Date(preview.exportedAt))
+        val message = getString(
+            R.string.backup_preview_message,
+            preview.appVersion,
+            exportedAt,
+            preview.taskCount,
+            preview.habitRecordCount,
+            preview.memoCount,
+            preview.summaryCount,
+            preview.aiConversationCount,
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.backup_preview_title)
+            .setMessage(message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.import_replace) { _, _ ->
+                showReplaceConfirmation(preview)
+            }
+            .setPositiveButton(R.string.import_merge) { _, _ ->
+                importBackup(preview, replace = false)
+            }
+            .show()
+    }
+
+    private fun showReplaceConfirmation(preview: DataBackupManager.BackupPreview) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.replace_backup_title)
+            .setMessage(R.string.replace_backup_message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.confirm_replace) { _, _ ->
+                importBackup(preview, replace = true)
+            }
+            .show()
+    }
+
+    private fun importBackup(preview: DataBackupManager.BackupPreview, replace: Boolean) {
+        runBackupTask(
+            statusRes = R.string.data_importing,
+            failureRes = R.string.data_import_failed,
+            operation = { backupManager.importBackup(preview, replace) },
+        ) { result ->
+            val message = getString(
+                R.string.data_import_success,
+                getString(if (replace) R.string.import_mode_replace else R.string.import_mode_merge),
+                result.taskCount,
+                result.habitRecordCount,
+                result.memoCount,
+                result.summaryCount,
+                result.aiConversationCount,
+            )
+            val status = if (replace) {
+                getString(R.string.data_replace_success_status, result.safetyBackupName.orEmpty())
+            } else {
+                getString(R.string.data_merge_success_status)
+            }
+            binding.dataBackupStatus.text = buildString {
+                append(status)
+                if (!result.remindersSynced) {
+                    append('\n')
+                    append(getString(R.string.data_reminder_warning))
+                }
+            }
+            setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_THEME_CHANGED, true))
+            Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
+            recreate()
+        }
+    }
+
+    private fun <T> runBackupTask(
+        statusRes: Int,
+        failureRes: Int,
+        operation: () -> T,
+        onSuccess: (T) -> Unit,
+    ) {
+        if (dataOperationRunning) return
+        dataOperationRunning = true
+        binding.exportBackupButton.isEnabled = false
+        binding.importBackupButton.isEnabled = false
+        binding.dataBackupStatus.setText(statusRes)
+        Thread {
+            val result = runCatching { operation() }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                dataOperationRunning = false
+                binding.exportBackupButton.isEnabled = true
+                binding.importBackupButton.isEnabled = true
+                result.onSuccess(onSuccess).onFailure { error ->
+                    val detail = error.message?.takeIf { it.isNotBlank() }
+                        ?: getString(R.string.data_operation_error)
+                    val message = getString(failureRes, detail)
+                    binding.dataBackupStatus.text = message
+                    AppAlert.show(binding.root, message)
+                }
+            }
+        }.start()
     }
 
     private fun setupInputs() {

@@ -1,13 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older that API 31
-   See https://developer.android.com/about/versions/12/backup-restore
--->
+<?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-  <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <!-- 密钥、访问密码与临时草稿仅可通过应用内对应流程管理。 -->
+    <exclude domain="sharedpref" path="ai_settings.xml" />
+    <exclude domain="sharedpref" path="memo_editor_drafts.xml" />
+    <exclude domain="sharedpref" path="records.xml" />
 </full-backup-content>

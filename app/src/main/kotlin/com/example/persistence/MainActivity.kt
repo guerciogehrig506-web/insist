@@ -2,6 +2,7 @@ package com.example.persistence
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -47,6 +48,56 @@ class MainActivity : AppCompatActivity() {
         setupNavigation(savedInstanceState)
         ReminderScheduler.ensureNotificationChannel(this)
         requestNotificationPermission()
+        if (savedInstanceState == null) handleShortcutIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShortcutIntent(intent)
+    }
+
+    fun openAi(
+        scene: AiScene,
+        sourceText: String = "",
+        contextText: String = "",
+        memoTargetEnabled: Boolean = false,
+        memoId: String? = null,
+        selectionStart: Int = -1,
+        selectionEnd: Int = -1,
+        memoFullText: String = "",
+    ) {
+        renderSelection(R.id.nav_ai)
+        showScreen(
+            AiFragment.newInstance(
+                scene,
+                sourceText,
+                contextText,
+                memoTargetEnabled,
+                memoId,
+                selectionStart,
+                selectionEnd,
+                memoFullText,
+            ),
+            TAG_AI,
+        )
+    }
+
+    private fun handleShortcutIntent(intent: Intent?) {
+        val itemId = when (intent?.action) {
+            ACTION_NEW_TASK -> R.id.nav_today
+            ACTION_NEW_MEMO -> R.id.nav_records
+            else -> return
+        }
+        intent.action = null
+        selectTab(itemId)
+        supportFragmentManager.executePendingTransactions()
+        when (itemId) {
+            R.id.nav_today -> (supportFragmentManager.findFragmentByTag(TAG_TODAY) as? TodayFragment)
+                ?.openQuickAddFromShortcut()
+            R.id.nav_records -> (supportFragmentManager.findFragmentByTag(TAG_RECORDS) as? RecordFragment)
+                ?.openMemoFromShortcut()
+        }
     }
 
     private fun applySystemBars() {
@@ -189,5 +240,7 @@ class MainActivity : AppCompatActivity() {
         const val TAG_AI = "ai"
         const val TAG_DEVICE = "device"
         const val TAG_PROFILE = "profile"
+        const val ACTION_NEW_TASK = "com.example.persistence.action.NEW_TASK"
+        const val ACTION_NEW_MEMO = "com.example.persistence.action.NEW_MEMO"
     }
 }

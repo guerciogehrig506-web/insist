@@ -7,7 +7,6 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -46,6 +45,9 @@ class TodayFragment : Fragment() {
     private var tasks = mutableListOf<TaskItem>()
     private var completedCollapsed = false
     private var batchMode = false
+    private var taskQuery = ""
+    private var selectedCategory: TaskCategory? = null
+    private var quickAddPending = false
     private val selectedTaskIds = mutableSetOf<String>()
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val dateTimeFormat = SimpleDateFormat("M月d日 HH:mm", Locale.getDefault())
@@ -79,6 +81,7 @@ class TodayFragment : Fragment() {
         CardTouchEffect.attach(binding.todayHeader, binding.todayFireworks)
         bindHeader()
         setupQuickAdd()
+        setupTaskFilters()
         setupBatch()
         binding.completedHeader.setOnClickListener {
             completedCollapsed = !completedCollapsed
@@ -95,6 +98,10 @@ class TodayFragment : Fragment() {
             binding.taskListContainer.visibility = View.VISIBLE
             renderTasks()
         }, 420L)
+        if (quickAddPending) {
+            quickAddPending = false
+            binding.root.post { openQuickAddFromShortcut() }
+        }
     }
 
     private fun setupBatch() {
@@ -223,6 +230,92 @@ class TodayFragment : Fragment() {
         }
     }
 
+    /** 桌面快捷方式入口；视图尚未创建时延迟到今日页就绪后打开。 */
+    fun openQuickAddFromShortcut() {
+        if (_binding == null) {
+            quickAddPending = true
+            return
+        }
+        binding.root.post {
+            if (_binding != null) showAddTaskDialog()
+        }
+    }
+
+    private fun setupTaskFilters() {
+        binding.taskSearchInput.doAfterTextChanged {
+            taskQuery = it?.toString().orEmpty()
+            updateTaskFilterUi()
+            renderTasks()
+        }
+        binding.taskSearchInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                hideKeyboard()
+                true
+            } else {
+                false
+            }
+        }
+        binding.categoryFilterButton.setOnClickListener {
+            showCategoryFilterDialog()
+        }
+        binding.filterResetButton.setOnClickListener {
+            taskQuery = ""
+            selectedCategory = null
+            binding.taskSearchInput.setText("")
+            updateTaskFilterUi()
+            renderTasks()
+        }
+        updateTaskFilterUi()
+    }
+
+    private fun showCategoryFilterDialog() {
+        val categories = listOf(
+            null to getString(R.string.task_category_all),
+            TaskCategory.STUDY to getString(R.string.category_study),
+            TaskCategory.WORK to getString(R.string.category_work),
+            TaskCategory.LIFE to getString(R.string.category_life),
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.task_filter_title)
+            .setSingleChoiceItems(
+                categories.map { it.second }.toTypedArray(),
+                categories.indexOfFirst { it.first == selectedCategory },
+            ) { dialog, which ->
+                selectedCategory = categories[which].first
+                updateTaskFilterUi()
+                renderTasks()
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun updateTaskFilterUi() {
+        val categoryLabel = when (selectedCategory) {
+            TaskCategory.STUDY -> getString(R.string.category_study)
+            TaskCategory.WORK -> getString(R.string.category_work)
+            TaskCategory.LIFE -> getString(R.string.category_life)
+            null -> getString(R.string.task_category_all)
+        }
+        binding.categoryFilterButton.text =
+            getString(R.string.task_category_filter, categoryLabel)
+        val filters = buildList {
+            taskQuery.trim().takeIf { it.isNotEmpty() }?.let {
+                add(getString(R.string.task_filter_query, it))
+            }
+            selectedCategory?.let {
+                add(getString(R.string.task_filter_category, categoryLabel))
+            }
+        }
+        binding.filterStatus.text = if (filters.isEmpty()) {
+            getString(R.string.task_filter_status_all)
+        } else {
+            getString(R.string.task_filter_status_active, filters.joinToString(" · "))
+        }
+        binding.filterResetButton.visibility =
+            if (filters.isEmpty()) View.GONE else View.VISIBLE
+    }
+
     /** 任务模板：一键按预设快速新建一组待办，并支持编辑模板内容。 */
     private fun showTemplateDialog() {
         val templates = templateStore.load()
@@ -314,35 +407,76 @@ class TodayFragment : Fragment() {
         dialog.show()
     }
 
-    private fun showAddTaskDialog() {
+    private fun showAddTaskDialog(existingTask: TaskItem? = null) {
         hideKeyboard()
         val dialogBinding = DialogAddTaskBinding.inflate(layoutInflater)
-        val initialTitle = binding.taskInput.text.toString().trim()
+        dialogBinding.dialogTitle.setText(
+            if (existingTask == null) R.string.add_task_details else R.string.edit_task,
+        )
+        dialogBinding.addButton.setText(
+            if (existingTask == null) R.string.add_task else R.string.save,
+        )
+        val initialTitle = existingTask?.title ?: binding.taskInput.text.toString().trim()
         dialogBinding.dialogTaskTitle.setText(initialTitle)
         dialogBinding.dialogTaskTitle.setSelection(initialTitle.length)
-        dialogBinding.taskTypeGroup.check(R.id.typeTaskButton)
-        dialogBinding.repeatGroup.check(R.id.repeatNoneButton)
-        dialogBinding.priorityGroup.check(R.id.priorityMediumButton)
+        dialogBinding.dialogSubtaskInput.setText(
+            existingTask?.subtasks?.joinToString("\n") { it.title }.orEmpty(),
+        )
+        dialogBinding.habitGoalInput.setText(
+            existingTask
+                ?.takeIf { it.isHabit && it.habitGoal > 0 }
+                ?.let { "${it.habitGoal}${it.habitUnit}" }
+                .orEmpty(),
+        )
+        dialogBinding.repeatGroup.check(
+            when (existingTask?.repeatMode) {
+                RepeatMode.DAILY -> R.id.repeatDailyButton
+                RepeatMode.WEEKLY -> R.id.repeatWeeklyButton
+                else -> R.id.repeatNoneButton
+            },
+        )
+        dialogBinding.priorityGroup.check(
+            when (existingTask?.priority) {
+                TaskPriority.HIGH -> R.id.priorityHighButton
+                TaskPriority.LOW -> R.id.priorityLowButton
+                else -> R.id.priorityMediumButton
+            },
+        )
+        when (existingTask?.category) {
+            TaskCategory.STUDY -> dialogBinding.categoryGroup.check(R.id.categoryStudyButton)
+            TaskCategory.WORK -> dialogBinding.categoryGroup.check(R.id.categoryWorkButton)
+            TaskCategory.LIFE -> dialogBinding.categoryGroup.check(R.id.categoryLifeButton)
+            null -> dialogBinding.categoryGroup.clearChecked()
+        }
 
-        var reminderAt: Long? = null
-        var dueAt: Long? = null
+        fun updateTaskType(isHabit: Boolean) {
+            dialogBinding.repeatNoneButton.isEnabled = !isHabit
+            dialogBinding.repeatWeeklyButton.isEnabled = !isHabit
+            dialogBinding.habitGoalLayout.visibility = if (isHabit) View.VISIBLE else View.GONE
+            if (isHabit) dialogBinding.repeatGroup.check(R.id.repeatDailyButton)
+        }
+        dialogBinding.taskTypeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (isChecked) updateTaskType(checkedId == R.id.typeHabitButton)
+        }
+        val initialIsHabit = existingTask?.isHabit == true
+        dialogBinding.taskTypeGroup.check(
+            if (initialIsHabit) R.id.typeHabitButton else R.id.typeTaskButton,
+        )
+        updateTaskType(initialIsHabit)
+
+        var reminderAt = existingTask?.reminderAt
+        var dueAt = existingTask?.dueAt
+        dialogBinding.dueInput.setText(dueAt?.let { dateTimeFormat.format(Date(it)) }.orEmpty())
+        dialogBinding.reminderInput.setText(
+            reminderAt?.let { dateTimeFormat.format(Date(it)) }.orEmpty(),
+        )
         dialogBinding.dueInput.doAfterTextChanged {
             if (it.isNullOrEmpty()) dueAt = null
         }
         dialogBinding.dueInput.setOnClickListener {
-            showDueDateTimePicker { picked ->
+            showDueDateTimePicker(dueAt) { picked ->
                 dueAt = picked
                 dialogBinding.dueInput.setText(dateTimeFormat.format(Date(picked)))
-            }
-        }
-        dialogBinding.taskTypeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val isHabit = checkedId == R.id.typeHabitButton
-            dialogBinding.repeatNoneButton.isEnabled = !isHabit
-            dialogBinding.repeatWeeklyButton.isEnabled = !isHabit
-            dialogBinding.habitGoalLayout.visibility = if (isHabit) View.VISIBLE else View.GONE
-            if (isHabit) {
-                dialogBinding.repeatGroup.check(R.id.repeatDailyButton)
             }
         }
         dialogBinding.dialogTaskTitle.doAfterTextChanged {
@@ -383,6 +517,18 @@ class TodayFragment : Fragment() {
         dialogBinding.cancelButton.setOnClickListener {
             dialog.dismiss()
         }
+        dialogBinding.dialogAiBreakdownButton.setOnClickListener {
+            val title = dialogBinding.dialogTaskTitle.text.toString().trim()
+            if (title.isEmpty()) {
+                dialogBinding.dialogTaskTitleLayout.error = getString(R.string.task_title_required)
+                return@setOnClickListener
+            }
+            val contextText = dueAt?.let {
+                getString(R.string.task_due_at, dateTimeFormat.format(Date(it)))
+            }.orEmpty()
+            dialog.dismiss()
+            (activity as? MainActivity)?.openAi(AiScene.TASK_BREAKDOWN, title, contextText)
+        }
         dialogBinding.addButton.setOnClickListener {
             val title = dialogBinding.dialogTaskTitle.text.toString().trim()
             if (title.isEmpty()) {
@@ -415,7 +561,31 @@ class TodayFragment : Fragment() {
             } else {
                 0 to ""
             }
-            val task = TaskItem(
+            val remainingSubtasks = existingTask?.subtasks?.toMutableList() ?: mutableListOf()
+            val subtasks = dialogBinding.dialogSubtaskInput.text.toString()
+                .split("\n")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .map { subtaskTitle ->
+                    val matchIndex = remainingSubtasks.indexOfFirst { it.title == subtaskTitle }
+                    if (matchIndex >= 0) {
+                        remainingSubtasks.removeAt(matchIndex)
+                    } else {
+                        SubTask(UUID.randomUUID().toString(), subtaskTitle)
+                    }
+                }
+            val task = existingTask?.copy(
+                title = title,
+                reminderAt = reminderAt,
+                repeatMode = repeatMode,
+                isHabit = isHabit,
+                priority = priority,
+                category = category,
+                dueAt = dueAt,
+                habitGoal = habitGoal,
+                habitUnit = habitUnit,
+                subtasks = subtasks,
+            ) ?: TaskItem(
                 id = UUID.randomUUID().toString(),
                 title = title,
                 createdAt = System.currentTimeMillis(),
@@ -427,28 +597,53 @@ class TodayFragment : Fragment() {
                 dueAt = dueAt,
                 habitGoal = habitGoal,
                 habitUnit = habitUnit,
-                subtasks = dialogBinding.dialogSubtaskInput.text.toString()
-                    .split("\n")
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .map { SubTask(UUID.randomUUID().toString(), it) },
+                subtasks = subtasks,
             )
-            tasks.add(task)
+            if (existingTask == null) {
+                tasks.add(task)
+            } else {
+                val index = tasks.indexOfFirst { it.id == existingTask.id }
+                if (index >= 0) tasks[index] = task
+                ReminderScheduler.cancel(requireContext(), existingTask.id)
+            }
             taskStore.save(tasks)
-            ReminderScheduler.schedule(requireContext(), task)
-            binding.taskInput.setText("")
-            binding.taskInputLayout.error = null
+            if (!task.isCompleted) ReminderScheduler.schedule(requireContext(), task)
+            if (existingTask == null) {
+                binding.taskInput.setText("")
+                binding.taskInputLayout.error = null
+            }
             renderTasks()
             dialog.dismiss()
-            AppAlert.show(binding.root, if (isHabit) R.string.habit_added else R.string.task_added)
+            AppAlert.show(
+                binding.root,
+                when {
+                    existingTask != null -> R.string.task_updated
+                    isHabit -> R.string.habit_added
+                    else -> R.string.task_added
+                },
+            )
         }
         dialog.show()
     }
 
-    /** 先选日期再选时间，组成截止时间。 */
-    private fun showDueDateTimePicker(onPicked: (Long) -> Unit) {
+    /** 先选日期再选时间，组成截止时间；编辑时回填原日期与时间。 */
+    private fun showDueDateTimePicker(initialAt: Long? = null, onPicked: (Long) -> Unit) {
+        val localInitial = initialAt?.let {
+            Calendar.getInstance().apply { timeInMillis = it }
+        }
+        val initialDate = localInitial?.let { local ->
+            Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                clear()
+                set(
+                    local.get(Calendar.YEAR),
+                    local.get(Calendar.MONTH),
+                    local.get(Calendar.DAY_OF_MONTH),
+                )
+            }.timeInMillis
+        }
         val datePicker = MaterialDatePicker.Builder.datePicker()
             .setTitleText(R.string.task_due)
+            .apply { initialDate?.let { setSelection(it) } }
             .build()
         datePicker.addOnPositiveButtonClickListener { selection ->
             val date = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
@@ -456,8 +651,8 @@ class TodayFragment : Fragment() {
             }
             val timePicker = MaterialTimePicker.Builder()
                 .setTimeFormat(TimeFormat.CLOCK_24H)
-                .setHour(18)
-                .setMinute(0)
+                .setHour(localInitial?.get(Calendar.HOUR_OF_DAY) ?: 18)
+                .setMinute(localInitial?.get(Calendar.MINUTE) ?: 0)
                 .setTitleText(R.string.task_due)
                 .build()
             timePicker.addOnPositiveButtonClickListener {
@@ -497,34 +692,66 @@ class TodayFragment : Fragment() {
             set(Calendar.MILLISECOND, 0)
             add(Calendar.DAY_OF_YEAR, 1)
         }.timeInMillis
-        // 逾期任务自动归集到顶部，其后按截止时间、创建时间排序
-        val pending = tasks.filter {
-            !it.isHabit && !it.isCompleted && it.createdAt < tomorrow
-        }.sortedWith(
-            compareByDescending<TaskItem> { it.dueAt != null && it.dueAt!! < now }
-                .thenBy { it.dueAt ?: Long.MAX_VALUE }
-                .thenBy { it.createdAt },
-        )
-        val completed = tasks.filter {
+        val allPending = tasks.filter {
+            !it.isHabit && !it.isCompleted &&
+                (it.generatedFromId == null || it.createdAt < tomorrow)
+        }
+        val allCompleted = tasks.filter {
             !it.isHabit && it.isCompleted && it.completedAt?.let { completedAt ->
                 ReminderScheduler.isSameDay(completedAt, now)
             } == true
-        }.sortedByDescending { it.completedAt ?: it.createdAt }
+        }
+        val pending = allPending
+            .filter { matchesTaskFilters(it) }
+            .sortedWith(
+                compareBy<TaskItem> { it.dueAt ?: Long.MAX_VALUE }
+                    .thenBy { it.createdAt },
+            )
+        val completed = allCompleted
+            .filter { matchesTaskFilters(it) }
+            .sortedByDescending { it.completedAt ?: it.createdAt }
         val habits = tasks.filter { it.isHabit }.sortedBy { it.createdAt }
 
         renderHabits(habits)
 
         binding.pendingCount.text = getString(R.string.task_count, pending.size)
-        binding.taskListContainer.removeAllViews()
-        pending.forEach { task ->
-            addTaskRow(binding.taskListContainer, task)
-        }
+        // 分组顺序固定，逾期任务始终自动归集到顶部。
+        renderTaskGroup(
+            binding.overdueGroup,
+            binding.overdueGroupTitle,
+            binding.overdueTaskList,
+            R.string.task_group_overdue,
+            pending.filter { it.dueAt?.let { dueAt -> dueAt < now } == true },
+        )
+        renderTaskGroup(
+            binding.todayGroup,
+            binding.todayGroupTitle,
+            binding.todayTaskList,
+            R.string.task_group_today,
+            pending.filter { it.dueAt?.let { dueAt -> dueAt >= now && dueAt < tomorrow } == true },
+        )
+        renderTaskGroup(
+            binding.laterGroup,
+            binding.laterGroupTitle,
+            binding.laterTaskList,
+            R.string.task_group_later,
+            pending.filter { it.dueAt?.let { dueAt -> dueAt >= tomorrow } == true },
+        )
+        renderTaskGroup(
+            binding.noDateGroup,
+            binding.noDateGroupTitle,
+            binding.noDateTaskList,
+            R.string.task_group_no_date,
+            pending.filter { it.dueAt == null },
+        )
         binding.emptyState.visibility = if (pending.isEmpty()) View.VISIBLE else View.GONE
+        val filtersActive = taskQuery.isNotBlank() || selectedCategory != null
         binding.emptyState.setText(
-            if (pending.isEmpty() && completed.isEmpty()) {
-                R.string.task_empty
-            } else {
-                R.string.pending_empty
+            when {
+                !filtersActive && completed.isEmpty() -> R.string.task_empty
+                !filtersActive -> R.string.pending_empty
+                completed.isEmpty() -> R.string.task_filter_empty
+                else -> R.string.task_filter_pending_empty
             },
         )
 
@@ -538,12 +765,36 @@ class TodayFragment : Fragment() {
             addTaskRow(binding.completedListContainer, task)
         }
 
+        // 搜索和筛选只改变展示结果，不改变真实的今日完成度。
         val checkedHabits = habits.count { habitGoalMet(it, now) }
-        val total = pending.size + completed.size + habits.size
-        val completedTotal = completed.size + checkedHabits
+        val total = allPending.size + allCompleted.size + habits.size
+        val completedTotal = allCompleted.size + checkedHabits
         val percent = if (total == 0) 0 else completedTotal * 100 / total
         binding.todayProgressBar.setProgressCompat(percent, true)
         binding.progressPercent.text = "$percent%"
+    }
+
+    private fun matchesTaskFilters(task: TaskItem): Boolean {
+        val query = taskQuery.trim()
+        return (query.isEmpty() || task.title.contains(query, ignoreCase = true)) &&
+            (selectedCategory == null || task.category == selectedCategory)
+    }
+
+    private fun renderTaskGroup(
+        section: View,
+        titleView: TextView,
+        container: ViewGroup,
+        titleRes: Int,
+        groupTasks: List<TaskItem>,
+    ) {
+        section.visibility = if (groupTasks.isEmpty()) View.GONE else View.VISIBLE
+        titleView.text = getString(
+            R.string.task_group_count,
+            getString(titleRes),
+            groupTasks.size,
+        )
+        container.removeAllViews()
+        groupTasks.forEach { addTaskRow(container, it) }
     }
 
     private fun renderHabits(habits: List<TaskItem>) {
@@ -729,6 +980,14 @@ class TodayFragment : Fragment() {
     private fun addTaskRow(container: ViewGroup, task: TaskItem) {
         val row = ViewTaskItemBinding.inflate(layoutInflater, container, false)
         row.taskCheckBox.isChecked = task.isCompleted
+        row.taskCheckBox.contentDescription = getString(
+            if (task.isCompleted) {
+                R.string.task_checkbox_completed
+            } else {
+                R.string.task_checkbox_pending
+            },
+            task.title,
+        )
         row.taskTitle.text = task.title
         row.taskTitle.paintFlags = if (task.isCompleted) {
             row.taskTitle.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
@@ -852,7 +1111,9 @@ class TodayFragment : Fragment() {
                 } else {
                     paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
                 }
+                minHeight = (48 * density).toInt()
                 setPadding(0, (4 * density).toInt(), 0, 0)
+                contentDescription = getString(R.string.subtask_toggle, sub.title)
                 setOnClickListener { toggleSubtask(task.id, sub.id) }
             }
             row.subtaskContainer.addView(view)
@@ -918,20 +1179,65 @@ class TodayFragment : Fragment() {
             getString(R.string.action_mark_done)
         }
         val options = arrayOf(
-            markLabel,
+            getString(R.string.action_edit_task),
             getString(R.string.action_add_subtask),
+            getString(R.string.action_ai_breakdown),
+            markLabel,
             getString(R.string.action_delete_task),
         )
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(task.title)
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> updateTaskStatus(task.id, !task.isCompleted)
+                    0 -> showAddTaskDialog(task)
                     1 -> showAddSubtaskDialog(task)
+                    2 -> openTaskBreakdown(task)
+                    3 -> updateTaskStatus(task.id, !task.isCompleted)
                     else -> deleteTask(task.id)
                 }
             }
             .show()
+    }
+
+    private fun openTaskBreakdown(task: TaskItem) {
+        val priority = getString(
+            when (task.priority) {
+                TaskPriority.HIGH -> R.string.priority_high
+                TaskPriority.MEDIUM -> R.string.priority_medium
+                TaskPriority.LOW -> R.string.priority_low
+            },
+        )
+        val repeat = when (task.repeatMode) {
+            RepeatMode.NONE -> null
+            RepeatMode.DAILY -> getString(R.string.repeat_daily)
+            RepeatMode.WEEKLY -> getString(R.string.repeat_weekly)
+        }
+        val contextText = buildList {
+            task.dueAt?.let {
+                add(getString(R.string.task_due_at, dateTimeFormat.format(Date(it))))
+            }
+            add(getString(R.string.task_ai_context_priority, priority))
+            task.category?.let {
+                val category = getString(
+                    when (it) {
+                        TaskCategory.STUDY -> R.string.category_study
+                        TaskCategory.WORK -> R.string.category_work
+                        TaskCategory.LIFE -> R.string.category_life
+                    },
+                )
+                add(getString(R.string.task_ai_context_category, category))
+            }
+            repeat?.let { add(getString(R.string.task_ai_context_repeat, it)) }
+            if (task.subtasks.isNotEmpty()) {
+                add(
+                    getString(
+                        R.string.task_ai_context_subtasks,
+                        task.subtasks.joinToString("、") { it.title },
+                    ),
+                )
+            }
+        }.joinToString("\n")
+        (activity as? MainActivity)?.openAi(AiScene.TASK_BREAKDOWN, task.title, contextText)
     }
 
     private fun showAddSubtaskDialog(task: TaskItem) {
@@ -1045,9 +1351,10 @@ class TodayFragment : Fragment() {
 
     private fun hideKeyboard() {
         binding.taskInput.clearFocus()
+        binding.taskSearchInput.clearFocus()
         val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE)
             as InputMethodManager
-        manager.hideSoftInputFromWindow(binding.taskInput.windowToken, 0)
+        manager.hideSoftInputFromWindow(binding.root.windowToken, 0)
     }
 
     override fun onDestroyView() {

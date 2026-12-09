@@ -344,6 +344,71 @@
 
         </LinearLayout>
 
+        <!-- 标题搜索与分类筛选 -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/taskSearchLayout"
+            style="@style/Widget.App.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:hint="@string/task_search_hint"
+            app:endIconContentDescription="@string/clear_task_search"
+            app:endIconMode="clear_text">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/taskSearchInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLength="80"
+                android:maxLines="1" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/categoryFilterButton"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="2"
+                android:minHeight="48dp"
+                android:minWidth="0dp"
+                android:text="@string/task_category_all"
+                app:cornerRadius="16dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/filterResetButton"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:minHeight="48dp"
+                android:minWidth="0dp"
+                android:text="@string/task_filter_reset"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/filterStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginEnd="4dp"
+            android:layout_marginBottom="10dp"
+            android:text="@string/task_filter_status_all"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
         <!-- 批量操作条 -->
         <LinearLayout
             android:id="@+id/batchBar"
@@ -535,7 +600,125 @@
                     android:layout_height="wrap_content"
                     android:divider="@drawable/divider_line"
                     android:orientation="vertical"
-                    android:showDividers="middle" />
+                    android:showDividers="middle">
+
+                    <LinearLayout
+                        android:id="@+id/overdueGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/overdueGroupTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="18dp"
+                            android:paddingTop="16dp"
+                            android:paddingEnd="18dp"
+                            android:paddingBottom="6dp"
+                            android:text="@string/task_group_overdue"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/overdueTaskList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:divider="@drawable/divider_line"
+                            android:orientation="vertical"
+                            android:showDividers="middle" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/todayGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/todayGroupTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="18dp"
+                            android:paddingTop="16dp"
+                            android:paddingEnd="18dp"
+                            android:paddingBottom="6dp"
+                            android:text="@string/task_group_today"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/todayTaskList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:divider="@drawable/divider_line"
+                            android:orientation="vertical"
+                            android:showDividers="middle" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/laterGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/laterGroupTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="18dp"
+                            android:paddingTop="16dp"
+                            android:paddingEnd="18dp"
+                            android:paddingBottom="6dp"
+                            android:text="@string/task_group_later"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/laterTaskList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:divider="@drawable/divider_line"
+                            android:orientation="vertical"
+                            android:showDividers="middle" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/noDateGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/noDateGroupTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="18dp"
+                            android:paddingTop="16dp"
+                            android:paddingEnd="18dp"
+                            android:paddingBottom="6dp"
+                            android:text="@string/task_group_no_date"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/noDateTaskList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:divider="@drawable/divider_line"
+                            android:orientation="vertical"
+                            android:showDividers="middle" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
 
             </LinearLayout>
 

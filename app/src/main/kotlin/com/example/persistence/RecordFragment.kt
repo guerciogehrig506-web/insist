@@ -15,9 +15,10 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.text.Html
 import android.text.Spannable
@@ -29,10 +30,12 @@ import android.text.TextUtils
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -40,6 +43,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.DialogMemoBinding
@@ -68,14 +75,21 @@ class RecordFragment : Fragment() {
 
     private lateinit var recordStore: RecordStore
     private lateinit var taskStore: TaskStore
+    private lateinit var memoDraftStore: MemoDraftStore
     private var memos = mutableListOf<MemoItem>()
     private var tasks = mutableListOf<TaskItem>()
 
     private var memoQuery = ""
+    private var selectedTag = ""
     private var historyQuery = ""
     private var historyFilterDate: String? = null
 
     private var memoImagePickerBinding: DialogMemoBinding? = null
+    private var memoEditorDialog: Dialog? = null
+    private var memoEditorExistingId: String? = null
+    private var memoEditorBaseline = ""
+    private var memoEditorClosing = false
+    private var openMemoWhenReady = false
     private var pendingMemoImages = mutableListOf<String>()
     private var pendingCropIndex = -1
     private var memoLocked = false
@@ -83,6 +97,8 @@ class RecordFragment : Fragment() {
     private var selectedFolder = ""
     private var memoLinkedDate: String? = null
     private var memoLinkedTaskId: String? = null
+    private val memoDraftHandler = Handler(Looper.getMainLooper())
+    private val memoDraftSaveRunnable = Runnable { persistMemoDraft() }
 
     private val moodEmojis = listOf("😄", "🙂", "😐", "😔", "🔥")
     private var selectedMood: String? = null
@@ -132,6 +148,7 @@ class RecordFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         recordStore = RecordStore(requireContext())
         taskStore = TaskStore(requireContext())
+        memoDraftStore = MemoDraftStore(requireContext())
         memos = recordStore.loadMemos()
         tasks = taskStore.load()
 
@@ -143,14 +160,36 @@ class RecordFragment : Fragment() {
         renderMemos()
         renderSummaries()
         renderHistory()
+
+        val restoreEditor = savedInstanceState?.getBoolean(STATE_MEMO_EDITOR_OPEN) == true
+        val editorId = savedInstanceState?.getString(STATE_MEMO_EDITOR_ID)
+            ?.takeIf { it.isNotBlank() }
+        when {
+            restoreEditor -> binding.root.post {
+                if (_binding == null || memoEditorDialog != null) return@post
+                val memo = editorId?.let { id -> memos.firstOrNull { it.id == id } }
+                if (editorId == null || memo != null) showMemoDialog(memo)
+            }
+            openMemoWhenReady -> {
+                openMemoWhenReady = false
+                binding.root.post { openMemoEditor() }
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         if (_binding == null) return
         tasks = taskStore.load()
+        memos = recordStore.loadMemos()
         updateSummaryHint()
+        renderMemos()
         renderHistory()
+    }
+
+    override fun onPause() {
+        if (memoImagePickerBinding != null) persistMemoDraft(showStatus = false)
+        super.onPause()
     }
 
     private fun setupSegments() {
@@ -184,7 +223,7 @@ class RecordFragment : Fragment() {
 
     private fun setupMemos() {
         binding.addMemoButton.setOnClickListener {
-            showMemoDialog(null)
+            openMemoEditor()
         }
         binding.memoTrashButton.setOnClickListener {
             showTrashDialog()
@@ -193,6 +232,28 @@ class RecordFragment : Fragment() {
             memoQuery = it?.toString().orEmpty()
             renderMemos()
         }
+        binding.memoResetFilters.setOnClickListener {
+            selectedFolder = ""
+            selectedTag = ""
+            memoQuery = ""
+            binding.memoSearchInput.setText("")
+            renderMemos()
+        }
+    }
+
+    fun openMemoFromShortcut() {
+        openMemoWhenReady = true
+        if (_binding != null && ::recordStore.isInitialized && isAdded) {
+            openMemoWhenReady = false
+            binding.root.post { openMemoEditor() }
+        }
+    }
+
+    private fun openMemoEditor() {
+        if (_binding == null) return
+        binding.recordSegmentGroup.check(R.id.segmentMemos)
+        showSection(binding.memoSection)
+        showMemoDialog(null)
     }
 
     private fun setupSummary() {
@@ -213,6 +274,9 @@ class RecordFragment : Fragment() {
         }
         binding.saveSummaryButton.setOnClickListener {
             saveSummary()
+        }
+        binding.draftSummaryWithAiButton.setOnClickListener {
+            draftSummaryWithAi()
         }
         updateSummaryHint()
     }
@@ -264,9 +328,49 @@ class RecordFragment : Fragment() {
         renderHistory()
     }
 
+    private fun draftSummaryWithAi() {
+        val mainActivity = activity as? MainActivity ?: return
+        val todayKey = dateKeyFormat.format(Date())
+        val completedToday = tasks.filter { task ->
+            task.isCompleted && task.completedAt?.let {
+                dateKeyFormat.format(Date(it)) == todayKey
+            } == true
+        }
+        val contextText = buildString {
+            append(getString(R.string.summary_ai_instruction))
+            append('\n').append(formatDateKey(todayKey))
+            append('\n').append(
+                getString(R.string.summary_completed_hint, completedToday.size),
+            )
+            append('\n')
+            if (completedToday.isEmpty()) {
+                append(getString(R.string.summary_ai_no_tasks))
+            } else {
+                append(
+                    getString(
+                        R.string.summary_ai_tasks,
+                        completedToday.joinToString("、") { it.title },
+                    ),
+                )
+            }
+            selectedMood?.let {
+                append('\n').append(getString(R.string.summary_ai_mood, it))
+            }
+        }
+        mainActivity.openAi(
+            AiScene.REVIEW,
+            binding.summaryInput.text.toString(),
+            contextText,
+        )
+    }
+
     private fun showMemoDialog(existing: MemoItem?) {
+        if (_binding == null || memoEditorDialog?.isShowing == true) return
         val dialogBinding = DialogMemoBinding.inflate(layoutInflater)
         memoImagePickerBinding = dialogBinding
+        memoEditorDialog = null
+        memoEditorExistingId = existing?.id
+        memoEditorClosing = false
         pendingMemoImages = existing?.imagePaths?.toMutableList() ?: mutableListOf()
         pendingCropIndex = -1
         memoLocked = existing?.locked ?: false
@@ -283,14 +387,59 @@ class RecordFragment : Fragment() {
         } else {
             dialogBinding.memoInput.setText(existing?.content.orEmpty())
         }
-        dialogBinding.memoInput.setSelection(dialogBinding.memoInput.text?.length ?: 0)
         dialogBinding.memoTagsInput.setText(existing?.tags?.joinToString("，").orEmpty())
         dialogBinding.memoFolderInput.setText(existing?.folder.orEmpty())
         updateMemoLinkLabel(dialogBinding)
         renderMemoImages(dialogBinding)
         updateLockButton(dialogBinding)
+        memoEditorBaseline = memoContentSignature(snapshotMemoDraft(dialogBinding))
+
+        val draft = memoDraftStore.load(existing?.id)
+        if (draft != null) {
+            pendingMemoImages = draft.imagePaths.toMutableList()
+            memoLocked = draft.locked
+            memoPasswordHash = draft.passwordHash
+            memoLinkedDate = draft.linkedDate
+            memoLinkedTaskId = draft.linkedTaskId
+            if (draft.richHtml.isNotBlank()) {
+                dialogBinding.memoInput.setText(
+                    Html.fromHtml(draft.richHtml, Html.FROM_HTML_MODE_LEGACY),
+                )
+            } else {
+                dialogBinding.memoInput.setText(draft.content)
+            }
+            dialogBinding.memoTagsInput.setText(draft.tagsText)
+            dialogBinding.memoFolderInput.setText(draft.folder)
+            updateMemoLinkLabel(dialogBinding)
+            renderMemoImages(dialogBinding)
+            updateLockButton(dialogBinding)
+            dialogBinding.memoSaveStatus.setText(R.string.memo_status_draft_restored)
+        } else {
+            dialogBinding.memoSaveStatus.setText(R.string.memo_status_editing)
+        }
+        val textLength = dialogBinding.memoInput.text?.length ?: 0
+        val selectionStart = draft?.selectionStart?.takeIf { it >= 0 } ?: textLength
+        val selectionEnd = draft?.selectionEnd?.takeIf { it >= 0 } ?: selectionStart
+        dialogBinding.memoInput.setSelection(
+            selectionStart.coerceIn(0, textLength),
+            selectionEnd.coerceIn(0, textLength),
+        )
+        updateMemoPropertiesSummary(dialogBinding)
+
         dialogBinding.memoInput.doAfterTextChanged {
             dialogBinding.memoInputLayout.error = null
+            scheduleMemoDraftSave(dialogBinding)
+        }
+        dialogBinding.memoTagsInput.doAfterTextChanged {
+            updateMemoPropertiesSummary(dialogBinding)
+            scheduleMemoDraftSave(dialogBinding)
+        }
+        dialogBinding.memoFolderInput.doAfterTextChanged {
+            updateMemoPropertiesSummary(dialogBinding)
+            scheduleMemoDraftSave(dialogBinding)
+        }
+        dialogBinding.memoScrollView.setOnScrollChangeListener { _, _, _, _, _ ->
+            scheduleMemoDraftSave(dialogBinding, markEditing = false)
         }
 
         dialogBinding.memoBold.setOnClickListener {
@@ -311,6 +460,9 @@ class RecordFragment : Fragment() {
         dialogBinding.memoCode.setOnClickListener {
             prefixSelectedLines(dialogBinding.memoInput, "    ")
         }
+        dialogBinding.memoAiPolish.setOnClickListener {
+            polishMemoWithAi(dialogBinding)
+        }
         dialogBinding.memoImageButton.setOnClickListener {
             memoImagePicker.launch("image/*")
         }
@@ -327,83 +479,335 @@ class RecordFragment : Fragment() {
             exportMemoPdf(dialogBinding)
         }
 
-        // 全屏便签样式，替代原来的小弹窗
+        var propertiesExpanded = false
+        dialogBinding.memoPropertiesToggle.setOnClickListener {
+            propertiesExpanded = !propertiesExpanded
+            dialogBinding.memoPropertiesContent.visibility =
+                if (propertiesExpanded) View.VISIBLE else View.GONE
+            dialogBinding.memoPropertiesSummary.visibility =
+                if (propertiesExpanded) View.GONE else View.VISIBLE
+            dialogBinding.memoPropertiesToggle.setText(
+                if (propertiesExpanded) {
+                    R.string.memo_properties_hide
+                } else {
+                    R.string.memo_properties_show
+                },
+            )
+        }
+
         val dialog = Dialog(requireContext())
         dialog.setContentView(dialogBinding.root)
+        dialog.setCancelable(false)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.let { window ->
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        setupMemoEditorInsets(dialogBinding)
+        memoEditorDialog = dialog
         dialog.setOnDismissListener {
+            memoDraftHandler.removeCallbacks(memoDraftSaveRunnable)
             if (memoImagePickerBinding === dialogBinding) {
                 memoImagePickerBinding = null
+                memoEditorDialog = null
+                memoEditorExistingId = null
+                memoEditorBaseline = ""
+                memoEditorClosing = false
                 pendingMemoImages = mutableListOf()
                 pendingCropIndex = -1
                 memoLinkedDate = null
                 memoLinkedTaskId = null
             }
         }
-        dialogBinding.memoCloseButton.setOnClickListener { dialog.dismiss() }
-        dialogBinding.memoCancelButton.setOnClickListener { dialog.dismiss() }
-        dialogBinding.memoSaveButton.setOnClickListener {
-            val editable = dialogBinding.memoInput.text ?: return@setOnClickListener
-            val plain = editable.toString().trim()
-            if (plain.isEmpty()) {
-                dialogBinding.memoInputLayout.error =
-                    getString(R.string.memo_content_required)
-                return@setOnClickListener
-            }
-            val richHtml = Html.toHtml(
-                SpannableString(editable),
-                Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE,
-            )
-            val tags = dialogBinding.memoTagsInput.text.toString()
-                .split(",", "，", ";", "；")
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .distinct()
-            val folder = dialogBinding.memoFolderInput.text.toString().trim()
-            val images = pendingMemoImages.toList()
-            val now = System.currentTimeMillis()
-            if (existing == null) {
-                memos.add(
-                    0,
-                    MemoItem(
-                        id = UUID.randomUUID().toString(),
-                        content = plain,
-                        createdAt = now,
-                        updatedAt = now,
-                        richHtml = richHtml,
-                        tags = tags,
-                        imagePaths = images,
-                        linkedDate = memoLinkedDate,
-                        linkedTaskId = memoLinkedTaskId,
-                        folder = folder,
-                        locked = memoLocked,
-                        passwordHash = memoPasswordHash,
-                    ),
-                )
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_UP) requestMemoEditorClose()
+                true
             } else {
-                existing.content = plain
-                existing.updatedAt = now
-                existing.richHtml = richHtml
-                existing.tags = tags
-                existing.imagePaths = images
-                existing.linkedDate = memoLinkedDate
-                existing.linkedTaskId = memoLinkedTaskId
-                existing.folder = folder
-                existing.locked = memoLocked
-                existing.passwordHash = memoPasswordHash
+                false
             }
-            recordStore.saveMemos(memos)
-            memos = recordStore.loadMemos()
-            renderMemos()
-            dialog.dismiss()
-            hideKeyboard()
-            AppAlert.show(binding.root, R.string.memo_saved)
         }
+        dialogBinding.memoCloseButton.setOnClickListener { requestMemoEditorClose() }
+        dialogBinding.memoCancelButton.setOnClickListener { requestMemoEditorClose() }
+        dialogBinding.memoSaveButton.setOnClickListener { saveMemoEditor(dialogBinding) }
+
         dialog.show()
         dialog.window?.setLayout(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT,
         )
+        ViewCompat.requestApplyInsets(dialogBinding.root)
+        if (existing == null) {
+            dialog.window?.setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                    WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE,
+            )
+            dialogBinding.memoInput.post {
+                if (memoImagePickerBinding !== dialogBinding || !dialog.isShowing) {
+                    return@post
+                }
+                dialogBinding.memoInput.requestFocus()
+                val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE)
+                    as InputMethodManager
+                manager.showSoftInput(dialogBinding.memoInput, InputMethodManager.SHOW_IMPLICIT)
+            }
+        } else {
+            dialogBinding.root.requestFocus()
+        }
+        if (draft != null && draft.scrollY > 0) {
+            dialogBinding.memoScrollView.post {
+                if (memoImagePickerBinding === dialogBinding) {
+                    dialogBinding.memoScrollView.scrollTo(0, draft.scrollY)
+                }
+            }
+        }
+    }
+
+    private fun setupMemoEditorInsets(dialogBinding: DialogMemoBinding) {
+        val rootPaddingLeft = dialogBinding.root.paddingLeft
+        val rootPaddingRight = dialogBinding.root.paddingRight
+        val topPadding = dialogBinding.memoTopBar.paddingTop
+        val bottomPadding = dialogBinding.memoBottomBar.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(dialogBinding.root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            dialogBinding.root.updatePadding(
+                left = rootPaddingLeft + bars.left,
+                right = rootPaddingRight + bars.right,
+            )
+            dialogBinding.memoTopBar.updatePadding(top = topPadding + bars.top)
+            dialogBinding.memoBottomBar.updatePadding(
+                bottom = bottomPadding + maxOf(bars.bottom, ime.bottom),
+            )
+            insets
+        }
+    }
+
+    private fun snapshotMemoDraft(dialogBinding: DialogMemoBinding): MemoDraft {
+        val editable = dialogBinding.memoInput.text
+        val content = editable?.toString().orEmpty()
+        val textLength = content.length
+        return MemoDraft(
+            content = content,
+            richHtml = editable?.let {
+                Html.toHtml(
+                    SpannableString(it),
+                    Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE,
+                )
+            }.orEmpty(),
+            tagsText = dialogBinding.memoTagsInput.text.toString(),
+            folder = dialogBinding.memoFolderInput.text.toString(),
+            imagePaths = pendingMemoImages.toList(),
+            linkedDate = memoLinkedDate,
+            linkedTaskId = memoLinkedTaskId,
+            locked = memoLocked,
+            passwordHash = memoPasswordHash,
+            selectionStart = dialogBinding.memoInput.selectionStart.coerceIn(0, textLength),
+            selectionEnd = dialogBinding.memoInput.selectionEnd.coerceIn(0, textLength),
+            scrollY = dialogBinding.memoScrollView.scrollY.coerceAtLeast(0),
+            updatedAt = System.currentTimeMillis(),
+        )
+    }
+
+    private fun memoContentSignature(draft: MemoDraft): String = listOf(
+        draft.content,
+        draft.richHtml,
+        draft.tagsText,
+        draft.folder,
+        draft.imagePaths.joinToString("\u001F"),
+        draft.linkedDate.orEmpty(),
+        draft.linkedTaskId.orEmpty(),
+        draft.locked.toString(),
+        draft.passwordHash,
+    ).joinToString("|") { "${it.length}:$it" }
+
+    private fun memoEditorIsDirty(dialogBinding: DialogMemoBinding): Boolean =
+        memoContentSignature(snapshotMemoDraft(dialogBinding)) != memoEditorBaseline
+
+    private fun scheduleMemoDraftSave(
+        dialogBinding: DialogMemoBinding,
+        markEditing: Boolean = true,
+    ) {
+        if (memoImagePickerBinding !== dialogBinding ||
+            memoEditorDialog == null ||
+            memoEditorClosing
+        ) {
+            return
+        }
+        if (markEditing) dialogBinding.memoSaveStatus.setText(R.string.memo_status_editing)
+        memoDraftHandler.removeCallbacks(memoDraftSaveRunnable)
+        memoDraftHandler.postDelayed(memoDraftSaveRunnable, DRAFT_SAVE_DELAY_MS)
+    }
+
+    private fun persistMemoDraft(showStatus: Boolean = true): Boolean {
+        val dialogBinding = memoImagePickerBinding ?: return false
+        memoDraftHandler.removeCallbacks(memoDraftSaveRunnable)
+        if (memoEditorClosing) return false
+        val draft = snapshotMemoDraft(dialogBinding)
+        if (memoContentSignature(draft) == memoEditorBaseline) {
+            memoDraftStore.clear(memoEditorExistingId)
+            if (showStatus) dialogBinding.memoSaveStatus.setText(R.string.memo_status_editing)
+            return true
+        }
+        val saved = memoDraftStore.save(memoEditorExistingId, draft)
+        if (showStatus) {
+            dialogBinding.memoSaveStatus.setText(
+                if (saved) {
+                    R.string.memo_status_draft_saved
+                } else {
+                    R.string.memo_status_draft_failed
+                },
+            )
+        }
+        return saved
+    }
+
+    private fun dismissMemoEditor(clearDraft: Boolean) {
+        val memoId = memoEditorExistingId
+        memoDraftHandler.removeCallbacks(memoDraftSaveRunnable)
+        if (clearDraft && ::memoDraftStore.isInitialized) memoDraftStore.clear(memoId)
+        memoEditorClosing = true
+        memoEditorDialog?.dismiss()
+    }
+
+    private fun requestMemoEditorClose() {
+        val dialogBinding = memoImagePickerBinding ?: return
+        if (!memoEditorIsDirty(dialogBinding)) {
+            dismissMemoEditor(clearDraft = true)
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.memo_unsaved_title)
+            .setMessage(R.string.memo_unsaved_message)
+            .setPositiveButton(R.string.memo_save_exit) { _, _ ->
+                saveMemoEditor(dialogBinding)
+            }
+            .setNegativeButton(R.string.memo_discard_changes) { _, _ ->
+                dismissMemoEditor(clearDraft = true)
+            }
+            .setNeutralButton(R.string.memo_continue_editing, null)
+            .show()
+    }
+
+    private fun saveMemoEditor(dialogBinding: DialogMemoBinding): Boolean {
+        if (memoImagePickerBinding !== dialogBinding) return false
+        val draft = snapshotMemoDraft(dialogBinding)
+        val plain = draft.content.trim()
+        if (plain.isEmpty()) {
+            dialogBinding.memoInputLayout.error = getString(R.string.memo_content_required)
+            dialogBinding.memoInput.requestFocus()
+            dialogBinding.memoScrollView.smoothScrollTo(0, 0)
+            return false
+        }
+        val tags = draft.tagsText
+            .split(",", "，", ";", "；")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        val existing = memoEditorExistingId?.let { id -> memos.firstOrNull { it.id == id } }
+        val now = System.currentTimeMillis()
+        if (existing == null) {
+            memos.add(
+                0,
+                MemoItem(
+                    id = UUID.randomUUID().toString(),
+                    content = plain,
+                    createdAt = now,
+                    updatedAt = now,
+                    richHtml = draft.richHtml,
+                    tags = tags,
+                    imagePaths = draft.imagePaths,
+                    linkedDate = draft.linkedDate,
+                    linkedTaskId = draft.linkedTaskId,
+                    folder = draft.folder.trim(),
+                    locked = draft.locked,
+                    passwordHash = draft.passwordHash,
+                ),
+            )
+        } else {
+            existing.content = plain
+            existing.updatedAt = now
+            existing.richHtml = draft.richHtml
+            existing.tags = tags
+            existing.imagePaths = draft.imagePaths
+            existing.linkedDate = draft.linkedDate
+            existing.linkedTaskId = draft.linkedTaskId
+            existing.folder = draft.folder.trim()
+            existing.locked = draft.locked
+            existing.passwordHash = draft.passwordHash
+        }
+        recordStore.saveMemos(memos)
+        memos = recordStore.loadMemos()
+        renderMemos()
+        dismissMemoEditor(clearDraft = true)
+        hideKeyboard()
+        if (_binding != null) AppAlert.show(binding.root, R.string.memo_saved)
+        return true
+    }
+
+    private fun polishMemoWithAi(dialogBinding: DialogMemoBinding) {
+        val mainActivity = activity as? MainActivity ?: return
+        val fullText = dialogBinding.memoInput.text?.toString().orEmpty()
+        val rawStart = dialogBinding.memoInput.selectionStart
+        val rawEnd = dialogBinding.memoInput.selectionEnd
+        val hasSelection = rawStart >= 0 && rawEnd > rawStart
+        val sourceText = if (hasSelection) {
+            fullText.substring(
+                rawStart.coerceAtMost(fullText.length),
+                rawEnd.coerceAtMost(fullText.length),
+            )
+        } else {
+            fullText
+        }
+        if (sourceText.isBlank()) {
+            dialogBinding.memoInputLayout.error = getString(R.string.memo_content_required)
+            return
+        }
+        val contextText = getString(
+            if (hasSelection) {
+                R.string.memo_ai_context_selection
+            } else {
+                R.string.memo_ai_context_full
+            },
+        )
+        val memoId = memoEditorExistingId
+        persistMemoDraft()
+        dismissMemoEditor(clearDraft = false)
+        mainActivity.openAi(
+            scene = AiScene.MEMO_POLISH,
+            sourceText = sourceText,
+            contextText = contextText,
+            memoTargetEnabled = true,
+            memoId = memoId,
+            selectionStart = if (hasSelection) rawStart else -1,
+            selectionEnd = if (hasSelection) rawEnd else -1,
+            memoFullText = fullText,
+        )
+    }
+
+    private fun updateMemoPropertiesSummary(dialogBinding: DialogMemoBinding) {
+        val parts = mutableListOf<String>()
+        if (pendingMemoImages.isNotEmpty()) {
+            parts.add(getString(R.string.memo_properties_images, pendingMemoImages.size))
+        }
+        val tags = dialogBinding.memoTagsInput.text.toString().trim()
+        if (tags.isNotEmpty()) parts.add(getString(R.string.memo_properties_tags, tags))
+        val folder = dialogBinding.memoFolderInput.text.toString().trim()
+        if (folder.isNotEmpty()) parts.add(getString(R.string.memo_folder_tag, folder))
+        when {
+            memoLinkedDate != null -> parts.add(
+                getString(R.string.memo_linked_date, formatDateKey(memoLinkedDate!!)),
+            )
+            memoLinkedTaskId != null -> parts.add(
+                getString(R.string.memo_linked_task, taskTitle(memoLinkedTaskId!!)),
+            )
+        }
+        if (memoLocked) parts.add(getString(R.string.memo_lock_on))
+        dialogBinding.memoPropertiesSummary.text = if (parts.isEmpty()) {
+            getString(R.string.memo_properties_empty)
+        } else {
+            parts.joinToString(" · ")
+        }
     }
 
     private fun renderMemoImages(dialogBinding: DialogMemoBinding) {
@@ -441,12 +845,16 @@ class RecordFragment : Fragment() {
             lp.marginEnd = (10 * density).toInt()
             container.addView(frame, lp)
         }
+        updateMemoPropertiesSummary(dialogBinding)
+        scheduleMemoDraftSave(dialogBinding)
     }
 
     private fun updateLockButton(dialogBinding: DialogMemoBinding) {
         dialogBinding.memoLockButton.text = getString(
             if (memoLocked) R.string.memo_lock_on else R.string.memo_lock,
         )
+        updateMemoPropertiesSummary(dialogBinding)
+        scheduleMemoDraftSave(dialogBinding)
     }
 
     private fun toggleMemoLock(dialogBinding: DialogMemoBinding) {
@@ -508,30 +916,70 @@ class RecordFragment : Fragment() {
     private fun exportMemoImage(dialogBinding: DialogMemoBinding) {
         val text = dialogBinding.memoInput.text.toString().trim()
         if (text.isEmpty()) {
-            AppAlert.show(binding.root, R.string.memo_content_required)
+            dialogBinding.memoInputLayout.error = getString(R.string.memo_content_required)
             return
         }
-        val saved = runCatching { saveMemoBitmap(text) }.isSuccess
-        AppAlert.show(
-            binding.root,
-            if (saved) R.string.memo_export_image_saved else R.string.memo_export_failed,
-        )
+        val fileName = suggestedMemoFileName("png")
+        confirmMemoExport(fileName, R.string.memo_export_location_image) {
+            AppAlert.show(dialogBinding.root, "正在后台导出图片…")
+            Thread {
+                val saved = runCatching { saveMemoBitmap(text, fileName) }.isSuccess
+                dialogBinding.root.post {
+                    if (memoImagePickerBinding === dialogBinding) {
+                        AppAlert.show(
+                            dialogBinding.root,
+                            if (saved) R.string.memo_export_image_saved else R.string.memo_export_failed,
+                        )
+                    }
+                }
+            }.start()
+        }
     }
 
     private fun exportMemoPdf(dialogBinding: DialogMemoBinding) {
         val text = dialogBinding.memoInput.text.toString().trim()
         if (text.isEmpty()) {
-            AppAlert.show(binding.root, R.string.memo_content_required)
+            dialogBinding.memoInputLayout.error = getString(R.string.memo_content_required)
             return
         }
-        val saved = runCatching { saveMemoPdf(text) }.isSuccess
-        AppAlert.show(
-            binding.root,
-            if (saved) R.string.memo_export_pdf_saved else R.string.memo_export_failed,
-        )
+        val fileName = suggestedMemoFileName("pdf")
+        confirmMemoExport(fileName, R.string.memo_export_location_pdf) {
+            AppAlert.show(dialogBinding.root, "正在后台导出 PDF…")
+            Thread {
+                val saved = runCatching { saveMemoPdf(text, fileName) }.isSuccess
+                dialogBinding.root.post {
+                    if (memoImagePickerBinding === dialogBinding) {
+                        AppAlert.show(
+                            dialogBinding.root,
+                            if (saved) R.string.memo_export_pdf_saved else R.string.memo_export_failed,
+                        )
+                    }
+                }
+            }.start()
+        }
     }
 
-    private fun saveMemoBitmap(text: String) {
+    private fun suggestedMemoFileName(extension: String): String {
+        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+        return "memo_$timestamp.$extension"
+    }
+
+    private fun confirmMemoExport(fileName: String, locationRes: Int, onConfirm: () -> Unit) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.memo_export_confirm_title)
+            .setMessage(
+                getString(
+                    R.string.memo_export_confirm_message,
+                    fileName,
+                    getString(locationRes),
+                ),
+            )
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.memo_export_action) { _, _ -> onConfirm() }
+            .show()
+    }
+
+    private fun saveMemoBitmap(text: String, fileName: String) {
         val width = 1080
         val padding = 72
         val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -578,7 +1026,7 @@ class RecordFragment : Fragment() {
         val values = ContentValues().apply {
             put(
                 MediaStore.Images.Media.DISPLAY_NAME,
-                "memo_${System.currentTimeMillis()}.png",
+                fileName,
             )
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
             put(
@@ -591,74 +1039,98 @@ class RecordFragment : Fragment() {
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             values,
         ) ?: error("insert image failed")
-        requireContext().contentResolver.openOutputStream(uri)?.use { output ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-        }
+        val output = requireContext().contentResolver.openOutputStream(uri)
+            ?: error("open image output failed")
+        output.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         values.clear()
         values.put(MediaStore.Images.Media.IS_PENDING, 0)
         requireContext().contentResolver.update(uri, values, null, null)
         bitmap.recycle()
     }
 
-    private fun saveMemoPdf(text: String) {
+    private fun saveMemoPdf(text: String, fileName: String) {
         val pageWidth = 595
         val pageHeight = 842
         val document = PdfDocument()
-        val page = document.startPage(
-            PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create(),
-        )
-        val canvas = page.canvas
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 20f
-            color = Color.parseColor("#EA580C")
-            isFakeBoldText = true
-        }
-        val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 10f
-            color = Color.parseColor("#8A817A")
-        }
-        val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 13f
-            color = Color.BLACK
-        }
-        canvas.drawText(getString(R.string.memo_export_title), 48f, 72f, titlePaint)
-        canvas.drawText(timeFormat.format(Date()), 48f, 96f, metaPaint)
-        val bodyLayout = StaticLayout.Builder.obtain(
-            text,
-            0,
-            text.length,
-            bodyPaint,
-            pageWidth - 96,
-        ).setLineSpacing(6f, 1f).build()
-        canvas.save()
-        canvas.translate(48f, 124f)
-        bodyLayout.draw(canvas)
-        canvas.restore()
-        document.finishPage(page)
+        try {
+            val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = 20f
+                color = Color.parseColor("#EA580C")
+                isFakeBoldText = true
+            }
+            val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = 10f
+                color = Color.parseColor("#8A817A")
+            }
+            val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = 13f
+                color = Color.BLACK
+            }
+            val bodyLayout = StaticLayout.Builder.obtain(
+                text,
+                0,
+                text.length,
+                bodyPaint,
+                pageWidth - 96,
+            ).setLineSpacing(6f, 1f).build()
+            val bodyTop = 124f
+            val bodyBottom = pageHeight - 60f
+            var firstLine = 0
+            var pageNumber = 1
+            while (firstLine < bodyLayout.lineCount) {
+                val page = document.startPage(
+                    PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create(),
+                )
+                val canvas = page.canvas
+                canvas.drawText(getString(R.string.memo_export_title), 48f, 72f, titlePaint)
+                canvas.drawText(timeFormat.format(Date()), 48f, 96f, metaPaint)
 
-        val values = ContentValues().apply {
-            put(
-                MediaStore.Downloads.DISPLAY_NAME,
-                "memo_${System.currentTimeMillis()}.pdf",
-            )
-            put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
-            put(
-                MediaStore.Downloads.RELATIVE_PATH,
-                "${Environment.DIRECTORY_DOWNLOADS}/persistence",
-            )
-            put(MediaStore.Downloads.IS_PENDING, 1)
+                val firstLineTop = bodyLayout.getLineTop(firstLine)
+                var endLine = firstLine
+                while (endLine < bodyLayout.lineCount) {
+                    val lineBottom = bodyTop +
+                        (bodyLayout.getLineBottom(endLine) - firstLineTop)
+                    if (lineBottom > bodyBottom && endLine > firstLine) break
+                    endLine++
+                }
+                canvas.save()
+                canvas.clipRect(48f, bodyTop, pageWidth - 48f, bodyBottom)
+                canvas.translate(48f, bodyTop - firstLineTop)
+                bodyLayout.draw(canvas)
+                canvas.restore()
+                canvas.drawText(
+                    getString(R.string.memo_export_page, pageNumber),
+                    pageWidth - 92f,
+                    pageHeight - 28f,
+                    metaPaint,
+                )
+                document.finishPage(page)
+                firstLine = endLine
+                pageNumber++
+            }
+
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+                put(
+                    MediaStore.Downloads.RELATIVE_PATH,
+                    "${Environment.DIRECTORY_DOWNLOADS}/persistence",
+                )
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = requireContext().contentResolver.insert(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                values,
+            ) ?: error("insert pdf failed")
+            val output = requireContext().contentResolver.openOutputStream(uri)
+                ?: error("open pdf output failed")
+            output.use { document.writeTo(it) }
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            requireContext().contentResolver.update(uri, values, null, null)
+        } finally {
+            document.close()
         }
-        val uri = requireContext().contentResolver.insert(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-            values,
-        ) ?: error("insert pdf failed")
-        requireContext().contentResolver.openOutputStream(uri)?.use { output ->
-            document.writeTo(output)
-        }
-        values.clear()
-        values.put(MediaStore.Downloads.IS_PENDING, 0)
-        requireContext().contentResolver.update(uri, values, null, null)
-        document.close()
     }
 
     private fun applySpan(dialogBinding: DialogMemoBinding, span: Any) {
@@ -667,7 +1139,7 @@ class RecordFragment : Fragment() {
         val start = edit.selectionStart
         val end = edit.selectionEnd
         if (start < 0 || end <= start) {
-            AppAlert.show(binding.root, R.string.memo_select_text_first)
+            AppAlert.show(dialogBinding.root, R.string.memo_select_text_first)
             return
         }
         val spannable = text as Spannable
@@ -740,7 +1212,7 @@ class RecordFragment : Fragment() {
     private fun showMemoTaskPicker(dialogBinding: DialogMemoBinding) {
         val candidates = tasks.filter { !it.isHabit }
         if (candidates.isEmpty()) {
-            AppAlert.show(binding.root, R.string.memo_link_no_task)
+            AppAlert.show(dialogBinding.root, R.string.memo_link_no_task)
             return
         }
         MaterialAlertDialogBuilder(requireContext())
@@ -761,6 +1233,8 @@ class RecordFragment : Fragment() {
                 getString(R.string.memo_linked_task, taskTitle(memoLinkedTaskId!!))
             else -> getString(R.string.memo_link_none)
         }
+        updateMemoPropertiesSummary(dialogBinding)
+        scheduleMemoDraftSave(dialogBinding)
     }
 
     private fun taskTitle(taskId: String): String =
@@ -771,20 +1245,48 @@ class RecordFragment : Fragment() {
         val query = memoQuery.trim()
         val active = memos.filter { it.deletedAt == null }
         val folders = active.map { it.folder }.filter { it.isNotBlank() }.distinct()
-        if (selectedFolder.isNotEmpty() && selectedFolder !in folders) {
-            selectedFolder = ""
-        }
+        val tags = active.flatMap { it.tags }.filter { it.isNotBlank() }.distinct()
+        if (selectedFolder.isNotEmpty() && selectedFolder !in folders) selectedFolder = ""
+        if (selectedTag.isNotEmpty() && selectedTag !in tags) selectedTag = ""
         val list = active
             .filter { selectedFolder.isEmpty() || it.folder == selectedFolder }
+            .filter { selectedTag.isEmpty() || selectedTag in it.tags }
             .filter { memo ->
                 query.isEmpty() ||
                     memo.content.contains(query, true) ||
+                    memo.folder.contains(query, true) ||
                     memo.tags.any { it.contains(query, true) }
             }
             .sortedWith(
                 compareByDescending<MemoItem> { it.pinned }.thenByDescending { it.updatedAt },
             )
+        val activeFilters = buildList {
+            if (selectedTag.isNotEmpty()) {
+                add(getString(R.string.memo_filter_tag, selectedTag))
+            }
+            if (selectedFolder.isNotEmpty()) {
+                add(getString(R.string.memo_filter_folder, selectedFolder))
+            }
+            if (query.isNotEmpty()) add(getString(R.string.memo_filter_keyword, query))
+        }
+        binding.memoFilterBar.visibility =
+            if (activeFilters.isEmpty()) View.GONE else View.VISIBLE
+        if (activeFilters.isNotEmpty()) {
+            binding.memoFilterSummary.text = getString(
+                R.string.memo_filter_summary,
+                list.size,
+                activeFilters.joinToString(" · "),
+            )
+        }
+        binding.memoTrashButton.text = getString(
+            R.string.memo_trash_count,
+            memos.count { it.deletedAt != null },
+        )
+        binding.memoEmpty.setText(
+            if (activeFilters.isEmpty()) R.string.memo_empty else R.string.memo_no_filter_results,
+        )
         renderFolderChips(folders)
+        renderTagChips(tags)
         binding.memoEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         binding.memoListCard.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
         binding.memoListContainer.removeAllViews()
@@ -939,10 +1441,39 @@ class RecordFragment : Fragment() {
     }
 
     private fun renderFolderChips(folders: List<String>) {
-        val container = binding.memoFolderChips
+        renderMemoFilterChips(
+            binding.memoFolderChips,
+            folders,
+            selectedFolder,
+            getString(R.string.memo_folder_all),
+        ) { value ->
+            selectedFolder = value
+            renderMemos()
+        }
+    }
+
+    private fun renderTagChips(tags: List<String>) {
+        renderMemoFilterChips(
+            binding.memoTagChips,
+            tags,
+            selectedTag,
+            getString(R.string.memo_tag_all),
+        ) { value ->
+            selectedTag = value
+            renderMemos()
+        }
+    }
+
+    private fun renderMemoFilterChips(
+        container: LinearLayout,
+        values: List<String>,
+        selectedValue: String,
+        allLabel: String,
+        onSelected: (String) -> Unit,
+    ) {
         container.removeAllViews()
-        container.visibility = if (folders.isEmpty()) View.GONE else View.VISIBLE
-        if (folders.isEmpty()) return
+        container.visibility = if (values.isEmpty()) View.GONE else View.VISIBLE
+        if (values.isEmpty()) return
         val density = resources.displayMetrics.density
         val onPrimary = MaterialColors.getColor(
             binding.root,
@@ -952,12 +1483,15 @@ class RecordFragment : Fragment() {
             binding.root,
             com.google.android.material.R.attr.colorOnSurfaceVariant,
         )
-        val entries = listOf("" to getString(R.string.memo_folder_all)) +
-            folders.sorted().map { it to it }
+        val entries = listOf("" to allLabel) + values.sorted().map { it to it }
         entries.forEach { (value, label) ->
             val chip = TextView(requireContext()).apply {
                 text = label
                 textSize = 13f
+                minHeight = (48 * density).toInt()
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
                 setPadding(
                     (14 * density).toInt(),
                     (8 * density).toInt(),
@@ -965,14 +1499,11 @@ class RecordFragment : Fragment() {
                     (8 * density).toInt(),
                 )
                 setBackgroundResource(R.drawable.bg_chip)
-                isSelected = selectedFolder == value
+                isSelected = selectedValue == value
                 setTextColor(
                     ColorStateList.valueOf(if (isSelected) onPrimary else onSurfaceVariant),
                 )
-                setOnClickListener {
-                    selectedFolder = value
-                    renderMemos()
-                }
+                setOnClickListener { onSelected(value) }
             }
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -1292,12 +1823,29 @@ class RecordFragment : Fragment() {
         manager.hideSoftInputFromWindow(binding.root.windowToken, 0)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (memoEditorDialog?.isShowing == true) {
+            persistMemoDraft(showStatus = false)
+            outState.putBoolean(STATE_MEMO_EDITOR_OPEN, true)
+            outState.putString(STATE_MEMO_EDITOR_ID, memoEditorExistingId.orEmpty())
+        }
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onDestroyView() {
+        if (memoImagePickerBinding != null) {
+            persistMemoDraft(showStatus = false)
+            dismissMemoEditor(clearDraft = false)
+        }
+        memoDraftHandler.removeCallbacks(memoDraftSaveRunnable)
         super.onDestroyView()
         _binding = null
     }
 
     private companion object {
         const val MAX_MEMO_IMAGES = 6
+        const val DRAFT_SAVE_DELAY_MS = 500L
+        const val STATE_MEMO_EDITOR_OPEN = "memo_editor_open"
+        const val STATE_MEMO_EDITOR_ID = "memo_editor_id"
     }
 }
