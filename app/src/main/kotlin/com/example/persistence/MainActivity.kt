@@ -7,6 +7,7 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
+import android.view.animation.OvershootInterpolator
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -79,6 +80,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var navItems: List<Pair<Int, String>>
+    private var lastSelectedNav: Int = -1
 
     private fun setupNavigation(savedInstanceState: Bundle?) {
         navItems = listOf(
@@ -146,13 +148,27 @@ class MainActivity : AppCompatActivity() {
             binding.navBar,
             com.google.android.material.R.attr.colorOnSurfaceVariant,
         )
+        val selectionChanged = selectedId != lastSelectedNav
         navItems.forEach { (viewId, _) ->
             val view = binding.root.findViewById<TextView>(viewId)
             val color = if (viewId == selectedId) primary else normal
             view.setTextColor(color)
             view.compoundDrawableTintList = ColorStateList.valueOf(color)
             view.isSelected = viewId == selectedId
+            // 选中项做一次轻微的缩放弹跳，作为切换反馈
+            if (viewId == selectedId && selectionChanged) {
+                view.animate().cancel()
+                view.scaleX = 0.82f
+                view.scaleY = 0.82f
+                view.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(200L)
+                    .setInterpolator(OvershootInterpolator())
+                    .start()
+            }
         }
+        lastSelectedNav = selectedId
     }
 
     private fun showScreen(fragment: Fragment, tag: String) {

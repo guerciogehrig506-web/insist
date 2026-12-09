@@ -33,6 +33,7 @@ data class TaskItem(
     val repeatMode: RepeatMode = RepeatMode.NONE,
     val isHabit: Boolean = false,
     var streak: Int = 0,
+    var bestStreak: Int = 0,
     var lastCheckIn: Long? = null,
     val generatedFromId: String? = null,
     val priority: TaskPriority = TaskPriority.MEDIUM,
@@ -70,6 +71,7 @@ class TaskStore(context: Context) {
                             }.getOrDefault(RepeatMode.NONE),
                             isHabit = item.optBoolean("isHabit", false),
                             streak = item.optInt("streak", 0),
+                            bestStreak = item.optInt("bestStreak", 0),
                             lastCheckIn = item.optLong("lastCheckIn", 0L)
                                 .takeIf { it > 0L },
                             generatedFromId = item.optString("generatedFromId")
@@ -108,6 +110,7 @@ class TaskStore(context: Context) {
                     put("repeatMode", task.repeatMode.name)
                     put("isHabit", task.isHabit)
                     put("streak", task.streak)
+                    put("bestStreak", task.bestStreak)
                     put("lastCheckIn", task.lastCheckIn ?: 0L)
                     put("generatedFromId", task.generatedFromId.orEmpty())
                     put("priority", task.priority.name)

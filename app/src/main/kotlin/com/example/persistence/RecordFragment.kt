@@ -2,6 +2,7 @@ package com.example.persistence
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.net.Uri
@@ -10,12 +11,17 @@ import android.text.Html
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.Spanned
+import android.text.TextUtils
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -139,6 +145,9 @@ class RecordFragment : Fragment() {
     private fun setupMemos() {
         binding.addMemoButton.setOnClickListener {
             showMemoDialog(null)
+        }
+        binding.memoTrashButton.setOnClickListener {
+            showTrashDialog()
         }
         binding.memoSearchInput.doAfterTextChanged {
             memoQuery = it?.toString().orEmpty()
@@ -443,14 +452,17 @@ class RecordFragment : Fragment() {
 
     private fun renderMemos() {
         val query = memoQuery.trim()
-        val list = if (query.isEmpty()) {
-            memos
+        val active = memos.filter { it.deletedAt == null }
+        val list = (if (query.isEmpty()) {
+            active
         } else {
-            memos.filter { memo ->
+            active.filter { memo ->
                 memo.content.contains(query, true) ||
                     memo.tags.any { it.contains(query, true) }
             }
-        }
+        }).sortedWith(
+            compareByDescending<MemoItem> { it.pinned }.thenByDescending { it.updatedAt },
+        )
         binding.memoEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         binding.memoListCard.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
         binding.memoListContainer.removeAllViews()
@@ -495,6 +507,21 @@ class RecordFragment : Fragment() {
             } else {
                 getString(R.string.memo_created_at, timeFormat.format(Date(memo.createdAt)))
             }
+            val pinTint = if (memo.pinned) {
+                MaterialColors.getColor(row.root, androidx.appcompat.R.attr.colorPrimary)
+            } else {
+                MaterialColors.getColor(
+                    row.root,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant,
+                )
+            }
+            row.pinMemoButton.imageTintList = ColorStateList.valueOf(pinTint)
+            row.pinMemoButton.contentDescription = getString(
+                if (memo.pinned) R.string.memo_unpin else R.string.memo_pin,
+            )
+            row.pinMemoButton.setOnClickListener {
+                togglePin(memo)
+            }
             row.root.setOnClickListener {
                 showMemoDialog(memo)
             }
@@ -505,18 +532,131 @@ class RecordFragment : Fragment() {
         }
     }
 
+    private fun togglePin(memo: MemoItem) {
+        memo.pinned = !memo.pinned
+        recordStore.saveMemos(memos)
+        renderMemos()
+        AppAlert.show(binding.root, if (memo.pinned) R.string.memo_pin else R.string.memo_unpin)
+    }
+
+    /** 软删除：移入回收站，可从回收站恢复或彻底删除。 */
     private fun deleteMemo(memoId: String) {
-        val index = memos.indexOfFirst { it.id == memoId }
-        if (index < 0) return
-        val removed = memos.removeAt(index)
+        val memo = memos.firstOrNull { it.id == memoId } ?: return
+        memo.deletedAt = System.currentTimeMillis()
+        memo.pinned = false
         recordStore.saveMemos(memos)
         renderMemos()
 
-        AppAlert.show(binding.root, R.string.memo_deleted, R.string.undo) {
-            memos.add(index.coerceAtMost(memos.size), removed)
+        AppAlert.show(binding.root, R.string.memo_moved_to_trash, R.string.undo) {
+            memo.deletedAt = null
             recordStore.saveMemos(memos)
             renderMemos()
         }
+    }
+
+    /** 回收站：列出已删除备忘，支持恢复、彻底删除与清空。 */
+    private fun showTrashDialog() {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val primary = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
+        val danger = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorError)
+        val onSurface = MaterialColors.getColor(
+            binding.root,
+            com.google.android.material.R.attr.colorOnSurface,
+        )
+        val onSurfaceVariant = MaterialColors.getColor(
+            binding.root,
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
+        )
+
+        val container = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val scroll = ScrollView(requireContext()).apply {
+            addView(container)
+        }
+
+        fun actionButton(text: String, color: Int, onClick: () -> Unit): TextView =
+            TextView(requireContext()).apply {
+                this.text = text
+                setTextColor(color)
+                textSize = 14f
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setOnClickListener { onClick() }
+            }
+
+        fun populate() {
+            container.removeAllViews()
+            val trashed = memos.filter { it.deletedAt != null }
+                .sortedByDescending { it.deletedAt ?: 0L }
+            if (trashed.isEmpty()) {
+                container.addView(TextView(requireContext()).apply {
+                    text = getString(R.string.memo_trash_empty)
+                    setTextColor(onSurfaceVariant)
+                    setPadding(dp(4), dp(20), dp(4), dp(20))
+                })
+                return
+            }
+            trashed.forEach { memo ->
+                val row = LinearLayout(requireContext()).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(TextView(requireContext()).apply {
+                    text = memo.content
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                    setTextColor(onSurface)
+                    layoutParams = LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        1f,
+                    )
+                })
+                row.addView(actionButton(getString(R.string.memo_restore), primary) {
+                    memo.deletedAt = null
+                    recordStore.saveMemos(memos)
+                    renderMemos()
+                    populate()
+                    AppAlert.show(binding.root, R.string.memo_restored)
+                })
+                row.addView(actionButton(getString(R.string.memo_delete_forever), danger) {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(R.string.memo_empty_trash_confirm)
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.memo_delete_forever) { _, _ ->
+                            memos.removeAll { it.id == memo.id }
+                            recordStore.saveMemos(memos)
+                            renderMemos()
+                            populate()
+                            AppAlert.show(binding.root, R.string.memo_deleted_forever)
+                        }
+                        .show()
+                })
+                container.addView(row)
+            }
+            container.addView(actionButton(getString(R.string.memo_empty_trash), danger) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setMessage(R.string.memo_empty_trash_confirm)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.memo_empty_trash) { _, _ ->
+                        memos.removeAll { it.deletedAt != null }
+                        recordStore.saveMemos(memos)
+                        renderMemos()
+                        populate()
+                    }
+                    .show()
+            }.apply {
+                setPadding(dp(4), dp(16), dp(4), dp(8))
+            })
+        }
+
+        populate()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.memo_trash_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.close, null)
+            .show()
     }
 
     private fun renderSummaries() {

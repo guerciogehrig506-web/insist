@@ -34,6 +34,7 @@ class TodayFragment : Fragment() {
     private val binding get() = _binding!!
     private lateinit var taskStore: TaskStore
     private var tasks = mutableListOf<TaskItem>()
+    private var completedCollapsed = false
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val dateTimeFormat = SimpleDateFormat("M月d日 HH:mm", Locale.getDefault())
     private val clockFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
@@ -70,6 +71,10 @@ class TodayFragment : Fragment() {
             binding.encouragementQuote.text = quotes[quotes.indices.random()]
         }
         setupQuickAdd()
+        binding.completedHeader.setOnClickListener {
+            completedCollapsed = !completedCollapsed
+            renderTasks()
+        }
         renderTasks()
     }
 
@@ -285,9 +290,14 @@ class TodayFragment : Fragment() {
             set(Calendar.MILLISECOND, 0)
             add(Calendar.DAY_OF_YEAR, 1)
         }.timeInMillis
+        // 逾期任务自动归集到顶部，其后按截止时间、创建时间排序
         val pending = tasks.filter {
             !it.isHabit && !it.isCompleted && it.createdAt < tomorrow
-        }.sortedBy { it.createdAt }
+        }.sortedWith(
+            compareByDescending<TaskItem> { it.dueAt != null && it.dueAt!! < now }
+                .thenBy { it.dueAt ?: Long.MAX_VALUE }
+                .thenBy { it.createdAt },
+        )
         val completed = tasks.filter {
             !it.isHabit && it.isCompleted && it.completedAt?.let { completedAt ->
                 ReminderScheduler.isSameDay(completedAt, now)
@@ -312,7 +322,9 @@ class TodayFragment : Fragment() {
         )
 
         binding.completedHeader.visibility = if (completed.isEmpty()) View.GONE else View.VISIBLE
-        binding.completedCard.visibility = if (completed.isEmpty()) View.GONE else View.VISIBLE
+        binding.completedCard.visibility =
+            if (completed.isEmpty() || completedCollapsed) View.GONE else View.VISIBLE
+        binding.completedChevron.rotation = if (completedCollapsed) 0f else 180f
         binding.completedCount.text = getString(R.string.task_count, completed.size)
         binding.completedListContainer.removeAllViews()
         completed.forEach { task ->
@@ -393,6 +405,9 @@ class TodayFragment : Fragment() {
             1
         }
         habit.lastCheckIn = now
+        if (habit.streak > habit.bestStreak) {
+            habit.bestStreak = habit.streak
+        }
         val currentReminder = habit.reminderAt
         if (
             currentReminder != null && habit.repeatMode != RepeatMode.NONE &&

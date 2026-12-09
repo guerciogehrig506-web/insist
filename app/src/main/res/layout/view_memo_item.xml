@@ -30,6 +30,15 @@
             tools:text="下周要把阅读计划调整到早上" />
 
         <ImageButton
+            android:id="@+id/pinMemoButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/memo_pin"
+            android:src="@drawable/ic_push_pin"
+            app:tint="?attr/colorOnSurfaceVariant" />
+
+        <ImageButton
             android:id="@+id/deleteMemoButton"
             android:layout_width="40dp"
             android:layout_height="40dp"

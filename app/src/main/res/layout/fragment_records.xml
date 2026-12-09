@@ -103,11 +103,24 @@
                 app:iconGravity="textStart"
                 app:iconSize="18dp" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/memoTrashButton"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:text="@string/memo_trash"
+                app:icon="@drawable/ic_delete"
+                app:iconSize="16dp" />
+
             <TextView
                 android:id="@+id/memoEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
+                android:drawableTop="@drawable/ic_empty_note"
+                android:drawablePadding="14dp"
+                android:drawableTint="?attr/colorOnSurfaceVariant"
                 android:gravity="center"
                 android:text="@string/memo_empty"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
@@ -321,6 +334,9 @@
                 android:id="@+id/summaryEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:drawableTop="@drawable/ic_empty_note"
+                android:drawablePadding="12dp"
+                android:drawableTint="?attr/colorOnSurfaceVariant"
                 android:gravity="center"
                 android:padding="20dp"
                 android:text="@string/summary_empty"
@@ -408,6 +424,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
+                android:drawableTop="@drawable/ic_empty_history"
+                android:drawablePadding="14dp"
+                android:drawableTint="?attr/colorOnSurfaceVariant"
                 android:gravity="center"
                 android:text="@string/history_empty"
                 android:textAppearance="?attr/textAppearanceBodyMedium"

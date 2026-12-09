@@ -378,6 +378,9 @@
                     android:id="@+id/emptyState"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:drawableTop="@drawable/ic_empty_inbox"
+                    android:drawablePadding="14dp"
+                    android:drawableTint="?attr/colorOnSurfaceVariant"
                     android:gravity="center"
                     android:padding="30dp"
                     android:text="@string/task_empty"
@@ -396,7 +399,7 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 已完成 -->
+        <!-- 已完成（可折叠） -->
         <LinearLayout
             android:id="@+id/completedHeader"
             android:layout_width="match_parent"
@@ -404,6 +407,9 @@
             android:layout_marginStart="4dp"
             android:layout_marginTop="24dp"
             android:layout_marginBottom="10dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -423,6 +429,15 @@
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 tools:text="2 项" />
+
+            <ImageView
+                android:id="@+id/completedChevron"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="@string/completed_toggle"
+                android:src="@drawable/ic_chevron_down"
+                app:tint="?attr/colorOnSurfaceVariant" />
 
         </LinearLayout>
 

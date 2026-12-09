@@ -15,6 +15,8 @@ data class MemoItem(
     var imagePath: String? = null,
     var linkedDate: String? = null,
     var linkedTaskId: String? = null,
+    var pinned: Boolean = false,
+    var deletedAt: Long? = null,
 )
 
 data class SummaryItem(
@@ -50,6 +52,8 @@ class RecordStore(context: Context) {
                             imagePath = item.optString("imagePath").takeIf { it.isNotBlank() },
                             linkedDate = item.optString("linkedDate").takeIf { it.isNotBlank() },
                             linkedTaskId = item.optString("linkedTaskId").takeIf { it.isNotBlank() },
+                            pinned = item.optBoolean("pinned", false),
+                            deletedAt = item.optLong("deletedAt", 0L).takeIf { it > 0L },
                         ),
                     )
                 }
@@ -73,6 +77,8 @@ class RecordStore(context: Context) {
                     put("imagePath", memo.imagePath.orEmpty())
                     put("linkedDate", memo.linkedDate.orEmpty())
                     put("linkedTaskId", memo.linkedTaskId.orEmpty())
+                    put("pinned", memo.pinned)
+                    put("deletedAt", memo.deletedAt ?: 0L)
                 },
             )
         }
