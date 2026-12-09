@@ -1,4 +1,4 @@
-package com.example.insist
+package com.example.persistence
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -139,6 +139,13 @@ object ReminderScheduler {
 
     internal fun showReminder(context: Context, task: TaskItem) {
         ensureNotificationChannel(context)
+        // 通知分开关：习惯走「习惯打卡提醒」，普通待办走「待办提醒」
+        val allowed = if (task.isHabit) {
+            AppSettings.notifyHabits(context)
+        } else {
+            AppSettings.notifyTasks(context)
+        }
+        if (!allowed) return
         if (ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS,

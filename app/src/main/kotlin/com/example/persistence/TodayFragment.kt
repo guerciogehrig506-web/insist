@@ -1,6 +1,7 @@
-package com.example.insist
+package com.example.persistence
 
 import android.content.Context
+import android.graphics.Color
 import android.graphics.Paint
 import android.os.Bundle
 import android.os.Handler
@@ -10,12 +11,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import com.example.insist.databinding.DialogAddTaskBinding
-import com.example.insist.databinding.FragmentTodayBinding
-import com.example.insist.databinding.ViewHabitItemBinding
-import com.example.insist.databinding.ViewTaskItemBinding
+import com.example.persistence.databinding.DialogAddTaskBinding
+import com.example.persistence.databinding.FragmentTodayBinding
+import com.example.persistence.databinding.ViewHabitItemBinding
+import com.example.persistence.databinding.ViewTaskItemBinding
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.timepicker.MaterialTimePicker
@@ -61,6 +63,12 @@ class TodayFragment : Fragment() {
         AppSettings.applyHeaderGradient(binding.todayHeader)
         CardTouchEffect.attach(binding.todayHeader, binding.todayFireworks)
         bindHeader()
+        // 欢迎卡：环形进度使用白色系以适配渐变背景，并随机展示一句鼓励文案
+        binding.todayRing.setColors(Color.parseColor("#66FFFFFF"), Color.WHITE)
+        val quotes = resources.getStringArray(R.array.encouragement_quotes)
+        if (quotes.isNotEmpty()) {
+            binding.encouragementQuote.text = quotes[quotes.indices.random()]
+        }
         setupQuickAdd()
         renderTasks()
     }
@@ -319,6 +327,8 @@ class TodayFragment : Fragment() {
         val percent = if (total == 0) 0 else completedTotal * 100 / total
         binding.todayProgressBar.setProgressCompat(percent, true)
         binding.progressPercent.text = "$percent%"
+        binding.todayRing.setProgress(percent / 100f)
+        binding.ringPercent.text = "$percent%"
         binding.todayProgressCount.text = when {
             total == 0 -> getString(R.string.today_empty_progress)
             completedTotal == total -> getString(R.string.today_all_done)
@@ -475,6 +485,15 @@ class TodayFragment : Fragment() {
             }
         }
         row.taskTags.text = tags.joinToString("  ·  ")
+        // 逾期任务：在标签前追加「已逾期」，并以警告色高亮，弱提醒而非刺眼
+        val now = System.currentTimeMillis()
+        val overdue = !task.isCompleted && task.dueAt != null && task.dueAt!! < now
+        if (overdue) {
+            row.taskTags.text = getString(R.string.task_overdue_tag) + " · " + row.taskTags.text
+            row.taskTags.setTextColor(
+                ContextCompat.getColor(requireContext(), R.color.status_warning),
+            )
+        }
 
         row.taskCheckBox.setOnCheckedChangeListener { _, isChecked ->
             updateTaskStatus(task.id, isChecked)

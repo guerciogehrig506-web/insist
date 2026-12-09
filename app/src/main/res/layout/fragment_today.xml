@@ -79,89 +79,132 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
                 android:padding="22dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/greetingText"
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textAppearance="?attr/textAppearanceTitleLarge"
-                    android:textColor="@color/header_on"
-                    android:textStyle="bold"
-                    tools:text="早上好，小林" />
+                    android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/greetingBrand"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:alpha="0.95"
-                    android:fontFamily="sans-serif-black"
-                    android:includeFontPadding="false"
-                    android:letterSpacing="0.02"
-                    android:shadowColor="#33000000"
-                    android:shadowDx="0"
-                    android:shadowDy="1"
-                    android:shadowRadius="3"
-                    android:text="@string/greeting_brand"
-                    android:textColor="@color/header_on"
-                    android:textSize="27sp"
-                    android:textStyle="italic" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/greetingText"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textAppearance="?attr/textAppearanceTitleLarge"
+                            android:textColor="@color/header_on"
+                            android:textStyle="bold"
+                            tools:text="早上好，小林" />
+
+                        <TextView
+                            android:id="@+id/greetingBrand"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:alpha="0.95"
+                            android:fontFamily="sans-serif-black"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0.02"
+                            android:shadowColor="#33000000"
+                            android:shadowDx="0"
+                            android:shadowDy="1"
+                            android:shadowRadius="3"
+                            android:text="@string/greeting_brand"
+                            android:textColor="@color/header_on"
+                            android:textSize="27sp"
+                            android:textStyle="italic" />
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/todayProgressCount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="@color/header_on_variant"
+                        tools:text="2 / 5 项已完成" />
+
+                    <TextView
+                        android:id="@+id/encouragementQuote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="@color/header_on_variant"
+                        tools:text="小步快跑，今天也要加油呀" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.progressindicator.LinearProgressIndicator
+                            android:id="@+id/todayProgressBar"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:max="100"
+                            app:indicatorColor="@color/header_on"
+                            app:trackColor="#40FFFFFF"
+                            app:trackCornerRadius="5dp"
+                            app:trackThickness="10dp" />
+
+                        <TextView
+                            android:id="@+id/progressPercent"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textColor="@color/header_on"
+                            android:textStyle="bold"
+                            tools:text="40%" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <FrameLayout
+                    android:layout_width="104dp"
+                    android:layout_height="104dp"
+                    android:layout_marginStart="16dp">
+
+                    <com.example.persistence.DonutChartView
+                        android:id="@+id/todayRing"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/today_ring_content" />
+
+                    <TextView
+                        android:id="@+id/ringPercent"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        android:textColor="@color/header_on"
+                        android:textStyle="bold"
+                        tools:text="40%" />
+
+                </FrameLayout>
 
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/todayProgressCount"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="@color/header_on_variant"
-                tools:text="2 / 5 项已完成" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <com.google.android.material.progressindicator.LinearProgressIndicator
-                    android:id="@+id/todayProgressBar"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:max="100"
-                    app:indicatorColor="@color/header_on"
-                    app:trackColor="#40FFFFFF"
-                    app:trackCornerRadius="5dp"
-                    app:trackThickness="10dp" />
-
-                <TextView
-                    android:id="@+id/progressPercent"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                    android:textColor="@color/header_on"
-                    android:textStyle="bold"
-                    tools:text="40%" />
-
-            </LinearLayout>
-
-            </LinearLayout>
-
-            <com.example.insist.FireworksView
+            <com.example.persistence.FireworksView
                 android:id="@+id/todayFireworks"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />

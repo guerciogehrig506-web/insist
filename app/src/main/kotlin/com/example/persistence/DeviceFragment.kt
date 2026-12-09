@@ -1,4 +1,4 @@
-package com.example.insist
+package com.example.persistence
 
 import android.app.ActivityManager
 import android.content.Context
@@ -18,10 +18,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
-import com.example.insist.databinding.FragmentDeviceBinding
-import com.example.insist.databinding.ViewInfoRowBinding
+import com.example.persistence.databinding.FragmentDeviceBinding
+import com.example.persistence.databinding.ViewInfoRowBinding
+import com.google.android.material.color.MaterialColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -205,6 +207,17 @@ class DeviceFragment : Fragment() {
             }
             "${battery.percent}%（$state）"
         }
+        // 电量偏低时以状态色弱化提醒（≤50 黄、≤20 红），否则恢复默认文字色
+        realtimeValues[RealtimeKey.BATTERY]?.let { view ->
+            view.setTextColor(
+                when {
+                    battery == null -> onSurfaceColor(view)
+                    battery.percent <= 20 -> stateColor(UsageState.DANGER)
+                    battery.percent <= 50 -> stateColor(UsageState.WARNING)
+                    else -> onSurfaceColor(view)
+                },
+            )
+        }
         realtimeValues[RealtimeKey.BATTERY_TEMP]?.text = battery?.let {
             if (it.temperature == Int.MIN_VALUE) {
                 getString(R.string.unknown_value)
@@ -236,13 +249,37 @@ class DeviceFragment : Fragment() {
         binding.storageValue.text = "${formatBytes(storage.used)} / ${formatBytes(storage.total)}"
         binding.storageProgress.setProgressCompat(storage.percent, true)
 
+        // 内存 / 存储进度条按状态着色：安全绿 / 预警黄 / 危险红
+        val memoryState = when {
+            memory.percent >= 85 -> UsageState.DANGER
+            memory.percent >= 70 -> UsageState.WARNING
+            else -> UsageState.SAFE
+        }
+        binding.memoryProgress.setIndicatorColor(stateColor(memoryState))
+
         val threshold = AppSettings.storageThreshold(requireContext())
-        if (storage.percent >= threshold) {
+        val storageState = when {
+            storage.percent >= threshold -> UsageState.DANGER
+            storage.percent >= threshold - 10 -> UsageState.WARNING
+            else -> UsageState.SAFE
+        }
+        binding.storageProgress.setIndicatorColor(stateColor(storageState))
+
+        // 存储告警三态视觉；通知开关关闭时静默不展示
+        val storageAlertEnabled = AppSettings.notifyStorage(requireContext())
+        if (storageAlertEnabled && storageState != UsageState.SAFE) {
+            val labelRes = when (storageState) {
+                UsageState.WARNING -> R.string.storage_warning
+                UsageState.DANGER -> R.string.storage_danger
+                UsageState.SAFE -> 0
+            }
             binding.storageWarning.text = getString(
                 R.string.storage_alert,
                 storage.percent,
                 threshold,
-            )
+            ) + " · " + getString(labelRes)
+            binding.storageWarning.setTextColor(stateColor(storageState))
+            binding.storageWarning.setBackgroundColor(stateBgColor(storageState))
             binding.storageWarning.visibility = View.VISIBLE
         } else {
             binding.storageWarning.visibility = View.GONE
@@ -339,6 +376,29 @@ class DeviceFragment : Fragment() {
             else -> "${minutes} 分钟"
         }
     }
+
+    private enum class UsageState { SAFE, WARNING, DANGER }
+
+    private fun stateColor(state: UsageState): Int = ContextCompat.getColor(
+        requireContext(),
+        when (state) {
+            UsageState.SAFE -> R.color.status_success
+            UsageState.WARNING -> R.color.status_warning
+            UsageState.DANGER -> R.color.status_danger
+        },
+    )
+
+    private fun stateBgColor(state: UsageState): Int = ContextCompat.getColor(
+        requireContext(),
+        when (state) {
+            UsageState.SAFE -> R.color.status_success_bg
+            UsageState.WARNING -> R.color.status_warning_bg
+            UsageState.DANGER -> R.color.status_danger_bg
+        },
+    )
+
+    private fun onSurfaceColor(view: View): Int =
+        MaterialColors.getColor(view, com.google.android.material.R.attr.colorOnSurface)
 
     private data class BatterySnapshot(
         val percent: Int,

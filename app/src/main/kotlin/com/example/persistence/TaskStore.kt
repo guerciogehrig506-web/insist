@@ -1,4 +1,4 @@
-package com.example.insist
+package com.example.persistence
 
 import android.content.Context
 import androidx.core.content.edit

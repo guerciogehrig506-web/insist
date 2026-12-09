@@ -1,4 +1,4 @@
-package com.example.insist
+package com.example.persistence
 
 import android.content.Context
 import android.content.Intent
@@ -19,13 +19,15 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import com.example.insist.databinding.DialogMemoBinding
-import com.example.insist.databinding.FragmentRecordsBinding
-import com.example.insist.databinding.ViewHistoryItemBinding
-import com.example.insist.databinding.ViewMemoItemBinding
-import com.example.insist.databinding.ViewSummaryItemBinding
+import com.example.persistence.databinding.DialogMemoBinding
+import com.example.persistence.databinding.FragmentRecordsBinding
+import com.example.persistence.databinding.ViewHistoryItemBinding
+import com.example.persistence.databinding.ViewMemoItemBinding
+import com.example.persistence.databinding.ViewSummaryItemBinding
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -52,6 +54,9 @@ class RecordFragment : Fragment() {
     private var pendingMemoImagePath: String? = null
     private var memoLinkedDate: String? = null
     private var memoLinkedTaskId: String? = null
+
+    private val moodEmojis = listOf("😄", "🙂", "😐", "😔", "🔥")
+    private var selectedMood: String? = null
 
     private val dateKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     private val dayFormat = SimpleDateFormat("M月d日 EEEE", Locale.getDefault())
@@ -143,7 +148,17 @@ class RecordFragment : Fragment() {
 
     private fun setupSummary() {
         val todayKey = dateKeyFormat.format(Date())
-        binding.summaryInput.setText(recordStore.findSummary(todayKey)?.content.orEmpty())
+        val existing = recordStore.findSummary(todayKey)
+        binding.summaryInput.setText(existing?.content.orEmpty())
+        selectedMood = existing?.mood
+        renderMoodChips()
+        val moodChips = listOf(binding.mood1, binding.mood2, binding.mood3, binding.mood4, binding.mood5)
+        moodChips.forEachIndexed { index, chip ->
+            chip.setOnClickListener {
+                selectedMood = if (selectedMood == moodEmojis[index]) null else moodEmojis[index]
+                renderMoodChips()
+            }
+        }
         binding.summaryInput.doAfterTextChanged {
             binding.summaryLayout.error = null
         }
@@ -151,6 +166,20 @@ class RecordFragment : Fragment() {
             saveSummary()
         }
         updateSummaryHint()
+    }
+
+    private fun renderMoodChips() {
+        val chips = listOf(binding.mood1, binding.mood2, binding.mood3, binding.mood4, binding.mood5)
+        val primary = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
+        val muted = MaterialColors.getColor(
+            binding.root, com.google.android.material.R.attr.colorOnSurfaceVariant,
+        )
+        chips.forEachIndexed { index, chip ->
+            val selected = selectedMood == moodEmojis[index]
+            chip.alpha = if (selected) 1f else 0.45f
+            chip.setTextColor(if (selected) primary else muted)
+            chip.setBackgroundResource(if (selected) R.drawable.bg_mood_selected else 0)
+        }
     }
 
     private fun setupHistory() {
@@ -178,7 +207,7 @@ class RecordFragment : Fragment() {
             binding.summaryLayout.error = getString(R.string.summary_required)
             return
         }
-        recordStore.saveSummary(dateKeyFormat.format(Date()), content)
+        recordStore.saveSummary(dateKeyFormat.format(Date()), content, selectedMood)
         binding.summaryLayout.error = null
         hideKeyboard()
         AppAlert.show(binding.root, R.string.summary_saved)
@@ -223,6 +252,15 @@ class RecordFragment : Fragment() {
         }
         dialogBinding.memoUnderline.setOnClickListener {
             applySpan(dialogBinding, UnderlineSpan())
+        }
+        dialogBinding.memoList.setOnClickListener {
+            prefixSelectedLines(dialogBinding.memoInput, "• ")
+        }
+        dialogBinding.memoQuote.setOnClickListener {
+            prefixSelectedLines(dialogBinding.memoInput, "▎ ")
+        }
+        dialogBinding.memoCode.setOnClickListener {
+            prefixSelectedLines(dialogBinding.memoInput, "    ")
         }
         dialogBinding.memoImageButton.setOnClickListener {
             memoImagePicker.launch("image/*")
@@ -306,10 +344,28 @@ class RecordFragment : Fragment() {
             AppAlert.show(binding.root, R.string.memo_select_text_first)
             return
         }
-        val spannable = if (text is Spannable) text else SpannableString(text)
+        val spannable = text as Spannable
         spannable.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         edit.setText(spannable)
         edit.setSelection(end)
+    }
+
+    /** 为选中区域所在的每一行添加前缀（列表/引用/代码块），纯文本前缀可随 Html 正常往返。 */
+    private fun prefixSelectedLines(edit: TextInputEditText, prefix: String) {
+        val text = edit.text ?: return
+        val layout = edit.layout ?: return
+        var start = edit.selectionStart.coerceAtLeast(0)
+        var end = edit.selectionEnd.coerceAtLeast(0)
+        if (start > end) {
+            val tmp = start
+            start = end
+            end = tmp
+        }
+        val startLine = layout.getLineForOffset(start)
+        val endLine = layout.getLineForOffset(end)
+        for (line in endLine downTo startLine) {
+            text.insert(layout.getLineStart(line), prefix)
+        }
     }
 
     private fun showMemoLinkDialog(dialogBinding: DialogMemoBinding) {
@@ -477,6 +533,12 @@ class RecordFragment : Fragment() {
             )
             row.summaryItemDate.text = formatDateKey(summary.dateKey)
             row.summaryItemContent.text = summary.content
+            if (!summary.mood.isNullOrBlank()) {
+                row.summaryItemMood.text = summary.mood
+                row.summaryItemMood.visibility = View.VISIBLE
+            } else {
+                row.summaryItemMood.visibility = View.GONE
+            }
             binding.summaryListContainer.addView(row.root)
         }
     }

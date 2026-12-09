@@ -1,5 +1,6 @@
-package com.example.insist
+package com.example.persistence
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -9,7 +10,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import com.example.insist.databinding.ActivityAvatarCropBinding
+import com.example.persistence.databinding.ActivityAvatarCropBinding
 import java.io.ByteArrayOutputStream
 import kotlin.math.min
 
@@ -17,7 +18,14 @@ class AvatarCropActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityAvatarCropBinding
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppSettings.wrapWithFontScale(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppSettings.applyTheme(this)
+        AppSettings.applyDarkMode(this)
+        AppSettings.applyAmoled(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityAvatarCropBinding.inflate(layoutInflater)

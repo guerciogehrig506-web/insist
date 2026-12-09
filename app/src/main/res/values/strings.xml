@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">insist</string>
+    <string name="app_name">persistence</string>
 
     <!-- 底部导航 -->
     <string name="nav_device">设备</string>
@@ -183,7 +183,7 @@
     <string name="notification_off">去开启</string>
     <string name="device_entry_title">设备信息</string>
     <string name="device_entry_summary">查看硬件、存储与系统状态</string>
-    <string name="app_version">insist · v1.6.0</string>
+    <string name="app_version">persistence · v1.7.0</string>
     <string name="profile_tasks_status">%1$d 个待办进行中</string>
     <string name="period_this_week">本周</string>
     <string name="period_last_week">上周</string>
@@ -234,7 +234,7 @@
     <string name="history_filter_pick">选择日期</string>
     <string name="history_filter_title">按日期筛选</string>
     <string name="history_export">导出文本</string>
-    <string name="history_export_subject">insist 历史记录</string>
+    <string name="history_export_subject">persistence 历史记录</string>
     <string name="history_export_empty">暂无可导出的历史记录</string>
     <string name="settings_title">设置</string>
     <string name="settings_overview_subtitle">返回概览与签到统计</string>
@@ -336,4 +336,51 @@
     <string name="history_completed">完成 %1$d 项</string>
     <string name="history_summary_prefix">总结：%1$s</string>
     <string name="history_no_summary">未写总结</string>
+
+    <!-- v1.7.0 主题扩展 -->
+    <string name="theme_cream">奶油</string>
+    <string name="theme_gray">灰调</string>
+
+    <!-- 今日页 -->
+    <string name="task_overdue_tag">已逾期</string>
+    <string name="today_ring_content">今日完成进度环</string>
+
+    <!-- 备忘录 Markdown 增强 -->
+    <string name="memo_rich_list">列表</string>
+    <string name="memo_rich_quote">引用</string>
+    <string name="memo_rich_code">代码</string>
+
+    <!-- 每日总结心情 -->
+    <string name="summary_mood_hint">今天心情如何？</string>
+
+    <!-- 设置：字体 / AMOLED / 通知分类 -->
+    <string name="font_size_title">字体大小</string>
+    <string name="font_small">小</string>
+    <string name="font_standard">标准</string>
+    <string name="font_large">大</string>
+    <string name="font_xlarge">特大</string>
+    <string name="font_size_changed">字体大小已更新</string>
+    <string name="amoled_title">纯黑模式 (AMOLED)</string>
+    <string name="amoled_subtitle">深色模式下使用纯黑背景，更护眼省电</string>
+    <string name="notify_settings_title">通知分类</string>
+    <string name="notify_tasks">待办提醒</string>
+    <string name="notify_habits">习惯打卡提醒</string>
+    <string name="notify_storage">存储告警提醒</string>
+
+    <!-- 设备页三态存储 -->
+    <string name="storage_safe">存储充足</string>
+    <string name="storage_warning">存储紧张</string>
+    <string name="storage_danger">存储告急</string>
+
+    <!-- 鼓励文案（随机展示） -->
+    <string-array name="encouragement_quotes">
+        <item>小步快跑，今天也要加油呀</item>
+        <item>坚持不是因为看到希望，而是坚持才有希望</item>
+        <item>把每一件小事做好，就是了不起</item>
+        <item>你比昨天的自己，又进步了一点点</item>
+        <item>慢慢来，比较快</item>
+        <item>专注当下，剩下的交给时间</item>
+        <item>今天的努力，是明天的底气</item>
+        <item>哪怕只完成一件，也是好的开始</item>
+    </string-array>
 </resources>

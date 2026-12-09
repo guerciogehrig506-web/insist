@@ -23,6 +23,17 @@
     <color name="status_denied_bg">#232C29</color>
     <color name="status_denied_fg">#9AA5A1</color>
 
+    <!-- 语义状态色：成功 / 警告 / 危险（深色） -->
+    <color name="status_success">#4ADE80</color>
+    <color name="status_success_bg">#052E16</color>
+    <color name="status_success_fg">#86EFAC</color>
+    <color name="status_warning">#FBBF24</color>
+    <color name="status_warning_bg">#2A1A05</color>
+    <color name="status_warning_fg">#FCD34D</color>
+    <color name="status_danger">#F87171</color>
+    <color name="status_danger_bg">#2A0A0A</color>
+    <color name="status_danger_fg">#FCA5A5</color>
+
     <!-- 活力橙主题（深色） -->
     <color name="orange_primary">#FDBA74</color>
     <color name="orange_on_primary">#431407</color>
@@ -46,4 +57,28 @@
     <color name="indigo_on_surface_variant">#ABAAC4</color>
     <color name="indigo_outline_variant">#2A2A3C</color>
     <color name="indigo_progress_track">#232338</color>
+
+    <!-- 奶油主题（深色，降低饱和度避免刺眼） -->
+    <color name="cream_primary">#E8B976</color>
+    <color name="cream_on_primary">#3B2408</color>
+    <color name="cream_primary_container">#4A3318</color>
+    <color name="cream_on_primary_container">#FBE5BE</color>
+    <color name="cream_surface">#14110C</color>
+    <color name="cream_surface_container">#1F1A12</color>
+    <color name="cream_on_surface">#F5EFE3</color>
+    <color name="cream_on_surface_variant">#C9BFAE</color>
+    <color name="cream_outline_variant">#3A3224</color>
+    <color name="cream_progress_track">#352B1A</color>
+
+    <!-- 灰调主题（深色） -->
+    <color name="gray_primary">#9CA3AF</color>
+    <color name="gray_on_primary">#111827</color>
+    <color name="gray_primary_container">#374151</color>
+    <color name="gray_on_primary_container">#E5E7EB</color>
+    <color name="gray_surface">#0B0B0D</color>
+    <color name="gray_surface_container">#16161A</color>
+    <color name="gray_on_surface">#E4E4E7</color>
+    <color name="gray_on_surface_variant">#A1A1AA</color>
+    <color name="gray_outline_variant">#27272A</color>
+    <color name="gray_progress_track">#27272A</color>
 </resources>

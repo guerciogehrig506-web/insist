@@ -23,6 +23,17 @@
     <color name="status_denied_bg">#EEF1F0</color>
     <color name="status_denied_fg">#6B7370</color>
 
+    <!-- 语义状态色：成功 / 警告 / 危险（浅色） -->
+    <color name="status_success">#16A34A</color>
+    <color name="status_success_bg">#DCFCE7</color>
+    <color name="status_success_fg">#166534</color>
+    <color name="status_warning">#D97706</color>
+    <color name="status_warning_bg">#FEF3C7</color>
+    <color name="status_warning_fg">#92400E</color>
+    <color name="status_danger">#DC2626</color>
+    <color name="status_danger_bg">#FEE2E2</color>
+    <color name="status_danger_fg">#991B1B</color>
+
     <!-- 活力橙主题 -->
     <color name="orange_primary">#EA580C</color>
     <color name="orange_on_primary">#FFFFFF</color>
@@ -47,8 +58,34 @@
     <color name="indigo_outline_variant">#E4E4F0</color>
     <color name="indigo_progress_track">#E0E1F5</color>
 
+    <!-- 奶油主题（柔和暖调） -->
+    <color name="cream_primary">#B45309</color>
+    <color name="cream_on_primary">#FFFFFF</color>
+    <color name="cream_primary_container">#FEF3C7</color>
+    <color name="cream_on_primary_container">#78350F</color>
+    <color name="cream_surface">#FFFBF2</color>
+    <color name="cream_surface_container">#FFFFFF</color>
+    <color name="cream_on_surface">#1C1917</color>
+    <color name="cream_on_surface_variant">#78716C</color>
+    <color name="cream_outline_variant">#F3E8D7</color>
+    <color name="cream_progress_track">#F5E6CE</color>
+
+    <!-- 灰调主题（克制中性） -->
+    <color name="gray_primary">#4B5563</color>
+    <color name="gray_on_primary">#FFFFFF</color>
+    <color name="gray_primary_container">#E5E7EB</color>
+    <color name="gray_on_primary_container">#1F2937</color>
+    <color name="gray_surface">#FAFAFA</color>
+    <color name="gray_surface_container">#FFFFFF</color>
+    <color name="gray_on_surface">#18181B</color>
+    <color name="gray_on_surface_variant">#52525B</color>
+    <color name="gray_outline_variant">#E4E4E7</color>
+    <color name="gray_progress_track">#E4E4E7</color>
+
     <!-- 主题色块 -->
     <color name="swatch_teal">#0F766E</color>
     <color name="swatch_orange">#EA580C</color>
     <color name="swatch_indigo">#4F46E5</color>
+    <color name="swatch_cream">#B45309</color>
+    <color name="swatch_gray">#4B5563</color>
 </resources>

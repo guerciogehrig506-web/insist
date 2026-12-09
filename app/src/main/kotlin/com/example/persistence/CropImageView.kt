@@ -1,4 +1,4 @@
-package com.example.insist
+package com.example.persistence
 
 import android.content.Context
 import android.graphics.Bitmap

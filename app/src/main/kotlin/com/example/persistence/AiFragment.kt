@@ -1,4 +1,4 @@
-package com.example.insist
+package com.example.persistence
 
 import android.content.Context
 import android.os.Bundle
@@ -10,9 +10,9 @@ import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
-import com.example.insist.databinding.DialogApiKeyBinding
-import com.example.insist.databinding.FragmentAiBinding
-import com.example.insist.databinding.ViewAiMessageBinding
+import com.example.persistence.databinding.DialogApiKeyBinding
+import com.example.persistence.databinding.FragmentAiBinding
+import com.example.persistence.databinding.ViewAiMessageBinding
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONArray

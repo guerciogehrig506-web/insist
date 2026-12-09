@@ -1,4 +1,4 @@
-package com.example.insist
+package com.example.persistence
 
 import android.content.Context
 import androidx.core.content.edit
@@ -21,6 +21,7 @@ data class SummaryItem(
     val dateKey: String,
     var content: String,
     var updatedAt: Long,
+    var mood: String? = null,
 )
 
 class RecordStore(context: Context) {
@@ -90,6 +91,7 @@ class RecordStore(context: Context) {
                             dateKey = item.getString("dateKey"),
                             content = item.getString("content"),
                             updatedAt = item.optLong("updatedAt", 0L),
+                            mood = item.optString("mood").takeIf { it.isNotBlank() },
                         ),
                     )
                 }
@@ -102,14 +104,15 @@ class RecordStore(context: Context) {
     fun findSummary(dateKey: String): SummaryItem? =
         loadSummaries().firstOrNull { it.dateKey == dateKey }
 
-    fun saveSummary(dateKey: String, content: String) {
+    fun saveSummary(dateKey: String, content: String, mood: String? = null) {
         val summaries = loadSummaries()
         val existing = summaries.firstOrNull { it.dateKey == dateKey }
         if (existing == null) {
-            summaries.add(SummaryItem(dateKey, content, System.currentTimeMillis()))
+            summaries.add(SummaryItem(dateKey, content, System.currentTimeMillis(), mood))
         } else {
             existing.content = content
             existing.updatedAt = System.currentTimeMillis()
+            existing.mood = mood
         }
         val array = JSONArray()
         summaries.forEach { summary ->
@@ -118,6 +121,7 @@ class RecordStore(context: Context) {
                     put("dateKey", summary.dateKey)
                     put("content", summary.content)
                     put("updatedAt", summary.updatedAt)
+                    put("mood", summary.mood.orEmpty())
                 },
             )
         }

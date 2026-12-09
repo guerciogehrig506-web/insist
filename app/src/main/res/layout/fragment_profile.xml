@@ -312,7 +312,7 @@
                     android:layout_height="300dp"
                     android:layout_marginTop="14dp">
 
-                    <com.example.insist.DonutChartView
+                    <com.example.persistence.DonutChartView
                         android:id="@+id/checkinDonut"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent" />

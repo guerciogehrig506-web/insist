@@ -1,6 +1,7 @@
-package com.example.insist
+package com.example.persistence
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -17,7 +18,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
-import com.example.insist.databinding.ActivityMainBinding
+import com.example.persistence.databinding.ActivityMainBinding
 import com.google.android.material.color.MaterialColors
 
 class MainActivity : AppCompatActivity() {
@@ -28,9 +29,14 @@ class MainActivity : AppCompatActivity() {
         if (granted) ReminderScheduler.rescheduleAll(this)
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppSettings.wrapWithFontScale(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AppSettings.applyTheme(this)
         AppSettings.applyDarkMode(this)
+        AppSettings.applyAmoled(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)

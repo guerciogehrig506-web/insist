@@ -1,11 +1,11 @@
-package com.example.insist
+package com.example.persistence
 
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import com.example.insist.databinding.ViewAlertBinding
+import com.example.persistence.databinding.ViewAlertBinding
 
 /**
  * Ant Design Alert 风格的全局提示栏：

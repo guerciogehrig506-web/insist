@@ -1,7 +1,8 @@
-package com.example.insist
+package com.example.persistence
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -23,8 +24,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
-import com.example.insist.databinding.ActivitySettingsBinding
-import com.example.insist.databinding.ViewPermissionRowBinding
+import com.example.persistence.databinding.ActivitySettingsBinding
+import com.example.persistence.databinding.ViewPermissionRowBinding
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -53,9 +54,14 @@ class SettingsActivity : AppCompatActivity() {
         buildPermissionRows()
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppSettings.wrapWithFontScale(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AppSettings.applyTheme(this)
         AppSettings.applyDarkMode(this)
+        AppSettings.applyAmoled(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
@@ -65,6 +71,9 @@ class SettingsActivity : AppCompatActivity() {
         setupGroups()
         setupThemes()
         setupDarkMode()
+        setupAmoled()
+        setupFontSize()
+        setupNotificationToggles()
         setupThreshold()
         setupShortcuts()
         setupInputs()
@@ -161,6 +170,56 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupAmoled() {
+        binding.amoledSwitch.isChecked = AppSettings.amoled(this)
+        binding.amoledSwitch.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked != AppSettings.amoled(this)) {
+                AppSettings.setAmoled(this, isChecked)
+                recreate()
+            }
+        }
+    }
+
+    private fun setupFontSize() {
+        val scale = AppSettings.fontScale(this)
+        val checkedId = when (scale) {
+            0.85f -> R.id.fontSmall
+            1.15f -> R.id.fontLarge
+            1.3f -> R.id.fontXlarge
+            else -> R.id.fontStandard
+        }
+        binding.fontSizeGroup.check(checkedId)
+        binding.fontSizeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val newScale = when (checkedId) {
+                R.id.fontSmall -> 0.85f
+                R.id.fontLarge -> 1.15f
+                R.id.fontXlarge -> 1.3f
+                else -> 1.0f
+            }
+            if (newScale != AppSettings.fontScale(this)) {
+                AppSettings.setFontScale(this, newScale)
+                AppAlert.show(binding.root, R.string.font_size_changed)
+                recreate()
+            }
+        }
+    }
+
+    private fun setupNotificationToggles() {
+        binding.notifyTasksSwitch.isChecked = AppSettings.notifyTasks(this)
+        binding.notifyHabitsSwitch.isChecked = AppSettings.notifyHabits(this)
+        binding.notifyStorageSwitch.isChecked = AppSettings.notifyStorage(this)
+        binding.notifyTasksSwitch.setOnCheckedChangeListener { _, v ->
+            AppSettings.setNotifyTasks(this, v)
+        }
+        binding.notifyHabitsSwitch.setOnCheckedChangeListener { _, v ->
+            AppSettings.setNotifyHabits(this, v)
+        }
+        binding.notifyStorageSwitch.setOnCheckedChangeListener { _, v ->
+            AppSettings.setNotifyStorage(this, v)
+        }
+    }
+
     private fun setupThreshold() {
         updateThresholdLabel()
         binding.groupAlert.setOnClickListener {
@@ -187,10 +246,13 @@ class SettingsActivity : AppCompatActivity() {
         )
     }
 
-    private fun setupThemes() {        renderThemeSelection(AppSettings.currentTheme(this))
+    private fun setupThemes() {
+        renderThemeSelection(AppSettings.currentTheme(this))
         binding.themeTeal.setOnClickListener { selectTheme(AppTheme.TEAL) }
         binding.themeOrange.setOnClickListener { selectTheme(AppTheme.ORANGE) }
         binding.themeIndigo.setOnClickListener { selectTheme(AppTheme.INDIGO) }
+        binding.themeCream.setOnClickListener { selectTheme(AppTheme.CREAM) }
+        binding.themeGray.setOnClickListener { selectTheme(AppTheme.GRAY) }
     }
 
     private fun selectTheme(theme: AppTheme) {
@@ -214,6 +276,8 @@ class SettingsActivity : AppCompatActivity() {
             binding.themeTeal to AppTheme.TEAL,
             binding.themeOrange to AppTheme.ORANGE,
             binding.themeIndigo to AppTheme.INDIGO,
+            binding.themeCream to AppTheme.CREAM,
+            binding.themeGray to AppTheme.GRAY,
         )
         options.forEach { (card, value) ->
             val selected = value == theme
