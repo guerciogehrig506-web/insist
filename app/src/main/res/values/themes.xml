@@ -153,86 +153,112 @@
     <item name="cornerRadius">22dp</item>
   </style>
 
+  <!-- 默认：薄荷 × 绯樱 -->
   <style name="AppTheme" parent="Base.AppTheme" />
 
-  <style name="AppTheme.Orange" parent="Base.AppTheme">
-    <item name="colorPrimary">@color/orange_primary</item>
-    <item name="colorOnPrimary">@color/orange_on_primary</item>
-    <item name="colorPrimaryContainer">@color/orange_primary_container</item>
-    <item name="colorOnPrimaryContainer">@color/orange_on_primary_container</item>
-    <item name="colorSecondary">@color/orange_primary</item>
-    <item name="colorOnSecondary">@color/orange_on_primary</item>
-    <item name="colorSecondaryContainer">@color/orange_primary_container</item>
-    <item name="colorOnSecondaryContainer">@color/orange_on_primary_container</item>
-    <item name="android:colorBackground">@color/orange_surface</item>
-    <item name="colorSurface">@color/orange_surface</item>
-    <item name="colorSurfaceContainerLow">@color/orange_surface_container</item>
-    <item name="colorSurfaceContainer">@color/orange_surface_container</item>
-    <item name="colorSurfaceContainerHigh">@color/orange_surface_container</item>
-    <item name="colorSurfaceContainerHighest">@color/orange_surface_container</item>
-    <item name="colorOnSurface">@color/orange_on_surface</item>
-    <item name="colorOnSurfaceVariant">@color/orange_on_surface_variant</item>
-    <item name="colorOutlineVariant">@color/orange_outline_variant</item>
+  <!-- 赤霞 × 深海 -->
+  <style name="AppTheme.Sunset" parent="Base.AppTheme">
+    <item name="colorPrimary">@color/sunset_primary</item>
+    <item name="colorOnPrimary">@color/sunset_on_primary</item>
+    <item name="colorPrimaryContainer">@color/sunset_primary_container</item>
+    <item name="colorOnPrimaryContainer">@color/sunset_on_primary_container</item>
+    <item name="colorSecondary">@color/sunset_primary</item>
+    <item name="colorOnSecondary">@color/sunset_on_primary</item>
+    <item name="colorSecondaryContainer">@color/sunset_primary_container</item>
+    <item name="colorOnSecondaryContainer">@color/sunset_on_primary_container</item>
+    <item name="android:colorBackground">@color/sunset_surface</item>
+    <item name="colorSurface">@color/sunset_surface</item>
+    <item name="colorSurfaceContainerLow">@color/sunset_surface_container</item>
+    <item name="colorSurfaceContainer">@color/sunset_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/sunset_surface_container</item>
+    <item name="colorSurfaceContainerHighest">@color/sunset_surface_container</item>
+    <item name="colorOnSurface">@color/sunset_on_surface</item>
+    <item name="colorOnSurfaceVariant">@color/sunset_on_surface_variant</item>
+    <item name="colorOutlineVariant">@color/sunset_outline_variant</item>
   </style>
 
-  <style name="AppTheme.Indigo" parent="Base.AppTheme">
-    <item name="colorPrimary">@color/indigo_primary</item>
-    <item name="colorOnPrimary">@color/indigo_on_primary</item>
-    <item name="colorPrimaryContainer">@color/indigo_primary_container</item>
-    <item name="colorOnPrimaryContainer">@color/indigo_on_primary_container</item>
-    <item name="colorSecondary">@color/indigo_primary</item>
-    <item name="colorOnSecondary">@color/indigo_on_primary</item>
-    <item name="colorSecondaryContainer">@color/indigo_primary_container</item>
-    <item name="colorOnSecondaryContainer">@color/indigo_on_primary_container</item>
-    <item name="android:colorBackground">@color/indigo_surface</item>
-    <item name="colorSurface">@color/indigo_surface</item>
-    <item name="colorSurfaceContainerLow">@color/indigo_surface_container</item>
-    <item name="colorSurfaceContainer">@color/indigo_surface_container</item>
-    <item name="colorSurfaceContainerHigh">@color/indigo_surface_container</item>
-    <item name="colorSurfaceContainerHighest">@color/indigo_surface_container</item>
-    <item name="colorOnSurface">@color/indigo_on_surface</item>
-    <item name="colorOnSurfaceVariant">@color/indigo_on_surface_variant</item>
-    <item name="colorOutlineVariant">@color/indigo_outline_variant</item>
+  <!-- 马卡龙粉 × 马卡龙蓝 -->
+  <style name="AppTheme.Macaron" parent="Base.AppTheme">
+    <item name="colorPrimary">@color/macaron_primary</item>
+    <item name="colorOnPrimary">@color/macaron_on_primary</item>
+    <item name="colorPrimaryContainer">@color/macaron_primary_container</item>
+    <item name="colorOnPrimaryContainer">@color/macaron_on_primary_container</item>
+    <item name="colorSecondary">@color/macaron_primary</item>
+    <item name="colorOnSecondary">@color/macaron_on_primary</item>
+    <item name="colorSecondaryContainer">@color/macaron_primary_container</item>
+    <item name="colorOnSecondaryContainer">@color/macaron_on_primary_container</item>
+    <item name="android:colorBackground">@color/macaron_surface</item>
+    <item name="colorSurface">@color/macaron_surface</item>
+    <item name="colorSurfaceContainerLow">@color/macaron_surface_container</item>
+    <item name="colorSurfaceContainer">@color/macaron_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/macaron_surface_container</item>
+    <item name="colorSurfaceContainerHighest">@color/macaron_surface_container</item>
+    <item name="colorOnSurface">@color/macaron_on_surface</item>
+    <item name="colorOnSurfaceVariant">@color/macaron_on_surface_variant</item>
+    <item name="colorOutlineVariant">@color/macaron_outline_variant</item>
   </style>
 
-  <style name="AppTheme.Cream" parent="Base.AppTheme">
-    <item name="colorPrimary">@color/cream_primary</item>
-    <item name="colorOnPrimary">@color/cream_on_primary</item>
-    <item name="colorPrimaryContainer">@color/cream_primary_container</item>
-    <item name="colorOnPrimaryContainer">@color/cream_on_primary_container</item>
-    <item name="colorSecondary">@color/cream_primary</item>
-    <item name="colorOnSecondary">@color/cream_on_primary</item>
-    <item name="colorSecondaryContainer">@color/cream_primary_container</item>
-    <item name="colorOnSecondaryContainer">@color/cream_on_primary_container</item>
-    <item name="android:colorBackground">@color/cream_surface</item>
-    <item name="colorSurface">@color/cream_surface</item>
-    <item name="colorSurfaceContainerLow">@color/cream_surface_container</item>
-    <item name="colorSurfaceContainer">@color/cream_surface_container</item>
-    <item name="colorSurfaceContainerHigh">@color/cream_surface_container</item>
-    <item name="colorSurfaceContainerHighest">@color/cream_surface_container</item>
-    <item name="colorOnSurface">@color/cream_on_surface</item>
-    <item name="colorOnSurfaceVariant">@color/cream_on_surface_variant</item>
-    <item name="colorOutlineVariant">@color/cream_outline_variant</item>
+  <!-- 深海蓝 × 柔奶白 -->
+  <style name="AppTheme.Ocean" parent="Base.AppTheme">
+    <item name="colorPrimary">@color/ocean_primary</item>
+    <item name="colorOnPrimary">@color/ocean_on_primary</item>
+    <item name="colorPrimaryContainer">@color/ocean_primary_container</item>
+    <item name="colorOnPrimaryContainer">@color/ocean_on_primary_container</item>
+    <item name="colorSecondary">@color/ocean_primary</item>
+    <item name="colorOnSecondary">@color/ocean_on_primary</item>
+    <item name="colorSecondaryContainer">@color/ocean_primary_container</item>
+    <item name="colorOnSecondaryContainer">@color/ocean_on_primary_container</item>
+    <item name="android:colorBackground">@color/ocean_surface</item>
+    <item name="colorSurface">@color/ocean_surface</item>
+    <item name="colorSurfaceContainerLow">@color/ocean_surface_container</item>
+    <item name="colorSurfaceContainer">@color/ocean_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/ocean_surface_container</item>
+    <item name="colorSurfaceContainerHighest">@color/ocean_surface_container</item>
+    <item name="colorOnSurface">@color/ocean_on_surface</item>
+    <item name="colorOnSurfaceVariant">@color/ocean_on_surface_variant</item>
+    <item name="colorOutlineVariant">@color/ocean_outline_variant</item>
   </style>
 
-  <style name="AppTheme.Gray" parent="Base.AppTheme">
-    <item name="colorPrimary">@color/gray_primary</item>
-    <item name="colorOnPrimary">@color/gray_on_primary</item>
-    <item name="colorPrimaryContainer">@color/gray_primary_container</item>
-    <item name="colorOnPrimaryContainer">@color/gray_on_primary_container</item>
-    <item name="colorSecondary">@color/gray_primary</item>
-    <item name="colorOnSecondary">@color/gray_on_primary</item>
-    <item name="colorSecondaryContainer">@color/gray_primary_container</item>
-    <item name="colorOnSecondaryContainer">@color/gray_on_primary_container</item>
-    <item name="android:colorBackground">@color/gray_surface</item>
-    <item name="colorSurface">@color/gray_surface</item>
-    <item name="colorSurfaceContainerLow">@color/gray_surface_container</item>
-    <item name="colorSurfaceContainer">@color/gray_surface_container</item>
-    <item name="colorSurfaceContainerHigh">@color/gray_surface_container</item>
-    <item name="colorSurfaceContainerHighest">@color/gray_surface_container</item>
-    <item name="colorOnSurface">@color/gray_on_surface</item>
-    <item name="colorOnSurfaceVariant">@color/gray_on_surface_variant</item>
-    <item name="colorOutlineVariant">@color/gray_outline_variant</item>
+  <!-- 高级灰 × 荧光粉 -->
+  <style name="AppTheme.NeonPink" parent="Base.AppTheme">
+    <item name="colorPrimary">@color/neonpink_primary</item>
+    <item name="colorOnPrimary">@color/neonpink_on_primary</item>
+    <item name="colorPrimaryContainer">@color/neonpink_primary_container</item>
+    <item name="colorOnPrimaryContainer">@color/neonpink_on_primary_container</item>
+    <item name="colorSecondary">@color/neonpink_primary</item>
+    <item name="colorOnSecondary">@color/neonpink_on_primary</item>
+    <item name="colorSecondaryContainer">@color/neonpink_primary_container</item>
+    <item name="colorOnSecondaryContainer">@color/neonpink_on_primary_container</item>
+    <item name="android:colorBackground">@color/neonpink_surface</item>
+    <item name="colorSurface">@color/neonpink_surface</item>
+    <item name="colorSurfaceContainerLow">@color/neonpink_surface_container</item>
+    <item name="colorSurfaceContainer">@color/neonpink_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/neonpink_surface_container</item>
+    <item name="colorSurfaceContainerHighest">@color/neonpink_surface_container</item>
+    <item name="colorOnSurface">@color/neonpink_on_surface</item>
+    <item name="colorOnSurfaceVariant">@color/neonpink_on_surface_variant</item>
+    <item name="colorOutlineVariant">@color/neonpink_outline_variant</item>
+  </style>
+
+  <!-- 霓虹蓝 × 电光紫 -->
+  <style name="AppTheme.NeonBlue" parent="Base.AppTheme">
+    <item name="colorPrimary">@color/neonblue_primary</item>
+    <item name="colorOnPrimary">@color/neonblue_on_primary</item>
+    <item name="colorPrimaryContainer">@color/neonblue_primary_container</item>
+    <item name="colorOnPrimaryContainer">@color/neonblue_on_primary_container</item>
+    <item name="colorSecondary">@color/neonblue_primary</item>
+    <item name="colorOnSecondary">@color/neonblue_on_primary</item>
+    <item name="colorSecondaryContainer">@color/neonblue_primary_container</item>
+    <item name="colorOnSecondaryContainer">@color/neonblue_on_primary_container</item>
+    <item name="android:colorBackground">@color/neonblue_surface</item>
+    <item name="colorSurface">@color/neonblue_surface</item>
+    <item name="colorSurfaceContainerLow">@color/neonblue_surface_container</item>
+    <item name="colorSurfaceContainer">@color/neonblue_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/neonblue_surface_container</item>
+    <item name="colorSurfaceContainerHighest">@color/neonblue_surface_container</item>
+    <item name="colorOnSurface">@color/neonblue_on_surface</item>
+    <item name="colorOnSurfaceVariant">@color/neonblue_on_surface_variant</item>
+    <item name="colorOutlineVariant">@color/neonblue_outline_variant</item>
   </style>
 
 </resources>

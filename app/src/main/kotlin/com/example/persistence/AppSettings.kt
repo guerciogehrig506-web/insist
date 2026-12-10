@@ -6,23 +6,39 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.View
+import androidx.annotation.ColorRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
 
-enum class AppTheme(val key: String, val styleRes: Int, val labelRes: Int) {
-    TEAL("teal", R.style.AppTheme, R.string.theme_teal),
-    ORANGE("orange", R.style.AppTheme_Orange, R.string.theme_orange),
-    INDIGO("indigo", R.style.AppTheme_Indigo, R.string.theme_indigo),
-    CREAM("cream", R.style.AppTheme_Cream, R.string.theme_cream),
-    GRAY("gray", R.style.AppTheme_Gray, R.string.theme_gray),
+enum class AppTheme(
+    val key: String,
+    val styleRes: Int,
+    val labelRes: Int,
+    @param:ColorRes val swatchRes: Int,
+) {
+    MINT("mint", R.style.AppTheme, R.string.theme_mint, R.color.swatch_mint_a),
+    SUNSET("sunset", R.style.AppTheme_Sunset, R.string.theme_sunset, R.color.swatch_sunset_a),
+    MACARON("macaron", R.style.AppTheme_Macaron, R.string.theme_macaron, R.color.swatch_macaron_a),
+    OCEAN("ocean", R.style.AppTheme_Ocean, R.string.theme_ocean, R.color.swatch_ocean_a),
+    NEON_PINK(
+        "neonpink",
+        R.style.AppTheme_NeonPink,
+        R.string.theme_neonpink,
+        R.color.swatch_neonpink_a,
+    ),
+    NEON_BLUE(
+        "neonblue",
+        R.style.AppTheme_NeonBlue,
+        R.string.theme_neonblue,
+        R.color.swatch_neonblue_a,
+    ),
 }
 
 object AppSettings {
     private const val PREFERENCES_NAME = "app_settings"
     private const val KEY_THEME = "app_theme"
-    private const val KEY_ORANGE_LEGACY = "orange_theme"
     private const val KEY_DARK_MODE = "dark_mode"
     private const val KEY_STORAGE_THRESHOLD = "storage_threshold"
     private const val KEY_FONT_SCALE = "font_scale"
@@ -93,21 +109,23 @@ object AppSettings {
 
     fun currentTheme(context: Context): AppTheme {
         val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-        val saved = preferences.getString(KEY_THEME, null)
-        if (saved != null) {
-            return AppTheme.entries.firstOrNull { it.key == saved } ?: AppTheme.TEAL
-        }
-        return if (preferences.getBoolean(KEY_ORANGE_LEGACY, false)) {
-            AppTheme.ORANGE
-        } else {
-            AppTheme.TEAL
-        }
+        return themeForKey(preferences.getString(KEY_THEME, null)) ?: AppTheme.MINT
     }
+
+    /** 兼容 v2.2.0 之前的旧主题键，未知键返回 null。 */
+    fun themeForKey(key: String?): AppTheme? =
+        AppTheme.entries.firstOrNull { it.key == key } ?: when (key) {
+            "teal" -> AppTheme.MINT
+            "orange" -> AppTheme.SUNSET
+            "indigo" -> AppTheme.OCEAN
+            "cream" -> AppTheme.MACARON
+            "gray" -> AppTheme.NEON_PINK
+            else -> null
+        }
 
     fun setTheme(context: Context, theme: AppTheme) {
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).edit {
             putString(KEY_THEME, theme.key)
-            putBoolean(KEY_ORANGE_LEGACY, theme == AppTheme.ORANGE)
         }
     }
 

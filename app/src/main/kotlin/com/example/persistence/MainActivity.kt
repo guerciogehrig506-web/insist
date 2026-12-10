@@ -149,6 +149,7 @@ class MainActivity : AppCompatActivity() {
             R.id.nav_today to TAG_TODAY,
             R.id.nav_records to TAG_RECORDS,
             R.id.nav_ai to TAG_AI,
+            R.id.nav_aggregate to TAG_AGGREGATE,
             R.id.nav_device to TAG_DEVICE,
             R.id.nav_profile to TAG_PROFILE,
         )
@@ -160,6 +161,7 @@ class MainActivity : AppCompatActivity() {
                     TAG_TODAY -> TodayFragment()
                     TAG_RECORDS -> RecordFragment()
                     TAG_AI -> AiFragment()
+                    TAG_AGGREGATE -> AggregationFragment()
                     TAG_DEVICE -> DeviceFragment()
                     TAG_PROFILE -> ProfileFragment()
                     else -> throw IllegalArgumentException("Unknown tab position: $position")
@@ -262,6 +264,7 @@ class MainActivity : AppCompatActivity() {
         const val TAG_TODAY = "today"
         const val TAG_RECORDS = "records"
         const val TAG_AI = "ai"
+        const val TAG_AGGREGATE = "aggregate"
         const val TAG_DEVICE = "device"
         const val TAG_PROFILE = "profile"
         const val ACTION_NEW_TASK = "com.example.persistence.action.NEW_TASK"

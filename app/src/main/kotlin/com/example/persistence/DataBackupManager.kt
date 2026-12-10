@@ -412,8 +412,9 @@ class DataBackupManager(private val context: Context) {
             when (key) {
                 KEY_THEME -> {
                     val theme = requireString(json, key, path, false)
-                    if (AppTheme.entries.none { it.key == theme }) invalid("$path 值无效")
-                    result[key] = theme
+                    val mapped = AppSettings.themeForKey(theme)
+                        ?: invalid("$path 值无效")
+                    result[key] = mapped.key
                 }
                 KEY_DARK_MODE -> {
                     val mode = requireInt(json, key, path)
@@ -437,8 +438,8 @@ class DataBackupManager(private val context: Context) {
                     if (scale !in ALLOWED_FONT_SCALES) invalid("$path 值无效")
                     result[key] = scale
                 }
-                KEY_AMOLED -> Unit
-                KEY_NOTIFY_TASKS, KEY_NOTIFY_HABITS, KEY_NOTIFY_STORAGE, KEY_ORANGE_LEGACY,
+                KEY_AMOLED, KEY_ORANGE_LEGACY -> Unit
+                KEY_NOTIFY_TASKS, KEY_NOTIFY_HABITS, KEY_NOTIFY_STORAGE,
                 -> result[key] = requireBoolean(json, key, path)
             }
         }
@@ -858,7 +859,6 @@ class DataBackupManager(private val context: Context) {
 
         private val SAFE_SETTING_KEYS = setOf(
             KEY_THEME,
-            KEY_ORANGE_LEGACY,
             KEY_DARK_MODE,
             KEY_STORAGE_THRESHOLD,
             KEY_FONT_SCALE,

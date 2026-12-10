@@ -263,12 +263,16 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun setupThemes() {
-        renderThemeSelection(AppSettings.currentTheme(this))
-        binding.themeTeal.setOnClickListener { selectTheme(AppTheme.TEAL) }
-        binding.themeOrange.setOnClickListener { selectTheme(AppTheme.ORANGE) }
-        binding.themeIndigo.setOnClickListener { selectTheme(AppTheme.INDIGO) }
-        binding.themeCream.setOnClickListener { selectTheme(AppTheme.CREAM) }
-        binding.themeGray.setOnClickListener { selectTheme(AppTheme.GRAY) }
+        val current = AppSettings.currentTheme(this)
+        binding.themePreview.backgroundTintList =
+            ColorStateList.valueOf(ContextCompat.getColor(this, current.swatchRes))
+        renderThemeSelection(current)
+        binding.themeMint.setOnClickListener { selectTheme(AppTheme.MINT) }
+        binding.themeSunset.setOnClickListener { selectTheme(AppTheme.SUNSET) }
+        binding.themeMacaron.setOnClickListener { selectTheme(AppTheme.MACARON) }
+        binding.themeOcean.setOnClickListener { selectTheme(AppTheme.OCEAN) }
+        binding.themeNeonPink.setOnClickListener { selectTheme(AppTheme.NEON_PINK) }
+        binding.themeNeonBlue.setOnClickListener { selectTheme(AppTheme.NEON_BLUE) }
     }
 
     private fun selectTheme(theme: AppTheme) {
@@ -289,11 +293,12 @@ class SettingsActivity : AppCompatActivity() {
         val normalColor = ContextCompat.getColor(this, R.color.divider)
         val density = resources.displayMetrics.density
         val options = listOf(
-            binding.themeTeal to AppTheme.TEAL,
-            binding.themeOrange to AppTheme.ORANGE,
-            binding.themeIndigo to AppTheme.INDIGO,
-            binding.themeCream to AppTheme.CREAM,
-            binding.themeGray to AppTheme.GRAY,
+            binding.themeMint to AppTheme.MINT,
+            binding.themeSunset to AppTheme.SUNSET,
+            binding.themeMacaron to AppTheme.MACARON,
+            binding.themeOcean to AppTheme.OCEAN,
+            binding.themeNeonPink to AppTheme.NEON_PINK,
+            binding.themeNeonBlue to AppTheme.NEON_BLUE,
         )
         options.forEach { (card, value) ->
             val selected = value == theme

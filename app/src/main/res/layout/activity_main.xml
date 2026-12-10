@@ -53,6 +53,12 @@
                 android:text="@string/nav_ai" />
 
             <TextView
+                android:id="@+id/nav_aggregate"
+                style="@style/Widget.App.NavItem"
+                android:drawableTop="@drawable/ic_grid"
+                android:text="@string/nav_aggregate" />
+
+            <TextView
                 android:id="@+id/nav_device"
                 style="@style/Widget.App.NavItem"
                 android:drawableTop="@drawable/ic_device"

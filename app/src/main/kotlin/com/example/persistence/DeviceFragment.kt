@@ -35,6 +35,7 @@ class DeviceFragment : Fragment() {
 
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val realtimeValues = mutableMapOf<RealtimeKey, TextView>()
+    private val rootValues = mutableMapOf<RootKey, TextView>()
 
     private val refreshRunnable = object : Runnable {
         override fun run() {
@@ -61,8 +62,10 @@ class DeviceFragment : Fragment() {
         bindStaticInfo()
         buildRealtimeRows()
         buildSystemRows()
+        buildRootRows()
         setupSectionToggles()
         updateRealtime()
+        loadRootStatus()
     }
 
     private fun setupSectionToggles() {
@@ -72,6 +75,7 @@ class DeviceFragment : Fragment() {
         )
         var realtimeExpanded = preferences.getBoolean(KEY_REALTIME_EXPANDED, true)
         var systemExpanded = preferences.getBoolean(KEY_SYSTEM_EXPANDED, true)
+        var rootExpanded = preferences.getBoolean(KEY_ROOT_EXPANDED, true)
 
         fun applyState(expanded: Boolean, card: View, chevron: View) {
             card.visibility = if (expanded) View.VISIBLE else View.GONE
@@ -83,6 +87,7 @@ class DeviceFragment : Fragment() {
 
         applyState(realtimeExpanded, binding.realtimeCard, binding.realtimeChevron)
         applyState(systemExpanded, binding.systemCard, binding.systemChevron)
+        applyState(rootExpanded, binding.rootCard, binding.rootChevron)
 
         binding.realtimeSectionHeader.setOnClickListener {
             realtimeExpanded = !realtimeExpanded
@@ -93,6 +98,11 @@ class DeviceFragment : Fragment() {
             systemExpanded = !systemExpanded
             applyState(systemExpanded, binding.systemCard, binding.systemChevron)
             preferences.edit { putBoolean(KEY_SYSTEM_EXPANDED, systemExpanded) }
+        }
+        binding.rootSectionHeader.setOnClickListener {
+            rootExpanded = !rootExpanded
+            applyState(rootExpanded, binding.rootCard, binding.rootChevron)
+            preferences.edit { putBoolean(KEY_ROOT_EXPANDED, rootExpanded) }
         }
     }
 
@@ -190,6 +200,54 @@ class DeviceFragment : Fragment() {
         row.infoLabel.setText(labelRes)
         row.infoValue.text = value
         binding.systemContainer.addView(row.root)
+    }
+
+    private fun buildRootRows() {
+        addRootRow(RootKey.ACCESS, R.string.root_access)
+        addRootRow(RootKey.SU_PATH, R.string.root_su_path)
+        addRootRow(RootKey.MAGISK, R.string.root_magisk)
+        addRootRow(RootKey.BUILD_TAGS, R.string.root_build_tags)
+    }
+
+    private fun addRootRow(key: RootKey, labelRes: Int) {
+        val row = ViewInfoRowBinding.inflate(layoutInflater, binding.rootContainer, false)
+        row.infoLabel.setText(labelRes)
+        binding.rootContainer.addView(row.root)
+        rootValues[key] = row.infoValue
+    }
+
+    private fun loadRootStatus() {
+        val cached = RootDetector.cachedStatus()
+        if (cached != null) {
+            renderRootStatus(cached)
+            return
+        }
+        rootValues.values.forEach { it.text = getString(R.string.root_checking) }
+        Thread {
+            val status = RootDetector.detect()
+            refreshHandler.post {
+                if (_binding != null) renderRootStatus(status)
+            }
+        }.start()
+    }
+
+    private fun renderRootStatus(status: RootDetector.Status) {
+        rootValues[RootKey.ACCESS]?.let { view ->
+            view.text = getString(
+                if (status.hasRoot) R.string.root_granted else R.string.root_not_granted,
+            )
+            view.setTextColor(
+                if (status.hasRoot) stateColor(UsageState.SAFE) else onSurfaceColor(view),
+            )
+        }
+        rootValues[RootKey.SU_PATH]?.text = status.suPath ?: getString(R.string.root_none)
+        rootValues[RootKey.MAGISK]?.text = getString(
+            if (status.magisk) R.string.root_detected else R.string.root_not_detected,
+        )
+        rootValues[RootKey.BUILD_TAGS]?.text =
+            status.buildTags.ifBlank { getString(R.string.unknown_value) }
+        // 头部卡片右下角的对勾只在真正取得 Root 权限时展示
+        binding.deviceHeaderCheck.visibility = if (status.hasRoot) View.VISIBLE else View.GONE
     }
 
     private fun updateRealtime() {
@@ -395,10 +453,18 @@ class DeviceFragment : Fragment() {
         REFRESH_RATE,
     }
 
+    private enum class RootKey {
+        ACCESS,
+        SU_PATH,
+        MAGISK,
+        BUILD_TAGS,
+    }
+
     private companion object {
         const val REFRESH_INTERVAL_MS = 3000L
         const val SECTION_PREFERENCES = "device_sections"
         const val KEY_REALTIME_EXPANDED = "realtime_expanded"
         const val KEY_SYSTEM_EXPANDED = "system_expanded"
+        const val KEY_ROOT_EXPANDED = "root_expanded"
     }
 }
