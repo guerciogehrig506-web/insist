@@ -3,7 +3,11 @@ package com.example.persistence
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,35 +25,49 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.PI
-import kotlin.math.cos
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
-import kotlin.math.sin
+import kotlin.math.sign
+import kotlin.math.sqrt
+import kotlin.math.tanh
 
 /** 头像集群中的一个 AI 入口：头像负责选模型，点击后创建对应场景的会话。 */
 internal data class AiAvatar(
@@ -308,129 +326,253 @@ private fun ZoomableAvatarCluster(
     onAvatarClick: (AiAvatar) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
+    var zoom by rememberSaveable { mutableFloatStateOf(1.5f) }
+    var offset by rememberSaveable(stateSaver = OffsetSaver) { mutableStateOf(Offset.Zero) }
+    var motionJob by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
 
-    BoxWithConstraints(
-        modifier = modifier
-            .clipToBounds()
-            .pointerInput(Unit) {
-                detectTransformGestures { centroid, pan, zoom, _ ->
-                    val oldScale = scale
-                    val newScale = (oldScale * zoom).coerceIn(0.8f, 3.5f)
-                    val ratio = newScale / oldScale
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    val next = offset + pan + (centroid - center) * (1f - ratio)
-                    val limitX = size.width * (newScale - 1f) / 2f + size.width * 0.18f
-                    val limitY = size.height * (newScale - 1f) / 2f + size.height * 0.18f
-                    offset = Offset(
-                        next.x.coerceIn(-limitX, limitX),
-                        next.y.coerceIn(-limitY, limitY),
-                    )
-                    scale = newScale
-                }
-            },
-    ) {
+    val avatars = AiAvatarCatalog.all
+    val avatarSize = 56.dp
+    val gap = 6.dp
+    val geometry = remember(avatars.size, density) {
+        with(density) { calculateWallGeometry(avatars.size, avatarSize.toPx(), gap.toPx()) }
+    }
+
+    BoxWithConstraints(modifier = modifier.clipToBounds()) {
+        val viewport = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
+        val inset = with(density) { 8.dp.toPx() }
+        val available = Size(
+            (viewport.width - inset * 2f).coerceAtLeast(1f),
+            (viewport.height - inset * 2f).coerceAtLeast(1f),
+        )
+        val fitScale = geometry.fitScale(available)
+        val center = Offset(viewport.width / 2f, viewport.height / 2f)
+
+        LaunchedEffect(geometry, viewport) {
+            motionJob?.cancel()
+            offset = constrainOffset(offset, geometry.panLimit(available, fitScale * zoom))
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
+                .pointerInput(geometry, viewport) {
+                    val maxVelocity = Velocity(6000.dp.toPx(), 6000.dp.toPx())
+                    awaitEachGesture {
+                        val down = awaitFirstDown(
+                            requireUnconsumed = false,
+                            pass = PointerEventPass.Initial,
+                        )
+                        val stoppingMotion = motionJob?.isActive == true
+                        motionJob?.cancel()
+                        if (stoppingMotion) down.consume()
+
+                        val tracker = VelocityTracker()
+                        tracker.addPointerInputChange(down)
+                        var rawOffset = unresistOffset(
+                            offset,
+                            geometry.panLimit(available, fitScale * zoom),
+                            viewport,
+                        )
+                        var drag = Offset.Zero
+                        var ownsGesture = stoppingMotion
+
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val pan = event.calculatePan()
+                            val pressedCount = event.changes.count { it.pressed }
+
+                            if (pressedCount == 1 && pan != Offset.Zero) {
+                                val pointer = event.changes.firstOrNull { it.pressed }
+                                    ?: event.changes.first { it.previousPressed }
+                                tracker.addPointerInputChange(pointer)
+                            }
+                            drag += pan
+
+                            if (pressedCount >= 2 || drag.getDistance() > viewConfiguration.touchSlop) {
+                                ownsGesture = true
+                            }
+
+                            if (ownsGesture) {
+                                val nextZoom = (zoom * event.calculateZoom()).coerceIn(0.75f, 3f)
+                                val centroid = event.calculateCentroid(useCurrent = false)
+                                if (centroid != Offset.Unspecified) {
+                                    rawOffset = zoomAround(
+                                        rawOffset,
+                                        centroid - center,
+                                        pan,
+                                        nextZoom / zoom,
+                                    )
+                                }
+                                zoom = nextZoom
+                                offset = resistOffset(
+                                    rawOffset,
+                                    geometry.panLimit(available, fitScale * zoom),
+                                    viewport,
+                                )
+                                event.changes.forEach { it.consume() }
+                            }
+                        } while (event.changes.any { it.pressed })
+
+                        if (ownsGesture) {
+                            val velocity = tracker.calculateVelocity(maxVelocity)
+                            val stopThreshold = 80.dp.toPx()
+                            val initialVelocity = Offset(velocity.x, velocity.y).let {
+                                if (it.getDistance() < stopThreshold) Offset.Zero else it
+                            }
+                            motionJob = scope.launch {
+                                var currentOffset = offset
+                                val limit = geometry.panLimit(available, fitScale * zoom)
+                                var currentVelocity = initialVelocity
+                                while (currentVelocity.getDistance() > 12f) {
+                                    currentVelocity *= 0.95f
+                                    currentOffset += currentVelocity * 0.016f
+                                    offset = constrainOffset(currentOffset, limit)
+                                    delay(16)
+                                }
+                            }
+                        }
+                    }
                 },
+            contentAlignment = Alignment.Center,
         ) {
-            AvatarClusterLayout(
-                state = state,
-                avatars = AiAvatarCatalog.all,
-                onAvatarClick = onAvatarClick,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun AvatarClusterLayout(
-    state: AiClusterUiState,
-    avatars: List<AiAvatar>,
-    onAvatarClick: (AiAvatar) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Layout(
-        content = {
-            avatars.forEach { avatar ->
-                AvatarBubble(
-                    avatar = avatar,
-                    selected = avatar.id == state.avatarId,
-                    onClick = { onAvatarClick(avatar) },
-                )
-            }
-        },
-        modifier = modifier,
-    ) { measurables, constraints ->
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val diameter = min(width, height).toFloat()
-        val specs = clusterSpecs(avatars.size, diameter)
-        val placeables = measurables.mapIndexed { index, measurable ->
-            val spec = specs[index]
-            val size = spec.size.roundToInt().coerceAtLeast(1)
-            measurable.measure(Constraints.fixed(size, size)) to spec
-        }
-        layout(width, height) {
-            placeables.forEach { (placeable, spec) ->
-                val cx = width / 2f + cos(spec.angle) * spec.radius
-                val cy = height / 2f + sin(spec.angle) * spec.radius
-                placeable.place(
-                    (cx - placeable.width / 2f).roundToInt(),
-                    (cy - placeable.height / 2f).roundToInt(),
-                )
+            avatars.forEachIndexed { index, avatar ->
+                key(avatar.id) {
+                    AvatarBubble(
+                        avatar = avatar,
+                        selected = avatar.id == state.avatarId,
+                        onClick = { onAvatarClick(avatar) },
+                        modifier = Modifier
+                            .size(avatarSize)
+                            .graphicsLayer {
+                                val scale = fitScale * zoom
+                                val bubble = wallBubbleTransform(
+                                    geometry.centers[index] * scale + offset,
+                                    viewport,
+                                )
+                                scaleX = scale * bubble.scale
+                                scaleY = scaleX
+                                translationX = bubble.position.x
+                                translationY = bubble.position.y
+                            },
+                    )
+                }
             }
         }
     }
 }
 
-private data class BubbleSpec(val size: Float, val radius: Float, val angle: Float)
+private val OffsetSaver = listSaver<Offset, Float>(
+    save = { listOf(it.x, it.y) },
+    restore = { Offset(it[0], it[1]) },
+)
 
-/** 极坐标布局：中心 1 个 + 第一圈 5 个 + 第二圈其余头像。 */
-private fun clusterSpecs(count: Int, diameter: Float): List<BubbleSpec> {
-    if (count <= 0) return emptyList()
-    val specs = MutableList(count) { BubbleSpec(diameter * 0.24f, 0f, 0f) }
-    var index = 1
-    val ringOneCount = minOf(5, count - index).coerceAtLeast(0)
-    if (ringOneCount > 0) {
-        val size = diameter * 0.18f
-        val radius = diameter * 0.225f
-        for (slot in 0 until ringOneCount) {
-            val degrees = -90f + slot * 360f / ringOneCount
-            specs[index++] = BubbleSpec(size, radius, degrees.toRadians())
-        }
-    }
-    val ringTwoCount = count - index
-    if (ringTwoCount > 0) {
-        val size = diameter * 0.15f
-        val radius = diameter * 0.395f
-        val start = -90f + 180f / ringTwoCount
-        for (slot in 0 until ringTwoCount) {
-            val degrees = start + slot * 360f / ringTwoCount
-            specs[index++] = BubbleSpec(size, radius, degrees.toRadians())
-        }
-    }
-    return specs
+private data class WallGeometry(val centers: List<Offset>, val contentSize: Size) {
+    fun fitScale(viewport: Size): Float =
+        min(viewport.width / contentSize.width, viewport.height / contentSize.height)
+            .coerceAtMost(1f)
+
+    fun panLimit(viewport: Size, scale: Float): Offset = Offset(
+        max(0f, (contentSize.width * scale - viewport.width) / 2f),
+        max(0f, (contentSize.height * scale - viewport.height) / 2f),
+    )
 }
 
-private fun Float.toRadians(): Float = (this * PI / 180.0).toFloat()
+/** 六边形（蜂窝状）排列：按距离中心排序，头像越多越向外扩散。 */
+private fun calculateWallGeometry(count: Int, avatarSize: Float, gap: Float): WallGeometry {
+    if (count <= 0) return WallGeometry(emptyList(), Size(avatarSize, avatarSize))
+    var radius = 0
+    while (1 + 3 * radius * (radius + 1) < count) radius++
+    val spacing = avatarSize + gap
+
+    val pairs = buildList {
+        for (r in -radius..radius) {
+            for (q in -radius..radius) {
+                if (abs(q + r) <= radius && (r > 0 || r == 0 && q > 0)) {
+                    val point = Offset((q + r / 2f) * spacing, r * spacing * sqrt(3f) / 2f)
+                    add((q * q + q * r + r * r) to point)
+                }
+            }
+        }
+    }.sortedWith(compareBy<Pair<Int, Offset>> { it.first }.thenBy { atan2(it.second.y, it.second.x) })
+
+    val centers = (listOf(Offset.Zero) + pairs.flatMap { listOf(it.second, -it.second) }).take(count)
+    val minX = centers.minOf { it.x }
+    val maxX = centers.maxOf { it.x }
+    val minY = centers.minOf { it.y }
+    val maxY = centers.maxOf { it.y }
+
+    return WallGeometry(
+        centers = centers,
+        contentSize = Size(
+            max(abs(minX), abs(maxX)) * 2f + avatarSize,
+            max(abs(minY), abs(maxY)) * 2f + avatarSize,
+        ),
+    )
+}
+
+private fun zoomAround(offset: Offset, centroid: Offset, pan: Offset, ratio: Float): Offset =
+    (offset - centroid) * ratio + centroid + pan
+
+private fun constrainOffset(offset: Offset, limit: Offset): Offset = Offset(
+    if (limit.x == 0f) 0f else offset.x.coerceIn(-limit.x, limit.x),
+    if (limit.y == 0f) 0f else offset.y.coerceIn(-limit.y, limit.y),
+)
+
+private fun resistOffset(offset: Offset, limit: Offset, viewport: Size): Offset {
+    fun resistAxis(value: Float, bound: Float, extent: Float): Float {
+        val overflow = abs(value) - bound
+        if (overflow <= 0f) return value
+        val travel = extent * 0.18f
+        return sign(value) * (bound + travel * overflow / (travel + overflow))
+    }
+    return Offset(
+        resistAxis(offset.x, limit.x, viewport.width),
+        resistAxis(offset.y, limit.y, viewport.height),
+    )
+}
+
+private fun unresistOffset(offset: Offset, limit: Offset, viewport: Size): Offset {
+    fun restore(value: Float, bound: Float, extent: Float): Float {
+        val overflow = abs(value) - bound
+        if (overflow <= 0f) return value
+        val travel = extent * 0.18f
+        val visibleOverflow = overflow.coerceAtMost(travel * 0.999f)
+        return sign(value) * (bound + travel * visibleOverflow / (travel - visibleOverflow))
+    }
+    return Offset(
+        restore(offset.x, limit.x, viewport.width),
+        restore(offset.y, limit.y, viewport.height),
+    )
+}
+
+/** 靠近边缘的头像缩小并向内压缩，形成“气泡/鱼眼”式的表盘观感。 */
+private data class WallBubbleTransform(val position: Offset, val scale: Float)
+
+private fun wallBubbleTransform(position: Offset, viewport: Size): WallBubbleTransform {
+    val distance = max(
+        abs(position.x) / (viewport.width / 2f),
+        abs(position.y) / (viewport.height / 2f),
+    )
+    if (distance <= 0.3f) return WallBubbleTransform(position, 1f)
+
+    val edgeDistance = distance - 0.3f
+    val curve = tanh(edgeDistance / 0.42f)
+    val compressedDistance = 0.3f + 0.35f * edgeDistance + 0.65f * 0.42f * curve
+    val scale = 0.35f + 0.65f * (1f - curve * curve)
+    return WallBubbleTransform(position * (compressedDistance / distance), scale)
+}
 
 @Composable
 private fun AvatarBubble(
     avatar: AiAvatar,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .clip(CircleShape)
             .background(Brush.linearGradient(avatar.colors))
