@@ -112,17 +112,19 @@ class AiFragment : Fragment() {
             }
         }
 
-        if (savedInstanceState == null && arguments?.containsKey(ARG_SCENE) == true) {
-            val conversation = chatStore.createConversation(
-                scene = AiScenario.scene(arguments?.getString(ARG_SCENE)),
-                sourceText = arguments?.getString(ARG_SOURCE_TEXT).orEmpty(),
-                contextText = arguments?.getString(ARG_CONTEXT_TEXT).orEmpty(),
-            )
-            currentConversationId = conversation.id
-            if (memoTargetEnabled) memoTargetConversationId = conversation.id
-            showingChat = true
+        parentFragmentManager.setFragmentResultListener(
+            REQUEST_OPEN_AI,
+            viewLifecycleOwner,
+        ) { _, request ->
+            openRequestedScene(request)
         }
-        if (showingChat && currentConversationId?.let(chatStore::getConversation) != null) {
+
+        val initialRequest = arguments?.takeIf {
+            savedInstanceState == null && it.containsKey(ARG_SCENE)
+        }
+        if (initialRequest != null) {
+            openRequestedScene(initialRequest)
+        } else if (showingChat && currentConversationId?.let(chatStore::getConversation) != null) {
             openConversation(currentConversationId!!, restorePosition = true)
         } else {
             showHome()
@@ -130,6 +132,16 @@ class AiFragment : Fragment() {
         // 读取会触发旧明文 Key 的加密迁移。
         runCatching { keyStore.loadKey() }
         refreshStatus()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        chatBackCallback?.isEnabled = showingChat
+    }
+
+    override fun onPause() {
+        chatBackCallback?.isEnabled = false
+        super.onPause()
     }
 
     private fun setupLists() {
@@ -237,13 +249,28 @@ class AiFragment : Fragment() {
         openConversation(conversation.id)
     }
 
+    private fun openRequestedScene(request: Bundle) {
+        memoTargetEnabled = request.getBoolean(ARG_MEMO_TARGET_ENABLED)
+        memoTargetId = request.getString(ARG_MEMO_ID)
+        memoSelectionStart = request.getInt(ARG_MEMO_SELECTION_START, -1)
+        memoSelectionEnd = request.getInt(ARG_MEMO_SELECTION_END, -1)
+        memoOriginalFullText = request.getString(ARG_MEMO_FULL_TEXT).orEmpty()
+        val conversation = chatStore.createConversation(
+            scene = AiScenario.scene(request.getString(ARG_SCENE)),
+            sourceText = request.getString(ARG_SOURCE_TEXT).orEmpty(),
+            contextText = request.getString(ARG_CONTEXT_TEXT).orEmpty(),
+        )
+        memoTargetConversationId = conversation.id.takeIf { memoTargetEnabled }
+        openConversation(conversation.id, restorePosition = false)
+    }
+
     private fun openConversation(id: String, restorePosition: Boolean = true) {
         val conversation = chatStore.getConversation(id) ?: return
         saveScrollPosition()
         val previousId = currentConversationId
         currentConversationId = id
         showingChat = true
-        chatBackCallback?.isEnabled = true
+        chatBackCallback?.isEnabled = isResumed
         messageLimit = if (previousId == id && restorePosition) {
             messageLimit.coerceAtLeast(INITIAL_MESSAGE_LIMIT)
         } else {
@@ -1276,7 +1303,9 @@ class AiFragment : Fragment() {
     }
 
     companion object {
-        fun newInstance(
+        const val REQUEST_OPEN_AI = "com.example.persistence.action.OPEN_AI"
+
+        fun openRequest(
             scene: AiScene,
             sourceText: String = "",
             contextText: String = "",
@@ -1285,17 +1314,15 @@ class AiFragment : Fragment() {
             selectionStart: Int = -1,
             selectionEnd: Int = -1,
             memoFullText: String = "",
-        ): AiFragment = AiFragment().apply {
-            arguments = Bundle().apply {
-                putString(ARG_SCENE, scene.name)
-                putString(ARG_SOURCE_TEXT, sourceText)
-                putString(ARG_CONTEXT_TEXT, contextText)
-                putBoolean(ARG_MEMO_TARGET_ENABLED, memoTargetEnabled)
-                putString(ARG_MEMO_ID, memoId)
-                putInt(ARG_MEMO_SELECTION_START, selectionStart)
-                putInt(ARG_MEMO_SELECTION_END, selectionEnd)
-                putString(ARG_MEMO_FULL_TEXT, memoFullText)
-            }
+        ): Bundle = Bundle().apply {
+            putString(ARG_SCENE, scene.name)
+            putString(ARG_SOURCE_TEXT, sourceText)
+            putString(ARG_CONTEXT_TEXT, contextText)
+            putBoolean(ARG_MEMO_TARGET_ENABLED, memoTargetEnabled)
+            putString(ARG_MEMO_ID, memoId)
+            putInt(ARG_MEMO_SELECTION_START, selectionStart)
+            putInt(ARG_MEMO_SELECTION_END, selectionEnd)
+            putString(ARG_MEMO_FULL_TEXT, memoFullText)
         }
 
         private const val ARG_SCENE = "ai_scene"

@@ -17,9 +17,12 @@ import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
+import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
 import com.example.persistence.databinding.ActivityMainBinding
 import com.google.android.material.color.MaterialColors
 
@@ -38,7 +41,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         AppSettings.applyTheme(this)
         AppSettings.applyDarkMode(this)
-        AppSettings.applyAmoled(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -67,9 +69,10 @@ class MainActivity : AppCompatActivity() {
         selectionEnd: Int = -1,
         memoFullText: String = "",
     ) {
-        renderSelection(R.id.nav_ai)
-        showScreen(
-            AiFragment.newInstance(
+        selectTab(R.id.nav_ai)
+        supportFragmentManager.setFragmentResult(
+            AiFragment.REQUEST_OPEN_AI,
+            AiFragment.openRequest(
                 scene,
                 sourceText,
                 contextText,
@@ -79,7 +82,6 @@ class MainActivity : AppCompatActivity() {
                 selectionEnd,
                 memoFullText,
             ),
-            TAG_AI,
         )
     }
 
@@ -90,13 +92,22 @@ class MainActivity : AppCompatActivity() {
             else -> return
         }
         intent.action = null
-        selectTab(itemId)
-        supportFragmentManager.executePendingTransactions()
-        when (itemId) {
-            R.id.nav_today -> (supportFragmentManager.findFragmentByTag(TAG_TODAY) as? TodayFragment)
-                ?.openQuickAddFromShortcut()
-            R.id.nav_records -> (supportFragmentManager.findFragmentByTag(TAG_RECORDS) as? RecordFragment)
-                ?.openMemoFromShortcut()
+        selectTab(itemId, smoothScroll = false)
+        val position = navItems.indexOfFirst { it.first == itemId }
+        val fragmentTag = "f$position"
+        fun openShortcut(fragment: Fragment?) {
+            when (itemId) {
+                R.id.nav_today -> (fragment as? TodayFragment)?.openQuickAddFromShortcut()
+                R.id.nav_records -> (fragment as? RecordFragment)?.openMemoFromShortcut()
+            }
+        }
+        val existing = supportFragmentManager.findFragmentByTag(fragmentTag)
+        if (existing != null) {
+            openShortcut(existing)
+        } else {
+            binding.fragmentContainer.doOnNextLayout {
+                openShortcut(supportFragmentManager.findFragmentByTag(fragmentTag))
+            }
         }
     }
 
@@ -141,21 +152,36 @@ class MainActivity : AppCompatActivity() {
             R.id.nav_device to TAG_DEVICE,
             R.id.nav_profile to TAG_PROFILE,
         )
+        binding.fragmentContainer.apply {
+            adapter = object : FragmentStateAdapter(this@MainActivity) {
+                override fun getItemCount(): Int = navItems.size
+
+                override fun createFragment(position: Int): Fragment = when (navItems[position].second) {
+                    TAG_TODAY -> TodayFragment()
+                    TAG_RECORDS -> RecordFragment()
+                    TAG_AI -> AiFragment()
+                    TAG_DEVICE -> DeviceFragment()
+                    TAG_PROFILE -> ProfileFragment()
+                    else -> throw IllegalArgumentException("Unknown tab position: $position")
+                }
+            }
+            offscreenPageLimit = 1
+            registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+                override fun onPageSelected(position: Int) {
+                    renderSelection(navItems[position].first)
+                }
+            })
+        }
         navItems.forEach { (viewId, _) ->
             binding.root.findViewById<TextView>(viewId).setOnClickListener {
                 selectTab(viewId)
             }
         }
 
-        if (savedInstanceState == null) {
-            selectTab(R.id.nav_today)
-        } else {
-            val currentTag = supportFragmentManager
-                .findFragmentById(R.id.fragmentContainer)?.tag
-            val currentId = navItems.firstOrNull { it.second == currentTag }?.first
-                ?: R.id.nav_today
-            renderSelection(currentId)
-        }
+        val selectedId = savedInstanceState?.getInt(STATE_SELECTED_NAV, R.id.nav_today)
+            ?: R.id.nav_today
+        selectTab(selectedId, smoothScroll = false)
+        renderSelection(selectedId)
     }
 
     private fun requestNotificationPermission() {
@@ -176,18 +202,26 @@ class MainActivity : AppCompatActivity() {
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(
+            STATE_SELECTED_NAV,
+            navItems.getOrNull(binding.fragmentContainer.currentItem)?.first ?: R.id.nav_today,
+        )
+        super.onSaveInstanceState(outState)
+    }
+
     fun selectTab(itemId: Int) {
-        val entry = navItems.firstOrNull { it.first == itemId } ?: return
-        renderSelection(itemId)
-        val fragment = when (entry.second) {
-            TAG_TODAY -> TodayFragment()
-            TAG_RECORDS -> RecordFragment()
-            TAG_AI -> AiFragment()
-            TAG_DEVICE -> DeviceFragment()
-            TAG_PROFILE -> ProfileFragment()
-            else -> return
+        selectTab(itemId, smoothScroll = true)
+    }
+
+    private fun selectTab(itemId: Int, smoothScroll: Boolean) {
+        val position = navItems.indexOfFirst { it.first == itemId }
+        if (position < 0) return
+        if (binding.fragmentContainer.currentItem == position) {
+            renderSelection(itemId)
+        } else {
+            binding.fragmentContainer.setCurrentItem(position, smoothScroll)
         }
-        showScreen(fragment, entry.second)
     }
 
     private fun renderSelection(selectedId: Int) {
@@ -222,19 +256,9 @@ class MainActivity : AppCompatActivity() {
         lastSelectedNav = selectedId
     }
 
-    private fun showScreen(fragment: Fragment, tag: String) {
-        val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
-        if (current?.tag == tag) return
-
-        supportFragmentManager.beginTransaction()
-            .setReorderingAllowed(true)
-            .setCustomAnimations(R.anim.fragment_fade_in, R.anim.fragment_fade_out)
-            .replace(R.id.fragmentContainer, fragment, tag)
-            .commit()
-    }
-
     private companion object {
         const val RUNTIME_PERMISSIONS = "runtime_permissions"
+        const val STATE_SELECTED_NAV = "selected_nav"
         const val TAG_TODAY = "today"
         const val TAG_RECORDS = "records"
         const val TAG_AI = "ai"

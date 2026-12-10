@@ -48,6 +48,7 @@ class SettingsActivity : AppCompatActivity() {
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     private var permissionPanelExpanded = false
     private var themeExpanded = false
+    private var dataExpanded = false
     private var permissionExpanded = false
     private var profileExpanded = false
     private var dataOperationRunning = false
@@ -78,7 +79,6 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         AppSettings.applyTheme(this)
         AppSettings.applyDarkMode(this)
-        AppSettings.applyAmoled(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
@@ -88,7 +88,6 @@ class SettingsActivity : AppCompatActivity() {
         setupGroups()
         setupThemes()
         setupDarkMode()
-        setupAmoled()
         setupFontSize()
         setupNotificationToggles()
         setupThreshold()
@@ -130,18 +129,22 @@ class SettingsActivity : AppCompatActivity() {
     private fun setupGroups() {
         binding.groupTheme.setOnClickListener { toggleGroup(GROUP_THEME) }
         binding.groupPermission.setOnClickListener { toggleGroup(GROUP_PERMISSION) }
+        binding.groupData.setOnClickListener { toggleGroup(GROUP_DATA) }
         binding.groupProfile.setOnClickListener { toggleGroup(GROUP_PROFILE) }
+        renderGroups()
     }
 
     private fun toggleGroup(group: Int) {
         val expanded = when (group) {
             GROUP_THEME -> !themeExpanded
             GROUP_PERMISSION -> !permissionExpanded
+            GROUP_DATA -> !dataExpanded
             GROUP_PROFILE -> !profileExpanded
             else -> false
         }
         themeExpanded = group == GROUP_THEME && expanded
         permissionExpanded = group == GROUP_PERMISSION && expanded
+        dataExpanded = group == GROUP_DATA && expanded
         profileExpanded = group == GROUP_PROFILE && expanded
         renderGroups()
     }
@@ -150,6 +153,7 @@ class SettingsActivity : AppCompatActivity() {
         when (group) {
             GROUP_THEME -> themeExpanded = true
             GROUP_PERMISSION -> permissionExpanded = true
+            GROUP_DATA -> dataExpanded = true
             GROUP_PROFILE -> profileExpanded = true
         }
         renderGroups()
@@ -163,6 +167,10 @@ class SettingsActivity : AppCompatActivity() {
             if (permissionExpanded) View.VISIBLE else View.GONE
         binding.permissionChevron.animate().rotation(if (permissionExpanded) 90f else 0f)
             .setDuration(160L).start()
+        binding.contentData.visibility = if (dataExpanded) View.VISIBLE else View.GONE
+        binding.dataChevron.animate().rotation(if (dataExpanded) 90f else 0f)
+            .setDuration(160L).start()
+        binding.groupData.stateDescription = if (dataExpanded) "已展开" else "已折叠"
         binding.contentProfile.visibility = if (profileExpanded) View.VISIBLE else View.GONE
         binding.profileChevron.animate().rotation(if (profileExpanded) 90f else 0f)
             .setDuration(160L).start()
@@ -184,16 +192,6 @@ class SettingsActivity : AppCompatActivity() {
             }
             if (mode != AppSettings.darkMode(this)) {
                 AppSettings.setDarkMode(this, mode)
-            }
-        }
-    }
-
-    private fun setupAmoled() {
-        binding.amoledSwitch.isChecked = AppSettings.amoled(this)
-        binding.amoledSwitch.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked != AppSettings.amoled(this)) {
-                AppSettings.setAmoled(this, isChecked)
-                recreate()
             }
         }
     }
@@ -736,5 +734,6 @@ class SettingsActivity : AppCompatActivity() {
         const val GROUP_THEME = 0
         const val GROUP_PERMISSION = 1
         const val GROUP_PROFILE = 2
+        const val GROUP_DATA = 3
     }
 }

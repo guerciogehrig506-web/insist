@@ -26,7 +26,6 @@ object AppSettings {
     private const val KEY_DARK_MODE = "dark_mode"
     private const val KEY_STORAGE_THRESHOLD = "storage_threshold"
     private const val KEY_FONT_SCALE = "font_scale"
-    private const val KEY_AMOLED = "amoled_dark"
     private const val KEY_NOTIFY_TASKS = "notify_tasks"
     private const val KEY_NOTIFY_HABITS = "notify_habits"
     private const val KEY_NOTIFY_STORAGE = "notify_storage"
@@ -61,24 +60,6 @@ object AppSettings {
         val config = Configuration(base.resources.configuration)
         config.fontScale = scale
         return base.createConfigurationContext(config)
-    }
-
-    /** 纯黑 AMOLED 深色（仅在深色模式下生效）。 */
-    fun amoled(context: Context): Boolean =
-        preferences(context).getBoolean(KEY_AMOLED, false)
-
-    fun setAmoled(context: Context, value: Boolean) {
-        preferences(context).edit { putBoolean(KEY_AMOLED, value) }
-    }
-
-    /** 在 applyTheme + applyDarkMode 之后调用：深色 + 开启 AMOLED 时叠加纯黑主题。 */
-    fun applyAmoled(activity: Activity) {
-        if (!amoled(activity)) return
-        val isNight = (activity.resources.configuration.uiMode and
-            Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        if (isNight) {
-            activity.setTheme(R.style.ThemeOverlay_App_Amoled)
-        }
     }
 
     fun storageThreshold(context: Context): Int =

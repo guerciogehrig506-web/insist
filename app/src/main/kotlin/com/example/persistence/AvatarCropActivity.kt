@@ -25,7 +25,6 @@ class AvatarCropActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         AppSettings.applyTheme(this)
         AppSettings.applyDarkMode(this)
-        AppSettings.applyAmoled(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityAvatarCropBinding.inflate(layoutInflater)

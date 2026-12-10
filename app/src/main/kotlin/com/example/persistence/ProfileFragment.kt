@@ -2,6 +2,7 @@ package com.example.persistence
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.os.Bundle
@@ -10,6 +11,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -79,6 +81,7 @@ class ProfileFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        binding.profileContact.text = resources.getStringArray(R.array.encouragement_quotes).random()
         setupOverview()
         setupAvatar()
         loadProfile()
@@ -272,12 +275,21 @@ class ProfileFragment : Fragment() {
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(12), dp(10), dp(12))
         }
-        column.addView(TextView(requireContext()).apply {
-            text = if (unlocked) emoji else "🔒"
-            textSize = 30f
-            alpha = if (unlocked) 1f else 0.45f
-            gravity = Gravity.CENTER
-        })
+        if (unlocked) {
+            column.addView(TextView(requireContext()).apply {
+                text = emoji
+                textSize = 30f
+                gravity = Gravity.CENTER
+            })
+        } else {
+            column.addView(ImageView(requireContext()).apply {
+                setImageResource(R.drawable.ic_achievement_lock)
+                imageTintList = ColorStateList.valueOf(onSurfaceVariant)
+                contentDescription = getString(R.string.badge_locked)
+                alpha = 0.6f
+                layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+            })
+        }
         column.addView(TextView(requireContext()).apply {
             text = getString(nameRes)
             textSize = 12f
@@ -411,20 +423,7 @@ class ProfileFragment : Fragment() {
 
     private fun loadProfile() {
         val nickname = profilePreferences.getString(KEY_NICKNAME, "").orEmpty().trim()
-        val qq = profilePreferences.getString(KEY_QQ, "").orEmpty().trim()
-        val email = profilePreferences.getString(KEY_EMAIL, "").orEmpty().trim()
-        val gender = profilePreferences.getString(KEY_GENDER, "").orEmpty().trim()
-        val birthday = profilePreferences.getString(KEY_BIRTHDAY, "").orEmpty().trim()
-
-        val profileCompleted = nickname.isNotEmpty() && gender.isNotEmpty() &&
-            birthday.isNotEmpty() && (qq.isNotEmpty() || email.isNotEmpty())
-
         binding.profileName.text = nickname.ifEmpty { getString(R.string.profile_name_placeholder) }
-        binding.profileContact.text = if (profileCompleted) {
-            getString(R.string.profile_contact_completed)
-        } else {
-            getString(R.string.profile_contact_placeholder)
-        }
         binding.avatarInitial.text = nickname.firstOrNull()?.uppercaseChar()?.toString()
             ?: getString(R.string.avatar_placeholder)
     }
@@ -464,9 +463,5 @@ class ProfileFragment : Fragment() {
         const val PREFERENCES_NAME = "user_profile"
         const val AVATAR_FILE_NAME = "avatar.jpg"
         const val KEY_NICKNAME = "nickname"
-        const val KEY_GENDER = "gender"
-        const val KEY_BIRTHDAY = "birthday"
-        const val KEY_QQ = "qq"
-        const val KEY_EMAIL = "email"
     }
 }

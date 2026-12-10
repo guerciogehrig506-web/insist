@@ -437,8 +437,8 @@ class DataBackupManager(private val context: Context) {
                     if (scale !in ALLOWED_FONT_SCALES) invalid("$path 值无效")
                     result[key] = scale
                 }
-                KEY_AMOLED, KEY_NOTIFY_TASKS, KEY_NOTIFY_HABITS, KEY_NOTIFY_STORAGE,
-                KEY_ORANGE_LEGACY,
+                KEY_AMOLED -> Unit
+                KEY_NOTIFY_TASKS, KEY_NOTIFY_HABITS, KEY_NOTIFY_STORAGE, KEY_ORANGE_LEGACY,
                 -> result[key] = requireBoolean(json, key, path)
             }
         }
@@ -527,7 +527,6 @@ class DataBackupManager(private val context: Context) {
         put(KEY_DARK_MODE, AppSettings.darkMode(appContext))
         put(KEY_STORAGE_THRESHOLD, AppSettings.storageThreshold(appContext))
         put(KEY_FONT_SCALE, AppSettings.fontScale(appContext).toDouble())
-        put(KEY_AMOLED, AppSettings.amoled(appContext))
         put(KEY_NOTIFY_TASKS, AppSettings.notifyTasks(appContext))
         put(KEY_NOTIFY_HABITS, AppSettings.notifyHabits(appContext))
         put(KEY_NOTIFY_STORAGE, AppSettings.notifyStorage(appContext))
@@ -863,7 +862,6 @@ class DataBackupManager(private val context: Context) {
             KEY_DARK_MODE,
             KEY_STORAGE_THRESHOLD,
             KEY_FONT_SCALE,
-            KEY_AMOLED,
             KEY_NOTIFY_TASKS,
             KEY_NOTIFY_HABITS,
             KEY_NOTIFY_STORAGE,
