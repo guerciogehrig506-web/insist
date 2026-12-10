@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +45,7 @@ internal data class AiAvatar(
     val scene: AiScene,
     val monogram: String,
     val colors: List<Color>,
+    val isProviderEntry: Boolean = false,
 )
 
 internal data class AiClusterUiState(
@@ -55,6 +57,94 @@ internal data class AiClusterUiState(
 
 internal object AiAvatarCatalog {
     val all: List<AiAvatar> = listOf(
+        AiAvatar(
+            id = "provider-deepseek",
+            title = "DeepSeek",
+            subtitle = "点击开始对话 · deepseek-chat",
+            provider = AiProvider.DEEPSEEK,
+            model = "deepseek-chat",
+            scene = AiScene.FREE,
+            monogram = "DS",
+            colors = listOf(Color(0xFF2F80ED), Color(0xFF56CCF2)),
+            isProviderEntry = true,
+        ),
+        AiAvatar(
+            id = "provider-chatgpt",
+            title = "ChatGPT",
+            subtitle = "点击开始对话 · gpt-4o-mini",
+            provider = AiProvider.OPENAI,
+            model = "gpt-4o-mini",
+            scene = AiScene.FREE,
+            monogram = "GPT",
+            colors = listOf(Color(0xFF10A37F), Color(0xFF34D399)),
+            isProviderEntry = true,
+        ),
+        AiAvatar(
+            id = "provider-kimi",
+            title = "Kimi",
+            subtitle = "点击开始对话 · moonshot-v1-8k",
+            provider = AiProvider.KIMI,
+            model = "moonshot-v1-8k",
+            scene = AiScene.FREE,
+            monogram = "KIMI",
+            colors = listOf(Color(0xFF1E3A8A), Color(0xFF06B6D4)),
+            isProviderEntry = true,
+        ),
+        AiAvatar(
+            id = "provider-gemini",
+            title = "Gemini",
+            subtitle = "点击开始对话 · gemini-2.0-flash",
+            provider = AiProvider.GEMINI,
+            model = "gemini-2.0-flash",
+            scene = AiScene.FREE,
+            monogram = "GEM",
+            colors = listOf(Color(0xFF4285F4), Color(0xFFA142F4)),
+            isProviderEntry = true,
+        ),
+        AiAvatar(
+            id = "provider-glm",
+            title = "GLM",
+            subtitle = "点击开始对话 · glm-4-flash",
+            provider = AiProvider.GLM,
+            model = "glm-4-flash",
+            scene = AiScene.FREE,
+            monogram = "GLM",
+            colors = listOf(Color(0xFF0EA5E9), Color(0xFF1E40AF)),
+            isProviderEntry = true,
+        ),
+        AiAvatar(
+            id = "provider-qwen",
+            title = "Qwen",
+            subtitle = "点击开始对话 · qwen-plus",
+            provider = AiProvider.QWEN,
+            model = "qwen-plus",
+            scene = AiScene.FREE,
+            monogram = "QWEN",
+            colors = listOf(Color(0xFF8B5CF6), Color(0xFFEC4899)),
+            isProviderEntry = true,
+        ),
+        AiAvatar(
+            id = "provider-minimax",
+            title = "MiniMax",
+            subtitle = "点击开始对话 · abab6.5s-chat",
+            provider = AiProvider.MINIMAX,
+            model = "abab6.5s-chat",
+            scene = AiScene.FREE,
+            monogram = "MM",
+            colors = listOf(Color(0xFFFF8A3D), Color(0xFFE11D48)),
+            isProviderEntry = true,
+        ),
+        AiAvatar(
+            id = "provider-grok",
+            title = "Grok",
+            subtitle = "点击开始对话 · grok-2-latest",
+            provider = AiProvider.GROK,
+            model = "grok-2-latest",
+            scene = AiScene.FREE,
+            monogram = "GROK",
+            colors = listOf(Color(0xFF52525B), Color(0xFF18181B)),
+            isProviderEntry = true,
+        ),
         AiAvatar(
             id = "ds-chat",
             title = "DeepSeek 对话",
@@ -260,26 +350,34 @@ internal fun AvatarClusterHome(
             }
         }
         Spacer(Modifier.height(16.dp))
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(30.dp))
-                .background(cardColor)
-                .border(1.dp, cardBorder, RoundedCornerShape(30.dp)),
+                .fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
-            MaterialTheme(
-                colorScheme = if (dark) {
-                    darkColorScheme(surface = cardColor, surfaceVariant = pillColor)
-                } else {
-                    lightColorScheme(surface = cardColor, surfaceVariant = pillColor)
-                },
+            val side = minOf(maxWidth, maxHeight).coerceAtMost(380.dp)
+            Box(
+                modifier = Modifier
+                    .size(side)
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(cardColor)
+                    .border(1.dp, cardBorder, RoundedCornerShape(30.dp)),
+                contentAlignment = Alignment.Center,
             ) {
-                OrbitAvatarWall(
-                    users = wallUsers,
-                    onUserClick = { onAvatarClick(it.avatar) },
-                )
+                MaterialTheme(
+                    colorScheme = if (dark) {
+                        darkColorScheme(surface = cardColor, surfaceVariant = pillColor)
+                    } else {
+                        lightColorScheme(surface = cardColor, surfaceVariant = pillColor)
+                    },
+                ) {
+                    OrbitAvatarWall(
+                        users = wallUsers,
+                        onUserClick = { onAvatarClick(it.avatar) },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
         Spacer(Modifier.height(16.dp))

@@ -220,6 +220,7 @@ internal fun OrbitAvatarWall(
                                 scaleY = scaleX
                                 translationX = bubble.position.x
                                 translationY = bubble.position.y
+                                alpha = wallEdgeAlpha(bubble.position, viewport)
                             }
                             .clip(CircleShape)
                             .semantics {
@@ -230,6 +231,24 @@ internal fun OrbitAvatarWall(
                     )
                 }
             }
+
+            // 叠在最上层的白色边缘虚化：越靠近画布边缘，头像越淡入背景
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0f to Color.Transparent,
+                                0.62f to Color.Transparent,
+                                0.82f to MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                                0.95f to MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                                1f to MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
+                            ),
+                            radius = min(viewport.width, viewport.height) * 0.46f,
+                        ),
+                    ),
+            )
         }
     }
 }
@@ -379,4 +398,14 @@ private fun wallBubbleTransform(position: Offset, viewport: Size): WallBubbleTra
     val compressedDistance = 0.3f + 0.35f * edgeDistance + 0.65f * 0.42f * curve
     val scale = 0.35f + 0.65f * (1f - curve * curve)
     return WallBubbleTransform(position * (compressedDistance / distance), scale)
+}
+
+/** 越靠近画布边缘，头像透明度越低，配合上层白色渐变形成虚化。 */
+private fun wallEdgeAlpha(position: Offset, viewport: Size): Float {
+    val distance = max(
+        abs(position.x) / (viewport.width / 2),
+        abs(position.y) / (viewport.height / 2),
+    )
+    val edge = ((distance - 0.55f) / 0.45f).coerceIn(0f, 1f)
+    return 1f - 0.65f * edge
 }

@@ -181,6 +181,9 @@ class AiFragment : Fragment() {
         refreshStatus()
         toast("${avatar.title} · ${avatar.provider.label} / ${avatar.model}")
         createAndOpen(avatar.scene)
+        if (avatar.isProviderEntry && !keyStore.hasKey(avatar.provider)) {
+            showApiKeyDialog()
+        }
     }
 
     private fun setupChat() {
@@ -775,7 +778,7 @@ class AiFragment : Fragment() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("AI 隐私说明")
             .setMessage(
-                "服务商：DeepSeek 或 GPT（当前为 ${selectedProvider.label}），可在模型设置中切换。\n\n" +
+                "服务商：${AiProvider.entries.joinToString(" / ") { it.label }}（当前为 ${selectedProvider.label}），点击 AI 页头像即可切换。\n\n" +
                     "发送内容：你的消息、当前场景 Prompt，以及你明确选择的任务、习惯、日期范围总结或外部上下文。默认不附带任何本地数据；输入区会显示附带条数。加密备忘不会被自动读取。\n\n" +
                     "本地存储：会话、草稿与场景选择以 JSON 保存在应用私有目录。API Key 使用 Android Keystore AES/GCM 加密，不进入 AI 备份。\n\n" +
                     "清除方式：可删除单条消息或会话，也可在 AI 设置中清空全部会话；API Key 弹窗可单独清除 Key。\n\n" +

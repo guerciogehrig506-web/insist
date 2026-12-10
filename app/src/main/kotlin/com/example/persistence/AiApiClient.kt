@@ -36,6 +36,48 @@ internal enum class AiProvider(
         baseUrl = "https://api.openai.com/v1",
         defaultModel = "gpt-4o-mini",
         models = listOf("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"),
+    ),
+    KIMI(
+        id = "kimi",
+        label = "Kimi",
+        baseUrl = "https://api.moonshot.cn/v1",
+        defaultModel = "moonshot-v1-8k",
+        models = listOf("moonshot-v1-8k", "moonshot-v1-32k", "moonshot-v1-128k"),
+    ),
+    GEMINI(
+        id = "gemini",
+        label = "Gemini",
+        baseUrl = "https://generativelanguage.googleapis.com/v1beta/openai",
+        defaultModel = "gemini-2.0-flash",
+        models = listOf("gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"),
+    ),
+    GLM(
+        id = "glm",
+        label = "GLM",
+        baseUrl = "https://open.bigmodel.cn/api/paas/v4",
+        defaultModel = "glm-4-flash",
+        models = listOf("glm-4-flash", "glm-4-air", "glm-4-plus"),
+    ),
+    QWEN(
+        id = "qwen",
+        label = "Qwen",
+        baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        defaultModel = "qwen-plus",
+        models = listOf("qwen-plus", "qwen-turbo", "qwen-max"),
+    ),
+    MINIMAX(
+        id = "minimax",
+        label = "MiniMax",
+        baseUrl = "https://api.minimax.chat/v1",
+        defaultModel = "abab6.5s-chat",
+        models = listOf("abab6.5s-chat", "abab6.5g-chat"),
+    ),
+    GROK(
+        id = "grok",
+        label = "Grok",
+        baseUrl = "https://api.x.ai/v1",
+        defaultModel = "grok-2-latest",
+        models = listOf("grok-2-latest", "grok-2-1212"),
     );
 
     val endpoint: String get() = "$baseUrl/chat/completions"
