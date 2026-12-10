@@ -1,6 +1,8 @@
 package com.example.persistence
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
@@ -34,13 +37,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -253,45 +259,67 @@ internal fun OrbitAvatarWall(
     }
 }
 
-/** 头像内容：项目中的 AI 头像是渐变缩写，因此这里替换源码的 AsyncImage。 */
+/** 优先使用服务商高清矢量图标；暂无图标的入口保留渐变字母占位。 */
 @Composable
 private fun AvatarItem(user: WallUser, modifier: Modifier = Modifier) {
+    val iconRes = user.avatar.iconRes
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clip(CircleShape),
+            .background(
+                if (iconRes != null) Color.White else MaterialTheme.colorScheme.surfaceVariant,
+            )
+            .clip(CircleShape)
+            .then(
+                if (iconRes != null) {
+                    Modifier.border(1.dp, Color(0x14000000), CircleShape)
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.linearGradient(user.avatar.colors)),
-        )
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            val baseSize = maxWidth.value
-            val fontSize = when {
-                user.avatar.monogram.length <= 1 -> baseSize * 0.40f
-                user.avatar.monogram.length == 2 -> baseSize * 0.28f
-                else -> baseSize * 0.22f
-            }
-            BasicText(
-                text = user.avatar.monogram,
-                style = TextStyle(
-                    color = Color.White,
-                    fontSize = fontSize.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.22f),
-                        offset = Offset(0f, 2f),
-                        blurRadius = 4f,
-                    ),
-                ),
-                maxLines = 1,
+        if (iconRes != null) {
+            Image(
+                painter = painterResource(iconRes),
+                contentDescription = user.name,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(13.dp),
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(user.avatar.colors.first()),
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.linearGradient(user.avatar.colors)),
+            )
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                val baseSize = maxWidth.value
+                val fontSize = when {
+                    user.avatar.monogram.length <= 1 -> baseSize * 0.40f
+                    user.avatar.monogram.length == 2 -> baseSize * 0.28f
+                    else -> baseSize * 0.22f
+                }
+                BasicText(
+                    text = user.avatar.monogram,
+                    style = TextStyle(
+                        color = Color.White,
+                        fontSize = fontSize.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.22f),
+                            offset = Offset(0f, 2f),
+                            blurRadius = 4f,
+                        ),
+                    ),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

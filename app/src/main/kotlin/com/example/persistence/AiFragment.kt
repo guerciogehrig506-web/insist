@@ -671,8 +671,7 @@ class AiFragment : Fragment() {
         return from <= to
     }
 
-    private fun showApiKeyDialog() {
-        val provider = selectedProvider
+    private fun showApiKeyDialog(provider: AiProvider = selectedProvider) {
         val hasKey = keyStore.hasKey(provider)
         val dialogBinding = DialogApiKeyBinding.inflate(layoutInflater)
         dialogBinding.apiKeyInputLayout.hint = if (hasKey) {
@@ -715,16 +714,38 @@ class AiFragment : Fragment() {
     }
 
     private fun showSettings() {
+        val provider = selectedProvider
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("AI 设置")
-            .setItems(arrayOf("模型与 API Key", "模型参数", "隐私说明", "清空全部会话")) { _, which ->
+            .setTitle("AI 设置 · ${provider.label}")
+            .setItems(
+                arrayOf(
+                    "模型与参数（${modelFor(provider)}）",
+                    "API Key 管理（${AiProvider.entries.size} 个服务商）",
+                    "隐私说明",
+                    "清空全部会话",
+                ),
+            ) { _, which ->
                 when (which) {
-                    0 -> showApiKeyDialog()
-                    1 -> showModelDialog()
+                    0 -> showModelDialog()
+                    1 -> showKeyManagementDialog()
                     2 -> showPrivacyDialog()
                     3 -> confirmClearChats()
                 }
             }
+            .show()
+    }
+
+    /** 8 个服务商的 Key 统一在这里预配置，不必先切换头像。 */
+    private fun showKeyManagementDialog() {
+        val providers = AiProvider.entries
+        val items = providers.map { provider ->
+            val status = if (keyStore.hasKey(provider)) "已配置" else "未配置"
+            val current = if (provider == selectedProvider) " · 当前" else ""
+            "${provider.label} · $status$current"
+        }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("API Key 管理")
+            .setItems(items) { _, which -> showApiKeyDialog(providers[which]) }
             .show()
     }
 

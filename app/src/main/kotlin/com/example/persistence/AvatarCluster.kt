@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -26,12 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -46,6 +47,7 @@ internal data class AiAvatar(
     val monogram: String,
     val colors: List<Color>,
     val isProviderEntry: Boolean = false,
+    val iconRes: Int? = null,
 )
 
 internal data class AiClusterUiState(
@@ -67,6 +69,7 @@ internal object AiAvatarCatalog {
             monogram = "DS",
             colors = listOf(Color(0xFF2F80ED), Color(0xFF56CCF2)),
             isProviderEntry = true,
+            iconRes = R.drawable.ic_ai_deepseek,
         ),
         AiAvatar(
             id = "provider-chatgpt",
@@ -78,6 +81,7 @@ internal object AiAvatarCatalog {
             monogram = "GPT",
             colors = listOf(Color(0xFF10A37F), Color(0xFF34D399)),
             isProviderEntry = true,
+            iconRes = R.drawable.ic_ai_openai,
         ),
         AiAvatar(
             id = "provider-kimi",
@@ -89,6 +93,7 @@ internal object AiAvatarCatalog {
             monogram = "KIMI",
             colors = listOf(Color(0xFF1E3A8A), Color(0xFF06B6D4)),
             isProviderEntry = true,
+            iconRes = R.drawable.ic_ai_kimi,
         ),
         AiAvatar(
             id = "provider-gemini",
@@ -100,6 +105,7 @@ internal object AiAvatarCatalog {
             monogram = "GEM",
             colors = listOf(Color(0xFF4285F4), Color(0xFFA142F4)),
             isProviderEntry = true,
+            iconRes = R.drawable.ic_ai_gemini,
         ),
         AiAvatar(
             id = "provider-glm",
@@ -122,6 +128,7 @@ internal object AiAvatarCatalog {
             monogram = "QWEN",
             colors = listOf(Color(0xFF8B5CF6), Color(0xFFEC4899)),
             isProviderEntry = true,
+            iconRes = R.drawable.ic_ai_qwen,
         ),
         AiAvatar(
             id = "provider-minimax",
@@ -133,6 +140,7 @@ internal object AiAvatarCatalog {
             monogram = "MM",
             colors = listOf(Color(0xFFFF8A3D), Color(0xFFE11D48)),
             isProviderEntry = true,
+            iconRes = R.drawable.ic_ai_minimax,
         ),
         AiAvatar(
             id = "provider-grok",
@@ -278,8 +286,8 @@ internal fun AvatarClusterHome(
     val dark = isSystemInDarkTheme()
     val titleColor = if (dark) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)
     val secondaryColor = if (dark) Color(0xFF9A9AA3) else Color(0xFF6E6E73)
-    val cardColor = if (dark) Color(0xFF1B1B1E) else Color(0xFFF6F6F8)
-    val cardBorder = if (dark) Color(0xFF2C2C2E) else Color(0x0F000000)
+    val cardColor = Color.White
+    val cardBorder = Color(0x14000000)
     val pillColor = if (dark) Color(0xFF2C2C2E) else Color(0x0F000000)
     val onlineColor = Color(0xFF34C759)
     val offlineColor = Color(0xFFFF9F0A)
@@ -288,109 +296,199 @@ internal fun AvatarClusterHome(
             WallUser(id = avatar.id, name = avatar.title, avatar = avatar)
         }
     }
+    val quickAvatars = remember {
+        listOf("ds-plan", "ds-breakdown", "ds-polish").mapNotNull { id ->
+            AiAvatarCatalog.all.firstOrNull { it.id == id }
+        }
+    }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 18.dp),
-    ) {
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 56.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                BasicText(
-                    text = "AI 助手",
-                    style = TextStyle(
-                        color = titleColor,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                )
-                Spacer(Modifier.height(5.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(if (state.hasKey) onlineColor else offlineColor),
-                    )
-                    Spacer(Modifier.width(6.dp))
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val showQuickActions = maxHeight >= 560.dp
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp),
+        ) {
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 56.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     BasicText(
-                        text = if (state.hasKey) {
-                            "${state.provider.label} · ${state.model}"
-                        } else {
-                            "未配置 ${state.provider.label} Key"
-                        },
-                        style = TextStyle(color = secondaryColor, fontSize = 12.sp),
-                        maxLines = 1,
+                        text = "AI 助手",
+                        style = TextStyle(
+                            color = titleColor,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (state.hasKey) onlineColor else offlineColor),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        BasicText(
+                            text = if (state.hasKey) {
+                                "${state.provider.label} · ${state.model}"
+                            } else {
+                                "未配置 ${state.provider.label} Key"
+                            },
+                            style = TextStyle(color = secondaryColor, fontSize = 12.sp),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .clip(RoundedCornerShape(50))
+                        .background(pillColor)
+                        .clickable(onClick = onSettings)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .semantics { contentDescription = "AI 设置" },
+                ) {
+                    BasicText(
+                        text = "设置",
+                        style = TextStyle(
+                            color = titleColor,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
                     )
                 }
             }
-            Box(
+            Spacer(Modifier.height(16.dp))
+            BoxWithConstraints(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .clip(RoundedCornerShape(50))
-                    .background(pillColor)
-                    .clickable(onClick = onSettings)
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-                    .semantics { contentDescription = "AI 设置" },
-            ) {
-                BasicText(
-                    text = "设置",
-                    style = TextStyle(
-                        color = titleColor,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                )
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        BoxWithConstraints(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            val side = minOf(maxWidth, maxHeight).coerceAtMost(380.dp)
-            Box(
-                modifier = Modifier
-                    .size(side)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(cardColor)
-                    .border(1.dp, cardBorder, RoundedCornerShape(30.dp)),
+                    .weight(1f)
+                    .fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                MaterialTheme(
-                    colorScheme = if (dark) {
-                        darkColorScheme(surface = cardColor, surfaceVariant = pillColor)
-                    } else {
-                        lightColorScheme(surface = cardColor, surfaceVariant = pillColor)
-                    },
+                val side = minOf(maxWidth, maxHeight).coerceAtMost(380.dp)
+                Box(
+                    modifier = Modifier
+                        .size(side)
+                        .clip(RoundedCornerShape(30.dp))
+                        .background(cardColor)
+                        .border(1.dp, cardBorder, RoundedCornerShape(30.dp)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    OrbitAvatarWall(
-                        users = wallUsers,
-                        onUserClick = { onAvatarClick(it.avatar) },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    MaterialTheme(
+                        colorScheme = if (dark) {
+                            darkColorScheme(surface = Color.White, surfaceVariant = pillColor)
+                        } else {
+                            lightColorScheme(surface = Color.White, surfaceVariant = pillColor)
+                        },
+                    ) {
+                        OrbitAvatarWall(
+                            users = wallUsers,
+                            onUserClick = { onAvatarClick(it.avatar) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(12.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.78f))
+                            .border(1.dp, Color(0x12000000), RoundedCornerShape(50))
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                    ) {
+                        BasicText(
+                            text = "拖动浏览 · 双指缩放 · 点击对话",
+                            style = TextStyle(color = Color(0xFF6E6E73), fontSize = 11.sp),
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
+            if (showQuickActions) {
+                Spacer(Modifier.height(18.dp))
+                BasicText(
+                    text = "快捷入口",
+                    style = TextStyle(
+                        color = titleColor,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    quickAvatars.forEach { avatar ->
+                        QuickSceneChip(
+                            avatar = avatar,
+                            dark = dark,
+                            onClick = { onAvatarClick(avatar) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(22.dp))
         }
-        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun QuickSceneChip(
+    avatar: AiAvatar,
+    dark: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val labelColor = if (dark) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (dark) Color(0xFF1B1B1E) else Color.White)
+            .border(
+                1.dp,
+                if (dark) Color(0xFF2C2C2E) else Color(0x0F000000),
+                RoundedCornerShape(18.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(avatar.colors)),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(
+                text = avatar.monogram,
+                style = TextStyle(
+                    color = Color.White,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.width(6.dp))
         BasicText(
-            text = "拖动浏览 · 双指缩放 · 点击头像开始对话",
-            modifier = Modifier.fillMaxWidth(),
+            text = avatar.title,
             style = TextStyle(
-                color = secondaryColor,
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center,
+                color = labelColor,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
             ),
+            maxLines = 1,
         )
-        Spacer(Modifier.height(22.dp))
     }
 }
 
