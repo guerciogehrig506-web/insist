@@ -28,6 +28,7 @@ class MarqueeActivity : AppCompatActivity() {
     }
     private var isPlaying = true
     private var isFullscreen = false
+    private var isLandscapeLocked = false
     private var selectedColorKey = COLOR_WHITE
     private var surfaceColor = Color.WHITE
 
@@ -112,6 +113,22 @@ class MarqueeActivity : AppCompatActivity() {
         binding.marqueeBack.setOnClickListener { finish() }
         binding.marqueePreviewCard.setOnClickListener { enterFullscreen() }
         binding.fullscreenMarquee.setOnClickListener { exitFullscreen() }
+        binding.marqueeLandscape.setOnClickListener {
+            if (isLandscapeLocked) {
+                isLandscapeLocked = false
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                exitFullscreen()
+            } else {
+                if (!hasText()) {
+                    showEmptyTextPrompt()
+                    return@setOnClickListener
+                }
+                isLandscapeLocked = true
+                requestedOrientation =
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                enterFullscreen()
+            }
+        }
 
         binding.marqueeInput.doAfterTextChanged { editable ->
             val text = editable?.toString().orEmpty()
@@ -236,6 +253,10 @@ class MarqueeActivity : AppCompatActivity() {
     private fun exitFullscreen() {
         if (!isFullscreen) return
         isFullscreen = false
+        if (isLandscapeLocked) {
+            isLandscapeLocked = false
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         fullscreenBackCallback.isEnabled = false
         binding.fullscreenMarquee.setPlaying(false)
         binding.fullscreenMarquee.visibility = View.GONE

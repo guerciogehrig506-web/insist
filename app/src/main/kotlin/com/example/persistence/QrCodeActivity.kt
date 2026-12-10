@@ -5,30 +5,19 @@ import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Shader
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
-import android.view.Gravity
-import android.view.MenuItem
 import android.view.View
-import android.view.WindowManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.GridLayout
-import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import com.example.persistence.databinding.ActivityQrCodeBinding
@@ -210,20 +199,23 @@ class QrCodeActivity : AppCompatActivity() {
     }
 
     private fun setupColorScheme() {
-        val radios: List<Pair<RadioButton, ColorScheme>> = listOf(
-            binding.qrColorInk to ColorScheme.INK,
-            binding.qrColorIndigo to ColorScheme.INDIGO,
-            binding.qrColorPine to ColorScheme.PINE,
-        )
-        radios.forEach { (radio, scheme) ->
-            radio.isChecked = scheme == colorScheme
-            radio.setOnClickListener {
-                colorScheme = scheme
-                radios.forEach { (r, s) -> r.isChecked = s == scheme }
-                saveState()
-                render()
+        binding.qrColorGroup.check(buttonIdForScheme(colorScheme))
+        binding.qrColorGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            colorScheme = when (checkedId) {
+                R.id.qrColorIndigo -> ColorScheme.INDIGO
+                R.id.qrColorPine -> ColorScheme.PINE
+                else -> ColorScheme.INK
             }
+            saveState()
+            render()
         }
+    }
+
+    private fun buttonIdForScheme(scheme: ColorScheme): Int = when (scheme) {
+        ColorScheme.INDIGO -> R.id.qrColorIndigo
+        ColorScheme.PINE -> R.id.qrColorPine
+        else -> R.id.qrColorInk
     }
 
     private fun setupGradientToggle() {
@@ -240,6 +232,7 @@ class QrCodeActivity : AppCompatActivity() {
 
     private fun setupBottomBar() {
         binding.qrCopyBtn.setOnClickListener { copyContent() }
+        binding.qrShareBtn.setOnClickListener { shareContent() }
         binding.qrSaveBtn.setOnClickListener { saveToGallery() }
     }
 
@@ -255,16 +248,9 @@ class QrCodeActivity : AppCompatActivity() {
 
     private fun syncVisibility() {
         val isQr = currentTab == Tab.QR
-        binding.qrContentTypeLabel.visibility = if (isQr) View.VISIBLE else View.GONE
-        binding.qrContentTypeGroup.visibility = if (isQr) View.VISIBLE else View.GONE
-        if (isQr) syncContentTypeVisibility() else {
-            binding.qrTextInput.visibility = View.GONE
-            binding.qrUrlInput.visibility = View.GONE
-            binding.qrWifiGroup.visibility = View.GONE
-        }
-        binding.qrBarcodeFormatLabel.visibility = if (!isQr) View.VISIBLE else View.GONE
-        binding.qrBarcodeGrid.visibility = if (!isQr) View.VISIBLE else View.GONE
-        binding.qrBarcodeInput.visibility = if (!isQr) View.VISIBLE else View.GONE
+        binding.qrContentCard.visibility = if (isQr) View.VISIBLE else View.GONE
+        binding.qrBarcodeCard.visibility = if (isQr) View.GONE else View.VISIBLE
+        if (isQr) syncContentTypeVisibility()
     }
 
     // ---------- 生成逻辑 ----------
@@ -397,6 +383,22 @@ class QrCodeActivity : AppCompatActivity() {
         Toast.makeText(this, R.string.qr_copy_success, Toast.LENGTH_SHORT).show()
     }
 
+    /** 分享生成的内容文本，方便直接发到聊天工具。 */
+    private fun shareContent() {
+        val content = currentContent
+        if (content.isBlank()) {
+            Toast.makeText(this, R.string.qr_empty_input, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, content)
+        }
+        runCatching {
+            startActivity(Intent.createChooser(intent, getString(R.string.qr_share)))
+        }
+    }
+
     private fun saveToGallery() {
         val bitmap = currentBitmap ?: run {
             Toast.makeText(this, R.string.qr_empty_input, Toast.LENGTH_SHORT).show()
@@ -453,12 +455,7 @@ class QrCodeActivity : AppCompatActivity() {
         binding.qrContentTypeGroup.check(buttonIdForQrType(qrType))
         syncContentTypeVisibility()
 
-        val radios: List<Pair<RadioButton, ColorScheme>> = listOf(
-            binding.qrColorInk to ColorScheme.INK,
-            binding.qrColorIndigo to ColorScheme.INDIGO,
-            binding.qrColorPine to ColorScheme.PINE,
-        )
-        radios.forEach { (r, s) -> r.isChecked = s == colorScheme }
+        binding.qrColorGroup.check(buttonIdForScheme(colorScheme))
         binding.qrGradientGroup.check(
             if (gradientEnabled) R.id.qrModeGradient else R.id.qrModeSolid,
         )

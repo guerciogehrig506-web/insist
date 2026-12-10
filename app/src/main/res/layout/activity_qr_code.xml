@@ -18,8 +18,9 @@
         android:minHeight="56dp"
         android:orientation="horizontal"
         android:paddingStart="8dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp">
+        android:paddingTop="6dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="4dp">
 
         <ImageView
             android:id="@+id/qrBack"
@@ -42,7 +43,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/qr_title"
-                android:textAppearance="?attr/textAppearanceHeadlineMedium"
+                android:textAppearance="?attr/textAppearanceHeadlineSmall"
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
@@ -61,10 +62,11 @@
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/qrTab"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="44dp"
         app:tabIndicatorColor="?attr/colorPrimary"
         app:tabIndicatorFullWidth="true"
         app:tabMode="fixed"
+        app:tabRippleColor="@android:color/transparent"
         app:tabSelectedTextColor="?attr/colorPrimary"
         app:tabTextColor="?attr/colorOnSurfaceVariant" />
 
@@ -81,33 +83,35 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="20dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="100dp">
+            android:paddingStart="16dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="96dp">
 
             <!-- 预览区 -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="8dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="24dp"
+                app:cardCornerRadius="22dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp">
 
                 <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="24dp">
+                    android:layout_height="232dp"
+                    android:padding="20dp">
 
                     <ImageView
                         android:id="@+id/qrPreview"
                         android:layout_width="match_parent"
-                        android:layout_height="220dp"
+                        android:layout_height="match_parent"
                         android:adjustViewBounds="true"
+                        android:background="#FFFFFFFF"
                         android:contentDescription="@string/qr_preview_desc"
+                        android:padding="10dp"
                         android:scaleType="fitCenter"
                         tools:src="@android:drawable/ic_menu_gallery" />
 
@@ -126,292 +130,351 @@
 
             <!-- ========== 二维码 Tab ========== -->
 
-            <!-- 内容类型 -->
-            <TextView
-                android:id="@+id/qrContentTypeLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="10dp"
-                android:text="@string/qr_content_type"
-                android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorOnSurface"
-                android:textStyle="bold" />
-
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/qrContentTypeGroup"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/qrContentCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:checkedButton="@id/qrTypeText"
-                app:selectionRequired="true"
-                app:singleSelection="true">
+                android:layout_marginTop="14dp"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="0dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/qrTypeText"
-                    style="@style/Widget.App.Button.Toggle"
-                    android:layout_width="0dp"
-                    android:layout_height="52dp"
-                    android:layout_weight="1"
-                    android:text="@string/qr_type_text"
-                    android:textAllCaps="false" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/qrTypeUrl"
-                    style="@style/Widget.App.Button.Toggle"
-                    android:layout_width="0dp"
-                    android:layout_height="52dp"
-                    android:layout_weight="1"
-                    android:text="@string/qr_type_url"
-                    android:textAllCaps="false" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/qrTypeWifi"
-                    style="@style/Widget.App.Button.Toggle"
-                    android:layout_width="0dp"
-                    android:layout_height="52dp"
-                    android:layout_weight="1"
-                    android:text="@string/qr_type_wifi"
-                    android:textAllCaps="false" />
-
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            <!-- 文本内容输入 -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/qrTextInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:hint="@string/qr_hint_text"
-                app:boxCornerRadiusBottomEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp"
-                app:boxStrokeWidth="1dp">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/qrTextEt"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top"
-                    android:inputType="textMultiLine"
-                    android:minHeight="120dp"
-                    android:paddingTop="14dp"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-            </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        android:id="@+id/qrContentTypeLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/qr_content_type"
+                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textStyle="bold" />
 
-            <!-- URL 输入 -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/qrUrlInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:hint="@string/qr_hint_url"
-                android:visibility="gone"
-                app:boxCornerRadiusBottomEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp"
-                app:boxStrokeWidth="1dp">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/qrUrlEt"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="textUri"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <!-- Wi-Fi 输入 -->
-            <LinearLayout
-                android:id="@+id/qrWifiGroup"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/qr_wifi_ssid"
-                    app:boxCornerRadiusBottomEnd="16dp"
-                    app:boxCornerRadiusBottomStart="16dp"
-                    app:boxCornerRadiusTopEnd="16dp"
-                    app:boxCornerRadiusTopStart="16dp"
-                    app:boxStrokeWidth="1dp">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/qrWifiSsid"
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/qrContentTypeGroup"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="text" />
+                        android:layout_marginTop="10dp"
+                        app:checkedButton="@id/qrTypeText"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
 
-                </com.google.android.material.textfield.TextInputLayout>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/qrTypeText"
+                            style="@style/Widget.App.Button.Toggle"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:text="@string/qr_type_text"
+                            android:textAllCaps="false" />
 
-                <Spinner
-                    android:id="@+id/qrWifiType"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_chip" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/qrTypeUrl"
+                            style="@style/Widget.App.Button.Toggle"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:text="@string/qr_type_url"
+                            android:textAllCaps="false" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/qrWifiPasswordInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:hint="@string/qr_wifi_password"
-                    app:boxCornerRadiusBottomEnd="16dp"
-                    app:boxCornerRadiusBottomStart="16dp"
-                    app:boxCornerRadiusTopEnd="16dp"
-                    app:boxCornerRadiusTopStart="16dp"
-                    app:boxStrokeWidth="1dp">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/qrTypeWifi"
+                            style="@style/Widget.App.Button.Toggle"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:text="@string/qr_type_wifi"
+                            android:textAllCaps="false" />
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/qrWifiPassword"
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/qrTextInput"
+                        style="@style/Widget.App.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="textPassword" />
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/qr_hint_text">
 
-                </com.google.android.material.textfield.TextInputLayout>
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/qrTextEt"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="top"
+                            android:inputType="textMultiLine"
+                            android:minHeight="116dp"
+                            android:paddingTop="14dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium" />
 
-            </LinearLayout>
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/qrUrlInput"
+                        style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/qr_hint_url"
+                        android:visibility="gone">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/qrUrlEt"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textUri"
+                            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <LinearLayout
+                        android:id="@+id/qrWifiGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/qr_wifi_ssid">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/qrWifiSsid"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text" />
+
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <Spinner
+                            android:id="@+id/qrWifiType"
+                            android:layout_width="match_parent"
+                            android:layout_height="52dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_chip" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/qrWifiPasswordInput"
+                            style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:hint="@string/qr_wifi_password">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/qrWifiPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPassword" />
+
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- ========== 条形码 Tab ========== -->
 
-            <TextView
-                android:id="@+id/qrBarcodeFormatLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="10dp"
-                android:text="@string/qr_barcode_format"
-                android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorOnSurface"
-                android:textStyle="bold" />
-
-            <GridLayout
-                android:id="@+id/qrBarcodeGrid"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/qrBarcodeCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:columnCount="3" />
+                android:layout_marginTop="14dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="0dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp"
+                tools:visibility="visible">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/qrBarcodeInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:hint="@string/qr_hint_barcode"
-                app:boxCornerRadiusBottomEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp"
-                app:boxStrokeWidth="1dp">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/qrBarcodeEt"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-            </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        android:id="@+id/qrBarcodeFormatLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/qr_barcode_format"
+                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textStyle="bold" />
 
-            <!-- 配色方案 -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/qr_barcode_hint"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <GridLayout
+                        android:id="@+id/qrBarcodeGrid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:columnCount="3" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/qrBarcodeInput"
+                        style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/qr_hint_barcode">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/qrBarcodeEt"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="text"
+                            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 外观 -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="10dp"
-                android:text="@string/qr_color_scheme"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="18dp"
+                android:text="@string/qr_section_style"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
-            <LinearLayout
-                android:id="@+id/qrColorRow"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginTop="8dp"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="0dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp">
 
-                <RadioButton
-                    android:id="@+id/qrColorInk"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/qr_color_ink"
-                    android:buttonTint="@color/qr_color_ink" />
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                <RadioButton
-                    android:id="@+id/qrColorIndigo"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/qr_color_indigo"
-                    android:buttonTint="@color/qr_color_indigo" />
-
-                <RadioButton
-                    android:id="@+id/qrColorPine"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/qr_color_pine"
-                    android:buttonTint="@color/qr_color_pine" />
-
-            </LinearLayout>
-
-            <!-- 渐变 / 纯色 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/qr_gradient"
-                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textStyle="bold" />
-
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/qrGradientGroup"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:checkedButton="@id/qrModeSolid"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/qrModeSolid"
-                        style="@style/Widget.App.Button.Toggle"
+                    <TextView
                         android:layout_width="wrap_content"
-                        android:layout_height="44dp"
-                        android:minWidth="64dp"
-                        android:text="@string/qr_mode_solid"
-                        android:textAllCaps="false" />
+                        android:layout_height="wrap_content"
+                        android:text="@string/qr_color_scheme"
+                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textColor="?attr/colorOnSurface" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/qrModeGradient"
-                        style="@style/Widget.App.Button.Toggle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="44dp"
-                        android:minWidth="64dp"
-                        android:text="@string/qr_mode_gradient"
-                        android:textAllCaps="false" />
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/qrColorGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        app:checkedButton="@id/qrColorInk"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
 
-                </com.google.android.material.button.MaterialButtonToggleGroup>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/qrColorInk"
+                            style="@style/Widget.App.Button.Toggle"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:text="@string/qr_color_ink"
+                            android:textAllCaps="false"
+                            app:icon="@drawable/ic_dot_ink"
+                            app:iconTint="@color/qr_color_ink" />
 
-            </LinearLayout>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/qrColorIndigo"
+                            style="@style/Widget.App.Button.Toggle"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:text="@string/qr_color_indigo"
+                            android:textAllCaps="false"
+                            app:icon="@drawable/ic_dot_ink"
+                            app:iconTint="@color/qr_color_indigo" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/qrColorPine"
+                            style="@style/Widget.App.Button.Toggle"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:text="@string/qr_color_pine"
+                            android:textAllCaps="false"
+                            app:icon="@drawable/ic_dot_ink"
+                            app:iconTint="@color/qr_color_pine" />
+
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/qr_gradient"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <com.google.android.material.button.MaterialButtonToggleGroup
+                            android:id="@+id/qrGradientGroup"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:checkedButton="@id/qrModeSolid"
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/qrModeSolid"
+                                style="@style/Widget.App.Button.Toggle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="44dp"
+                                android:minWidth="64dp"
+                                android:text="@string/qr_mode_solid"
+                                android:textAllCaps="false" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/qrModeGradient"
+                                style="@style/Widget.App.Button.Toggle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="44dp"
+                                android:minWidth="64dp"
+                                android:text="@string/qr_mode_gradient"
+                                android:textAllCaps="false" />
+
+                        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
 
@@ -425,10 +488,10 @@
         android:background="?attr/colorSurface"
         android:elevation="8dp"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="16dp">
+        android:paddingStart="14dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="14dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/qrCopyBtn"
@@ -438,17 +501,28 @@
             android:layout_weight="1"
             android:text="@string/qr_copy_content"
             android:textAllCaps="false"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/qrShareBtn"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/qr_share"
+            android:textAllCaps="false"
+            android:textSize="14sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/qrSaveBtn"
             android:layout_width="0dp"
             android:layout_height="52dp"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:text="@string/qr_save_image"
             android:textAllCaps="false"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
 
     </LinearLayout>
 

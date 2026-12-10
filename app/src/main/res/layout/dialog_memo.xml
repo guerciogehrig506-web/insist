@@ -7,7 +7,7 @@
     android:focusableInTouchMode="true"
     android:orientation="vertical">
 
-    <!-- 固定顶部：标题、草稿状态与关闭操作不随正文滚动。 -->
+    <!-- 固定顶部：标题与关闭操作不随内容滚动。 -->
     <LinearLayout
         android:id="@+id/memoTopBar"
         android:layout_width="match_parent"
@@ -39,7 +39,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:accessibilityLiveRegion="polite"
                 android:text="@string/memo_status_editing"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
@@ -58,7 +57,6 @@
 
     </LinearLayout>
 
-    <!-- 仅滚动容器分配剩余高度；正文自身保持明确最小高度，不使用 weight。 -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/memoScrollView"
         android:layout_width="match_parent"
@@ -72,289 +70,103 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <!-- 富文本与导出工具可横向滚动，避免小屏或大字截断。 -->
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoBold"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_rich_bold"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoItalic"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_rich_italic"
-                        android:textStyle="italic" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoUnderline"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_rich_underline" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoList"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_rich_list" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoQuote"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_rich_quote" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoCode"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_rich_code" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoAiPolish"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_ai_polish" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoLockButton"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_lock" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoExportImage"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_export_image" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoExportPdf"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_export_pdf" />
-
-                </LinearLayout>
-
-            </HorizontalScrollView>
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="12dp">
 
             <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/memoInputLayout"
+                android:id="@+id/memoTitleLayout"
                 style="@style/Widget.App.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginEnd="20dp"
-                android:hint="@string/memo_hint"
-                app:counterEnabled="true"
-                app:counterMaxLength="2000"
+                android:layout_marginTop="8dp"
+                android:hint="@string/memo_title_hint"
                 app:errorEnabled="true">
 
                 <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/memoInput"
+                    android:id="@+id/memoTitleInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="text"
+                    android:maxLines="1" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/memoAccountLayout"
+                style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="@string/memo_account_hint">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/memoAccountInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="text"
+                    android:maxLines="1" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/memoPasswordLayout"
+                    style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/memo_password_field"
+                    app:endIconMode="password_toggle"
+                    app:errorEnabled="true">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/memoPasswordInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textPassword"
+                        android:maxLines="1" />
+
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/memoGenerateButton"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="10dp"
+                    android:minWidth="0dp"
+                    android:text="@string/memo_password_generate"
+                    app:cornerRadius="16dp" />
+
+            </LinearLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/memoNoteLayout"
+                style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="@string/memo_note_hint">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/memoNoteInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="top|start"
                     android:inputType="textCapSentences|textMultiLine"
-                    android:maxLength="2000"
-                    android:minHeight="320dp"
-                    android:minLines="8"
-                    android:paddingTop="16dp"
-                    android:paddingBottom="20dp"
-                    android:scrollbars="none" />
+                    android:minHeight="120dp"
+                    android:minLines="3"
+                    android:scrollbars="vertical" />
 
             </com.google.android.material.textfield.TextInputLayout>
-
-            <!-- 默认仅显示摘要，展开后编辑图片、标签、文件夹和关联。 -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="20dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="18dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/memoPropertiesToggle"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="start|center_vertical"
-                        android:minHeight="48dp"
-                        android:text="@string/memo_properties_show"
-                        android:textAlignment="viewStart" />
-
-                    <TextView
-                        android:id="@+id/memoPropertiesSummary"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginEnd="16dp"
-                        android:layout_marginBottom="12dp"
-                        android:maxLines="3"
-                        android:text="@string/memo_properties_empty"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
-
-                    <LinearLayout
-                        android:id="@+id/memoPropertiesContent"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:paddingBottom="14dp"
-                        android:visibility="gone">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/memoImageButton"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:minHeight="48dp"
-                            android:text="@string/memo_image_add"
-                            app:cornerRadius="14dp" />
-
-                        <HorizontalScrollView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:scrollbars="none">
-
-                            <LinearLayout
-                                android:id="@+id/memoImageContainer"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal" />
-
-                        </HorizontalScrollView>
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/memoTagsLayout"
-                            style="@style/Widget.App.TextInputLayout.OutlinedBox"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:hint="@string/memo_tags_hint">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/memoTagsInput"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="text"
-                                android:maxLines="2" />
-
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/memoFolderLayout"
-                            style="@style/Widget.App.TextInputLayout.OutlinedBox"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:hint="@string/memo_folder_hint">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/memoFolderInput"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="text"
-                                android:maxLength="20"
-                                android:maxLines="1" />
-
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/memoLinkButton"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:minHeight="48dp"
-                            android:text="@string/memo_link_none"
-                            app:cornerRadius="14dp" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
 

@@ -60,6 +60,15 @@
 
             </LinearLayout>
 
+            <ImageButton
+                android:id="@+id/marqueeLandscape"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/marquee_landscape"
+                android:src="@drawable/ic_rotate_landscape"
+                app:tint="?attr/colorOnSurface" />
+
         </LinearLayout>
 
         <androidx.core.widget.NestedScrollView

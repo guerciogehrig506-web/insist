@@ -96,7 +96,9 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".MarqueeActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:exported="false"
+            android:screenOrientation="sensor"
             android:windowSoftInputMode="adjustResize" />
     </application>
     

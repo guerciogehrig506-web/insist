@@ -20,6 +20,9 @@ data class MemoItem(
     var folder: String = "",
     var locked: Boolean = false,
     var passwordHash: String = "",
+    var title: String = "",
+    var account: String = "",
+    var password: String = "",
 )
 
 data class SummaryItem(
@@ -72,10 +75,18 @@ class RecordStore(context: Context) {
                             folder = item.optString("folder"),
                             locked = item.optBoolean("locked", false),
                             passwordHash = item.optString("passwordHash"),
+                            title = item.optString("title"),
+                            account = item.optString("account"),
+                            password = item.optString("password"),
                         ),
                     )
                 }
-            }.sortedByDescending { it.updatedAt }.toMutableList()
+            }.sortedByDescending { it.updatedAt }.onEach { memo ->
+                // 旧版备忘升级为密码本：标题为空时用正文首行兜底，避免记录“消失”。
+                if (memo.title.isBlank() && memo.content.isNotBlank()) {
+                    memo.title = memo.content.lineSequence().first().take(40)
+                }
+            }.toMutableList()
         } catch (_: Exception) {
             mutableListOf()
         }
@@ -100,6 +111,9 @@ class RecordStore(context: Context) {
                     put("folder", memo.folder)
                     put("locked", memo.locked)
                     put("passwordHash", memo.passwordHash)
+                    put("title", memo.title)
+                    put("account", memo.account)
+                    put("password", memo.password)
                 },
             )
         }

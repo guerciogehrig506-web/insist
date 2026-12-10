@@ -114,7 +114,12 @@ class DeviceFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        refreshHandler.post(refreshRunnable)
+        // 每次进入设备页都重新播放入场填充动画（ViewPager2 切页时 Fragment 会经历
+        // STARTED -> RESUMED，因此这里能覆盖“再次进入”的场景）
+        progressRevealed = false
+        updateRealtime()
+        refreshHandler.removeCallbacks(refreshRunnable)
+        refreshHandler.postDelayed(refreshRunnable, REFRESH_INTERVAL_MS)
     }
 
     override fun onPause() {

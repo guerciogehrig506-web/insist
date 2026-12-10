@@ -1011,10 +1011,10 @@ class AiFragment : Fragment() {
         }
         root.addView(result)
         if (memoTargetEnabled && memoTargetConversationId == conversation.id) {
-            root.addView(actionView(if (memoSelectionStart >= 0) "替换选中内容" else "替换全文") {
+            root.addView(actionView("替换记录备注") {
                 updateMemoDraft(result.text.toString(), append = false)
             })
-            root.addView(actionView("追加到原正文草稿") {
+            root.addView(actionView("追加到记录备注") {
                 updateMemoDraft(result.text.toString(), append = true)
             })
         }
@@ -1048,83 +1048,30 @@ class AiFragment : Fragment() {
             toast("AI 结果不能为空")
             return
         }
-        val draftStore = MemoDraftStore(requireContext().applicationContext)
-        val previousDraft = draftStore.load(memoTargetId)
-        val memo = memoTargetId?.let { id -> recordStore.loadMemos().firstOrNull { it.id == id } }
-        val base = previousDraft ?: memo?.let {
-            MemoDraft(
-                content = it.content,
-                richHtml = it.richHtml,
-                tagsText = it.tags.joinToString("，"),
-                folder = it.folder,
-                imagePaths = it.imagePaths,
-                linkedDate = it.linkedDate,
-                linkedTaskId = it.linkedTaskId,
-                locked = it.locked,
-                passwordHash = it.passwordHash,
-                selectionStart = -1,
-                selectionEnd = -1,
-                scrollY = 0,
-                updatedAt = System.currentTimeMillis(),
-            )
-        } ?: MemoDraft(
-            content = memoOriginalFullText,
-            richHtml = "",
-            tagsText = "",
-            folder = "",
-            imagePaths = emptyList(),
-            linkedDate = null,
-            linkedTaskId = null,
-            locked = false,
-            passwordHash = "",
-            selectionStart = -1,
-            selectionEnd = -1,
-            scrollY = 0,
-            updatedAt = System.currentTimeMillis(),
-        )
-        val editable = if (base.richHtml.isNotBlank()) {
-            SpannableStringBuilder(Html.fromHtml(base.richHtml, Html.FROM_HTML_MODE_LEGACY))
-        } else {
-            SpannableStringBuilder(base.content)
-        }
-        if (memoOriginalFullText.isNotEmpty() && editable.toString() != memoOriginalFullText) {
-            toast("原正文已变化，为避免覆盖内容，请重新从备忘进入 AI 润色")
+        val targetId = memoTargetId ?: run {
+            toast("未找到目标记录")
             return
         }
-        if (append) {
-            if (editable.isNotEmpty()) editable.append("\n\n")
-            editable.append(result)
-        } else if (memoSelectionStart >= 0 && memoSelectionEnd > memoSelectionStart &&
-            memoSelectionEnd <= editable.length
-        ) {
-            editable.replace(memoSelectionStart, memoSelectionEnd, result)
-        } else {
-            editable.clear()
-            editable.append(result)
-        }
-        val cursor = editable.length
-        val updated = base.copy(
-            content = editable.toString(),
-            richHtml = Html.toHtml(
-                SpannableString(editable),
-                Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE,
-            ),
-            selectionStart = cursor,
-            selectionEnd = cursor,
-            updatedAt = System.currentTimeMillis(),
-        )
-        if (!draftStore.save(memoTargetId, updated)) {
-            toast("草稿保存失败，请复制结果后重试")
+        val memos = recordStore.loadMemos()
+        val memo = memos.firstOrNull { it.id == targetId } ?: run {
+            toast("目标记录已删除")
             return
         }
-        AppAlert.show(
-            binding.root,
-            "已更新备忘草稿；返回记录页并打开该备忘即可继续编辑",
-            R.string.undo,
-        ) {
-            if (previousDraft == null) draftStore.clear(memoTargetId)
-            else draftStore.save(memoTargetId, previousDraft)
-            toast("已撤销草稿修改")
+        val previous = memo.content
+        memo.content = if (append) {
+            listOf(previous.trim(), result).filter { it.isNotEmpty() }.joinToString("\n\n")
+        } else {
+            result
+        }
+        memo.updatedAt = System.currentTimeMillis()
+        recordStore.saveMemos(memos)
+        AppAlert.show(binding.root, "已更新记录备注", R.string.undo) {
+            val current = recordStore.loadMemos()
+            current.firstOrNull { it.id == targetId }?.let {
+                it.content = previous
+                recordStore.saveMemos(current)
+            }
+            toast("已撤销备注修改")
         }
     }
 
@@ -1213,7 +1160,13 @@ class AiFragment : Fragment() {
 
     private fun saveMemo(content: String, message: String = "已保存为新备忘") {
         val now = System.currentTimeMillis()
-        val memo = MemoItem(UUID.randomUUID().toString(), content.trim(), now, now)
+        val memo = MemoItem(
+            UUID.randomUUID().toString(),
+            content.trim(),
+            now,
+            now,
+            title = content.trim().lineSequence().firstOrNull()?.take(40).orEmpty(),
+        )
         val memos = recordStore.loadMemos()
         memos.add(0, memo)
         recordStore.saveMemos(memos)

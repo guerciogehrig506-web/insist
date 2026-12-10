@@ -334,6 +334,9 @@ class DataBackupManager(private val context: Context) {
                 folder = optionalString(item, "folder", "", path),
                 locked = false,
                 passwordHash = "",
+                title = optionalString(item, "title", "", path),
+                account = optionalString(item, "account", "", path),
+                password = optionalString(item, "password", "", path),
             )
         }
         return memos.values.toList()
@@ -509,6 +512,10 @@ class DataBackupManager(private val context: Context) {
         put("pinned", memo.pinned)
         put("deletedAt", memo.deletedAt ?: 0L)
         put("folder", memo.folder)
+        // 密码本字段：随普通备份导出，便于换机恢复账号密码。
+        put("title", memo.title)
+        put("account", memo.account)
+        put("password", memo.password)
         // 普通备份不携带附件、密码哈希或无法解锁的加密标记。
         put("locked", false)
     }
