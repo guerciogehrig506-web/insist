@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 默认主题：薄荷 × 绯樱 -->
-    <color name="brand_primary">#0B7A57</color>
+    <!-- 默认主题：薄荷 × 绯樱（低饱和浅柔薄荷） -->
+    <color name="brand_primary">#3E8670</color>
     <color name="brand_on_primary">#FFFFFF</color>
-    <color name="brand_primary_container">#CFF3E2</color>
-    <color name="brand_on_primary_container">#064532</color>
-    <color name="brand_surface">#F7FBF8</color>
+    <color name="brand_primary_container">#DCEFE7</color>
+    <color name="brand_on_primary_container">#123D2F</color>
+    <color name="brand_surface">#F6FAF8</color>
     <color name="brand_surface_container">#FFFFFF</color>
-    <color name="brand_on_surface">#121816</color>
-    <color name="brand_on_surface_variant">#5C6663</color>
-    <color name="brand_outline_variant">#E3E9E7</color>
-    <color name="progress_track">#E6ECEA</color>
+    <color name="brand_on_surface">#131816</color>
+    <color name="brand_on_surface_variant">#5E6B65</color>
+    <color name="brand_outline_variant">#E4ECE8</color>
+    <color name="progress_track">#E7EFEB</color>
     <color name="ripple_highlight">#14000000</color>
 
-    <color name="header_gradient_start">#0B7A57</color>
-    <color name="header_gradient_end">#064B36</color>
+    <color name="header_gradient_start">#3E8670</color>
+    <color name="header_gradient_end">#2A6353</color>
     <color name="header_on">#FFFFFF</color>
     <color name="header_on_variant">#CCFFFFFF</color>
 
@@ -37,27 +37,27 @@
     <color name="status_danger_bg">#FEE2E2</color>
     <color name="status_danger_fg">#991B1B</color>
 
-    <!-- 赤霞 × 深海 -->
-    <color name="sunset_primary">#C81E1E</color>
+    <!-- 藕粉 × 雾灰（低饱和灰粉，替代原深红） -->
+    <color name="sunset_primary">#96667C</color>
     <color name="sunset_on_primary">#FFFFFF</color>
-    <color name="sunset_primary_container">#FDE0E0</color>
-    <color name="sunset_on_primary_container">#5C0A0A</color>
-    <color name="sunset_surface">#FDF8F7</color>
+    <color name="sunset_primary_container">#F0E4E9</color>
+    <color name="sunset_on_primary_container">#3F2530</color>
+    <color name="sunset_surface">#FAF7F8</color>
     <color name="sunset_surface_container">#FFFFFF</color>
-    <color name="sunset_on_surface">#1A1110</color>
-    <color name="sunset_on_surface_variant">#6B5B5A</color>
-    <color name="sunset_outline_variant">#F0E3E1</color>
+    <color name="sunset_on_surface">#191314</color>
+    <color name="sunset_on_surface_variant">#6A5C61</color>
+    <color name="sunset_outline_variant">#EDE2E6</color>
 
-    <!-- 马卡龙粉 × 马卡龙蓝 -->
-    <color name="macaron_primary">#C2426E</color>
+    <!-- 马卡龙粉 × 马卡龙蓝（更通透） -->
+    <color name="macaron_primary">#C34F77</color>
     <color name="macaron_on_primary">#FFFFFF</color>
-    <color name="macaron_primary_container">#FDE3EB</color>
-    <color name="macaron_on_primary_container">#5C0F26</color>
-    <color name="macaron_surface">#FCF9FA</color>
+    <color name="macaron_primary_container">#FBE4ED</color>
+    <color name="macaron_on_primary_container">#54192C</color>
+    <color name="macaron_surface">#FDF9FB</color>
     <color name="macaron_surface_container">#FFFFFF</color>
     <color name="macaron_on_surface">#1B1417</color>
     <color name="macaron_on_surface_variant">#6B5E61</color>
-    <color name="macaron_outline_variant">#F2E7EA</color>
+    <color name="macaron_outline_variant">#F1E4E8</color>
 
     <!-- 深海蓝 × 柔奶白 -->
     <color name="ocean_primary">#0018A8</color>
@@ -69,17 +69,6 @@
     <color name="ocean_on_surface">#101322</color>
     <color name="ocean_on_surface_variant">#5A5F75</color>
     <color name="ocean_outline_variant">#E2E4F0</color>
-
-    <!-- 高级灰 × 荧光粉 -->
-    <color name="neonpink_primary">#3F3F46</color>
-    <color name="neonpink_on_primary">#FFFFFF</color>
-    <color name="neonpink_primary_container">#ECECEF</color>
-    <color name="neonpink_on_primary_container">#26262B</color>
-    <color name="neonpink_surface">#FAFAFA</color>
-    <color name="neonpink_surface_container">#FFFFFF</color>
-    <color name="neonpink_on_surface">#17171A</color>
-    <color name="neonpink_on_surface_variant">#5C5C63</color>
-    <color name="neonpink_outline_variant">#E4E4E8</color>
 
     <!-- 霓虹蓝 × 电光紫 -->
     <color name="neonblue_primary">#00767F</color>
@@ -93,16 +82,21 @@
     <color name="neonblue_outline_variant">#E0EEEF</color>
 
     <!-- 主题色块（配色库原始色） -->
-    <color name="swatch_mint_a">#72DB9E</color>
-    <color name="swatch_mint_b">#72DBD3</color>
-    <color name="swatch_sunset_a">#F02B2B</color>
-    <color name="swatch_sunset_b">#F0F02B</color>
-    <color name="swatch_macaron_a">#F8C3CD</color>
-    <color name="swatch_macaron_b">#A2D2FF</color>
+    <color name="swatch_mint_a">#9AD9B7</color>
+    <color name="swatch_mint_b">#A8DED6</color>
+    <color name="swatch_sunset_a">#C9A7B2</color>
+    <color name="swatch_sunset_b">#CFC7CA</color>
+    <color name="swatch_macaron_a">#FACDD6</color>
+    <color name="swatch_macaron_b">#B8DEFF</color>
     <color name="swatch_ocean_a">#0018A8</color>
     <color name="swatch_ocean_b">#F5F1E9</color>
-    <color name="swatch_neonpink_a">#808080</color>
-    <color name="swatch_neonpink_b">#FF1493</color>
     <color name="swatch_neonblue_a">#00F0FF</color>
     <color name="swatch_neonblue_b">#9D00FF</color>
+
+    <!-- 弹窗透感底：与各主题呼应的浅色半透明表面 -->
+    <color name="dialog_surface_mint">#F5F7FBF8</color>
+    <color name="dialog_surface_sunset">#F5FAF7F8</color>
+    <color name="dialog_surface_macaron">#F5FDF9FB</color>
+    <color name="dialog_surface_ocean">#F5F7F8FD</color>
+    <color name="dialog_surface_neonblue">#F5F6FCFD</color>
 </resources>

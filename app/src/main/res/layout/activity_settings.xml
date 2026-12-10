@@ -385,62 +385,6 @@
                         </com.google.android.material.card.MaterialCardView>
 
                         <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/themeNeonPink"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:clickable="true"
-                            android:focusable="true"
-                            app:cardBackgroundColor="?attr/colorSurface"
-                            app:cardCornerRadius="18dp"
-                            app:cardElevation="0dp"
-                            app:strokeColor="?attr/colorOutlineVariant"
-                            app:strokeWidth="1dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center"
-                                android:orientation="vertical"
-                                android:paddingTop="14dp"
-                                android:paddingBottom="12dp">
-
-                                <LinearLayout
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="horizontal">
-
-                                    <View
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:background="@drawable/bg_dot"
-                                        android:backgroundTint="@color/swatch_neonpink_a" />
-
-                                    <View
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:layout_marginStart="6dp"
-                                        android:background="@drawable/bg_dot"
-                                        android:backgroundTint="@color/swatch_neonpink_b" />
-
-                                </LinearLayout>
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:gravity="center"
-                                    android:minLines="2"
-                                    android:text="@string/theme_neonpink"
-                                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                                    android:textColor="?attr/colorOnSurface" />
-
-                            </LinearLayout>
-
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/themeNeonBlue"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -1370,6 +1314,7 @@
                         android:textColor="?attr/colorOnSurface" />
 
                     <TextView
+                        android:id="@+id/profileGroupSubtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"

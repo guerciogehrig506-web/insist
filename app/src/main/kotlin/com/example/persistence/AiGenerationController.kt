@@ -38,6 +38,8 @@ internal class AiGenerationController(
         userId: String,
         assistantId: String,
         messages: List<AiApiMessage>,
+        endpoint: String,
+        serviceName: String,
         model: String,
         temperature: Double,
         maxTokens: Int,
@@ -51,6 +53,8 @@ internal class AiGenerationController(
         notifyChanged(conversationId)
         request.call = client.streamChat(
             apiKey = apiKey,
+            endpoint = endpoint,
+            serviceName = serviceName,
             model = model,
             temperature = temperature,
             maxTokens = maxTokens,

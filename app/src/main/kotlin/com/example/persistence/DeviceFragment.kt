@@ -26,7 +26,7 @@ import com.example.persistence.databinding.ViewInfoRowBinding
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import android.animation.ValueAnimator
-import android.view.animation.LinearInterpolator
+import android.view.animation.PathInterpolator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -342,11 +342,10 @@ class DeviceFragment : Fragment() {
     }
 
     /**
-     * 进度条动画完全由我们的 ValueAnimator 驱动：
-     * - 每次数值变化时，取当前实际值作为起点，目标值作为终点；
-     * - 300ms 线性补间，逐帧调用 setProgressCompat(value, false) 更新，
-     *   彻底绕过 Material ProgressIndicator 内部的动画逻辑，实现"数值变化时
-     *   进度条慢慢往前填满"的旧版观感；
+     * 进度条动画完全由 ValueAnimator 驱动，并复用首页待办进度条的观感：
+     * - 采用与首页一致的 Material 标准减速曲线（先快后缓），不再线性匀速生硬跳变；
+     * - 每次数值变化时取当前动画位置作为起点，实现轻微“跟手”的连续过渡；
+     * - 逐帧 setProgressCompat(value, false)，避免 Material 内部动画被反复重置；
      * - 入场从 0 一次性补到目标值，后续仅在真正变化时才做动画。
      */
     private fun bindProgress(
@@ -369,7 +368,7 @@ class DeviceFragment : Fragment() {
         progressAnimators[indicator]?.cancel()
         val animator = ValueAnimator.ofInt(from, to)
         animator.duration = PROGRESS_ANIM_DURATION_MS.toLong()
-        animator.interpolator = LinearInterpolator()
+        animator.interpolator = PROGRESS_INTERPOLATOR
         animator.addUpdateListener { a ->
             indicator.setProgressCompat(a.animatedValue as Int, false)
         }
@@ -516,7 +515,10 @@ class DeviceFragment : Fragment() {
 
     private companion object {
         const val REFRESH_INTERVAL_MS = 3000L
-        const val PROGRESS_ANIM_DURATION_MS = 300
+        const val PROGRESS_ANIM_DURATION_MS = 520
+
+        /** 与 Material3 进度条一致的减速缓动：起步轻快、收尾柔和。 */
+        val PROGRESS_INTERPOLATOR = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
         const val SECTION_PREFERENCES = "device_sections"
         const val KEY_REALTIME_EXPANDED = "realtime_expanded"
         const val KEY_SYSTEM_EXPANDED = "system_expanded"

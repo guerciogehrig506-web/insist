@@ -20,6 +20,7 @@
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowLightStatusBar">true</item>
+    <item name="dialogSurface">@color/dialog_surface_mint</item>
     <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
   </style>
 
@@ -36,6 +37,30 @@
   <style name="ShapeAppearance.App.Avatar" parent="">
     <item name="cornerFamily">rounded</item>
     <item name="cornerSize">50%</item>
+  </style>
+
+  <!-- 弹窗输入框：无生硬边框、大圆角、柔和的填充底，聚焦时仅用主题色细描边 -->
+  <style name="Widget.App.TextInputLayout.Dialog" parent="Widget.Material3.TextInputLayout.FilledBox">
+    <item name="boxBackgroundColor">?attr/colorSurfaceContainerLow</item>
+    <item name="boxStrokeWidth">0dp</item>
+    <item name="boxStrokeWidthFocused">1dp</item>
+    <item name="boxStrokeColor">?attr/colorPrimary</item>
+    <item name="boxCornerRadiusTopStart">20dp</item>
+    <item name="boxCornerRadiusTopEnd">20dp</item>
+    <item name="boxCornerRadiusBottomStart">20dp</item>
+    <item name="boxCornerRadiusBottomEnd">20dp</item>
+  </style>
+
+  <!-- 弹窗内选择按钮：选中态为主题色柔填充，不再使用硬边框 -->
+  <style name="Widget.App.Button.Toggle.Soft" parent="Widget.Material3.Button">
+    <item name="android:textSize">14sp</item>
+    <item name="android:minWidth">0dp</item>
+    <item name="android:insetTop">0dp</item>
+    <item name="android:insetBottom">0dp</item>
+    <item name="android:textColor">@color/toggle_soft_text</item>
+    <item name="backgroundTint">@color/toggle_soft_bg</item>
+    <item name="strokeWidth">0dp</item>
+    <item name="cornerRadius">16dp</item>
   </style>
 
   <!-- 表单输入框：标签在框外上方，细边框，聚焦时主题色高亮 -->
@@ -137,8 +162,12 @@
     <item name="shapeAppearance">@style/ShapeAppearance.App.Dialog</item>
     <item name="shapeAppearanceOverlay">@style/ShapeAppearance.App.Dialog</item>
     <item name="android:windowAnimationStyle">@style/Animation.App.Dialog</item>
-    <item name="android:backgroundDimAmount">0.5</item>
+    <item name="android:backgroundDimAmount">0.42</item>
     <item name="buttonBarButtonStyle">@style/Widget.App.DialogButton</item>
+    <!-- 透感底：与主题呼应的浅色半透明表面 -->
+    <item name="colorSurfaceContainerHigh">?attr/dialogSurface</item>
+    <item name="colorSurfaceContainerHighest">?attr/dialogSurface</item>
+    <item name="backgroundTint">?attr/dialogSurface</item>
   </style>
 
   <!-- Miuix 风格弹窗：大圆角、缩放淡入、胶囊按钮 -->
@@ -175,6 +204,7 @@
     <item name="colorOnSurface">@color/sunset_on_surface</item>
     <item name="colorOnSurfaceVariant">@color/sunset_on_surface_variant</item>
     <item name="colorOutlineVariant">@color/sunset_outline_variant</item>
+    <item name="dialogSurface">@color/dialog_surface_sunset</item>
   </style>
 
   <!-- 马卡龙粉 × 马卡龙蓝 -->
@@ -196,6 +226,7 @@
     <item name="colorOnSurface">@color/macaron_on_surface</item>
     <item name="colorOnSurfaceVariant">@color/macaron_on_surface_variant</item>
     <item name="colorOutlineVariant">@color/macaron_outline_variant</item>
+    <item name="dialogSurface">@color/dialog_surface_macaron</item>
   </style>
 
   <!-- 深海蓝 × 柔奶白 -->
@@ -217,27 +248,7 @@
     <item name="colorOnSurface">@color/ocean_on_surface</item>
     <item name="colorOnSurfaceVariant">@color/ocean_on_surface_variant</item>
     <item name="colorOutlineVariant">@color/ocean_outline_variant</item>
-  </style>
-
-  <!-- 高级灰 × 荧光粉 -->
-  <style name="AppTheme.NeonPink" parent="Base.AppTheme">
-    <item name="colorPrimary">@color/neonpink_primary</item>
-    <item name="colorOnPrimary">@color/neonpink_on_primary</item>
-    <item name="colorPrimaryContainer">@color/neonpink_primary_container</item>
-    <item name="colorOnPrimaryContainer">@color/neonpink_on_primary_container</item>
-    <item name="colorSecondary">@color/neonpink_primary</item>
-    <item name="colorOnSecondary">@color/neonpink_on_primary</item>
-    <item name="colorSecondaryContainer">@color/neonpink_primary_container</item>
-    <item name="colorOnSecondaryContainer">@color/neonpink_on_primary_container</item>
-    <item name="android:colorBackground">@color/neonpink_surface</item>
-    <item name="colorSurface">@color/neonpink_surface</item>
-    <item name="colorSurfaceContainerLow">@color/neonpink_surface_container</item>
-    <item name="colorSurfaceContainer">@color/neonpink_surface_container</item>
-    <item name="colorSurfaceContainerHigh">@color/neonpink_surface_container</item>
-    <item name="colorSurfaceContainerHighest">@color/neonpink_surface_container</item>
-    <item name="colorOnSurface">@color/neonpink_on_surface</item>
-    <item name="colorOnSurfaceVariant">@color/neonpink_on_surface_variant</item>
-    <item name="colorOutlineVariant">@color/neonpink_outline_variant</item>
+    <item name="dialogSurface">@color/dialog_surface_ocean</item>
   </style>
 
   <!-- 霓虹蓝 × 电光紫 -->
@@ -259,6 +270,7 @@
     <item name="colorOnSurface">@color/neonblue_on_surface</item>
     <item name="colorOnSurfaceVariant">@color/neonblue_on_surface_variant</item>
     <item name="colorOutlineVariant">@color/neonblue_outline_variant</item>
+    <item name="dialogSurface">@color/dialog_surface_neonblue</item>
   </style>
 
 </resources>

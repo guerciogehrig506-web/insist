@@ -5,4 +5,7 @@
         <attr name="beamStrokeWidth" format="dimension" />
         <attr name="beamDuration" format="integer" />
     </declare-styleable>
+
+    <!-- 弹窗背景：与当前主题呼应的浅色半透明表面 -->
+    <attr name="dialogSurface" format="color" />
 </resources>

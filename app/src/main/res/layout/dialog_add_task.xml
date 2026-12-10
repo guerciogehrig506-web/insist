@@ -24,7 +24,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/dialogTaskTitleLayout"
-            style="@style/Widget.App.TextInputLayout.OutlinedBox"
+            style="@style/Widget.App.TextInputLayout.Dialog"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -52,7 +52,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/dialogSubtaskLayout"
-            style="@style/Widget.App.TextInputLayout.OutlinedBox"
+            style="@style/Widget.App.TextInputLayout.Dialog"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
@@ -90,7 +90,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/typeTaskButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -98,7 +98,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/typeHabitButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -108,7 +108,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/habitGoalLayout"
-            style="@style/Widget.App.TextInputLayout.OutlinedBox"
+            style="@style/Widget.App.TextInputLayout.Dialog"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -146,7 +146,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/repeatNoneButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -154,7 +154,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/repeatDailyButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -162,7 +162,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/repeatWeeklyButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -190,7 +190,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/priorityHighButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -198,7 +198,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/priorityMediumButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -206,7 +206,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/priorityLowButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -233,7 +233,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/categoryStudyButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -241,7 +241,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/categoryWorkButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -249,7 +249,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/categoryLifeButton"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Toggle.Soft"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -259,7 +259,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/dueLayout"
-            style="@style/Widget.App.TextInputLayout.OutlinedBox"
+            style="@style/Widget.App.TextInputLayout.Dialog"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -281,7 +281,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/reminderLayout"
-            style="@style/Widget.App.TextInputLayout.OutlinedBox"
+            style="@style/Widget.App.TextInputLayout.Dialog"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -316,7 +316,7 @@
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="@android:string/cancel"
-                app:cornerRadius="24dp" />
+                app:cornerRadius="20dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/addButton"
@@ -326,7 +326,7 @@
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="@string/add_task"
-                app:cornerRadius="24dp" />
+                app:cornerRadius="20dp" />
 
         </LinearLayout>
 

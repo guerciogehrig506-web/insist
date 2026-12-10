@@ -22,12 +22,6 @@ enum class AppTheme(
     SUNSET("sunset", R.style.AppTheme_Sunset, R.string.theme_sunset, R.color.swatch_sunset_a),
     MACARON("macaron", R.style.AppTheme_Macaron, R.string.theme_macaron, R.color.swatch_macaron_a),
     OCEAN("ocean", R.style.AppTheme_Ocean, R.string.theme_ocean, R.color.swatch_ocean_a),
-    NEON_PINK(
-        "neonpink",
-        R.style.AppTheme_NeonPink,
-        R.string.theme_neonpink,
-        R.color.swatch_neonpink_a,
-    ),
     NEON_BLUE(
         "neonblue",
         R.style.AppTheme_NeonBlue,
@@ -113,7 +107,8 @@ object AppSettings {
             "orange" -> AppTheme.SUNSET
             "indigo" -> AppTheme.OCEAN
             "cream" -> AppTheme.MACARON
-            "gray" -> AppTheme.NEON_PINK
+            // 旧的“高级灰 × 荧光粉”主题已被移除，回落到当前默认薄荷主题
+            "gray", "neonpink" -> AppTheme.MINT
             else -> null
         }
 

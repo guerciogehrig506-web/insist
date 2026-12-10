@@ -81,7 +81,6 @@ class ProfileFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.profileContact.text = resources.getStringArray(R.array.encouragement_quotes).random()
         setupOverview()
         setupAvatar()
         loadProfile()
@@ -108,6 +107,9 @@ class ProfileFragment : Fragment() {
 
     private fun setupOverview() {
         binding.settingsButton.setOnClickListener { openSettings() }
+        // 核心资料直接展示在“我的”页，点击头部即可进入资料编辑入口
+        binding.profileHeaderCard.setOnClickListener { openSettings(SettingsActivity.EXPAND_PROFILE) }
+        binding.profileHeaderCard.contentDescription = getString(R.string.profile_edit_hint)
         binding.rangeWeek.setOnClickListener { selectRange(Range.WEEK) }
         binding.rangeMonth.setOnClickListener { selectRange(Range.MONTH) }
         binding.rangeYear.setOnClickListener { selectRange(Range.YEAR) }
@@ -286,7 +288,7 @@ class ProfileFragment : Fragment() {
                 setImageResource(R.drawable.ic_achievement_lock)
                 imageTintList = ColorStateList.valueOf(onSurfaceVariant)
                 contentDescription = getString(R.string.badge_locked)
-                alpha = 0.6f
+                alpha = 0.8f
                 layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
             })
         }
@@ -426,6 +428,36 @@ class ProfileFragment : Fragment() {
         binding.profileName.text = nickname.ifEmpty { getString(R.string.profile_name_placeholder) }
         binding.avatarInitial.text = nickname.firstOrNull()?.uppercaseChar()?.toString()
             ?: getString(R.string.avatar_placeholder)
+
+        val gender = profilePreferences.getString(KEY_GENDER, "").orEmpty().trim()
+        val birthday = profilePreferences.getString(KEY_BIRTHDAY, "").orEmpty().trim()
+        val bio = profilePreferences.getString(KEY_BIO, "").orEmpty().trim()
+        binding.profileContact.text = bio.ifEmpty {
+            resources.getStringArray(R.array.encouragement_quotes).random()
+        }
+
+        val meta = buildList {
+            if (gender.isNotEmpty()) add(gender)
+            if (birthday.isNotEmpty()) {
+                add(birthday)
+                ageFromBirthday(birthday)?.let { add(getString(R.string.profile_age, it)) }
+            }
+        }
+        binding.profileMeta.text = meta.joinToString(" · ")
+        binding.profileMeta.visibility = if (meta.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    /** 由 yyyy-MM-dd 生日计算周岁，格式不合法时返回 null。 */
+    private fun ageFromBirthday(birthday: String): Int? {
+        val date = runCatching {
+            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply { isLenient = false }
+                .parse(birthday)
+        }.getOrNull() ?: return null
+        val birth = Calendar.getInstance().apply { time = date }
+        val now = Calendar.getInstance()
+        var age = now.get(Calendar.YEAR) - birth.get(Calendar.YEAR)
+        if (now.get(Calendar.DAY_OF_YEAR) < birth.get(Calendar.DAY_OF_YEAR)) age--
+        return age.takeIf { it in 0..150 }
     }
 
     private fun saveAvatar(bytes: ByteArray) {
@@ -463,5 +495,8 @@ class ProfileFragment : Fragment() {
         const val PREFERENCES_NAME = "user_profile"
         const val AVATAR_FILE_NAME = "avatar.jpg"
         const val KEY_NICKNAME = "nickname"
+        const val KEY_GENDER = "gender"
+        const val KEY_BIRTHDAY = "birthday"
+        const val KEY_BIO = "bio"
     }
 }

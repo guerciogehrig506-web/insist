@@ -244,7 +244,6 @@ class SettingsActivity : AppCompatActivity() {
         binding.themeSunset.setOnClickListener { selectTheme(AppTheme.SUNSET) }
         binding.themeMacaron.setOnClickListener { selectTheme(AppTheme.MACARON) }
         binding.themeOcean.setOnClickListener { selectTheme(AppTheme.OCEAN) }
-        binding.themeNeonPink.setOnClickListener { selectTheme(AppTheme.NEON_PINK) }
         binding.themeNeonBlue.setOnClickListener { selectTheme(AppTheme.NEON_BLUE) }
     }
 
@@ -270,7 +269,6 @@ class SettingsActivity : AppCompatActivity() {
             binding.themeSunset to AppTheme.SUNSET,
             binding.themeMacaron to AppTheme.MACARON,
             binding.themeOcean to AppTheme.OCEAN,
-            binding.themeNeonPink to AppTheme.NEON_PINK,
             binding.themeNeonBlue to AppTheme.NEON_BLUE,
         )
         options.forEach { (card, value) ->
@@ -518,6 +516,15 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun loadProfile() {
+        val nickname = profilePreferences.getString(KEY_NICKNAME, "").orEmpty().trim()
+        val gender = profilePreferences.getString(KEY_GENDER, "").orEmpty().trim()
+        val birthday = profilePreferences.getString(KEY_BIRTHDAY, "").orEmpty().trim()
+        val summary = listOf(nickname, gender, birthday)
+            .filter { it.isNotEmpty() }
+            .joinToString(" · ")
+        binding.profileGroupSubtitle.text = summary.ifEmpty {
+            getString(R.string.settings_profile_subtitle)
+        }
         with(binding) {
             nicknameInput.setText(profilePreferences.getString(KEY_NICKNAME, ""))
             genderInput.setText(profilePreferences.getString(KEY_GENDER, ""), false)
@@ -547,6 +554,13 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         updateBmi()
+        binding.profileGroupSubtitle.text = listOf(
+            binding.nicknameInput.text.toString().trim(),
+            binding.genderInput.text.toString().trim(),
+            binding.birthdayInput.text.toString().trim(),
+        ).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty {
+            getString(R.string.settings_profile_subtitle)
+        }
         AppAlert.show(binding.root, R.string.profile_saved)
     }
 

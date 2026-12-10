@@ -15,6 +15,37 @@ import javax.net.ssl.SSLException
 
 internal data class AiApiMessage(val role: String, val content: String)
 
+/** 支持多服务商切换：不同厂商使用各自的 Base URL、模型列表与 API Key。 */
+internal enum class AiProvider(
+    val id: String,
+    val label: String,
+    val baseUrl: String,
+    val defaultModel: String,
+    val models: List<String>,
+) {
+    DEEPSEEK(
+        id = "deepseek",
+        label = "DeepSeek",
+        baseUrl = "https://api.deepseek.com/v1",
+        defaultModel = "deepseek-chat",
+        models = listOf("deepseek-chat", "deepseek-reasoner"),
+    ),
+    OPENAI(
+        id = "openai",
+        label = "GPT",
+        baseUrl = "https://api.openai.com/v1",
+        defaultModel = "gpt-4o-mini",
+        models = listOf("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"),
+    );
+
+    val endpoint: String get() = "$baseUrl/chat/completions"
+
+    companion object {
+        fun fromId(id: String?): AiProvider =
+            entries.firstOrNull { it.id == id } ?: DEEPSEEK
+    }
+}
+
 internal enum class AiApiErrorType {
     CANCELLED,
     NETWORK,
@@ -43,18 +74,29 @@ internal class AiApiClient {
     }
 
     private val executor: ExecutorService = Executors.newCachedThreadPool { runnable ->
-        Thread(runnable, "ai-deepseek").apply { isDaemon = true }
+        Thread(runnable, "ai-service").apply { isDaemon = true }
     }
 
     fun streamChat(
         apiKey: String,
+        endpoint: String,
+        serviceName: String,
         model: String,
         temperature: Double,
         maxTokens: Int,
         messages: List<AiApiMessage>,
         listener: Listener,
     ): Call {
-        val call = StreamCall(apiKey, model, temperature, maxTokens, messages, listener)
+        val call = StreamCall(
+            apiKey,
+            endpoint,
+            serviceName,
+            model,
+            temperature,
+            maxTokens,
+            messages,
+            listener,
+        )
         call.future = executor.submit(call)
         return call
     }
@@ -65,6 +107,8 @@ internal class AiApiClient {
 
     private inner class StreamCall(
         private val apiKey: String,
+        private val endpoint: String,
+        private val serviceName: String,
         private val model: String,
         private val temperature: Double,
         private val maxTokens: Int,
@@ -91,7 +135,12 @@ internal class AiApiClient {
             } catch (error: SocketTimeoutException) {
                 listener.onError(AiApiException(AiApiErrorType.TIMEOUT, "连接或响应超时，请检查网络后重试"))
             } catch (error: UnknownHostException) {
-                listener.onError(AiApiException(AiApiErrorType.NETWORK, "无法连接 DeepSeek，请检查网络或 DNS"))
+                listener.onError(
+                    AiApiException(
+                        AiApiErrorType.NETWORK,
+                        "无法连接 $serviceName，请检查网络或 DNS",
+                    ),
+                )
             } catch (error: SSLException) {
                 listener.onError(AiApiException(AiApiErrorType.NETWORK, "安全连接失败，请检查系统时间与网络"))
             } catch (error: IOException) {
@@ -123,7 +172,7 @@ internal class AiApiClient {
                     }
                 })
             }
-            val http = URL(API_URL).openConnection() as HttpURLConnection
+            val http = URL(endpoint).openConnection() as HttpURLConnection
             connection = http
             http.requestMethod = "POST"
             http.connectTimeout = 20_000
@@ -181,7 +230,7 @@ internal class AiApiClient {
             json.optJSONObject("error")?.let { error ->
                 throw AiApiException(
                     AiApiErrorType.SERVER,
-                    error.optString("message").ifBlank { "DeepSeek 返回错误" }.take(180),
+                    error.optString("message").ifBlank { "$serviceName 返回错误" }.take(180),
                 )
             }
             val choice = json.optJSONArray("choices")?.optJSONObject(0)
@@ -209,7 +258,7 @@ internal class AiApiClient {
                 429 -> AiApiException(AiApiErrorType.RATE_LIMIT, "请求过于频繁或额度不足，请稍后重试")
                 in 500..599 -> AiApiException(
                     AiApiErrorType.SERVER,
-                    "DeepSeek 服务暂时不可用（HTTP $code），请稍后重试",
+                    "$serviceName 服务暂时不可用（HTTP $code），请稍后重试",
                 )
                 else -> AiApiException(
                     AiApiErrorType.SERVER,
@@ -221,7 +270,4 @@ internal class AiApiClient {
 
     private enum class EventResult { EMPTY, CONTENT, DONE }
 
-    private companion object {
-        const val API_URL = "https://api.deepseek.com/chat/completions"
-    }
 }

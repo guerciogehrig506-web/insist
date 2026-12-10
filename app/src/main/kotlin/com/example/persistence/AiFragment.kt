@@ -27,6 +27,7 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.core.content.edit
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -52,6 +53,10 @@ class AiFragment : Fragment() {
         requireContext().applicationContext.getSharedPreferences(AI_PREFERENCES, Context.MODE_PRIVATE)
     }
     private val generation by lazy { AiGenerationController(chatStore, AiApiClient()) }
+
+    private val selectedProvider: AiProvider
+        get() = AiProvider.fromId(preferences.getString(KEY_PROVIDER, null))
+    private var updatingProvider = false
 
     private lateinit var messageAdapter: AiMessageAdapter
     private lateinit var conversationAdapter: AiConversationAdapter
@@ -130,7 +135,7 @@ class AiFragment : Fragment() {
             showHome()
         }
         // 读取会触发旧明文 Key 的加密迁移。
-        runCatching { keyStore.loadKey() }
+        runCatching { keyStore.loadKey(selectedProvider) }
         refreshStatus()
     }
 
@@ -166,6 +171,21 @@ class AiFragment : Fragment() {
         binding.apiKeyButton.setOnClickListener { showApiKeyDialog() }
         binding.settingsButton.setOnClickListener { showSettings() }
         binding.newChatButton.setOnClickListener { createAndOpen(AiScene.FREE) }
+        binding.modelNameButton.setOnClickListener { showModelPicker() }
+        binding.modelProviderGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked || updatingProvider) return@addOnButtonCheckedListener
+            val provider = if (checkedId == R.id.providerGptButton) {
+                AiProvider.OPENAI
+            } else {
+                AiProvider.DEEPSEEK
+            }
+            if (provider == selectedProvider) return@addOnButtonCheckedListener
+            preferences.edit { putString(KEY_PROVIDER, provider.id) }
+            refreshModelCard()
+            refreshStatus()
+            toast("已切换到 ${provider.label}")
+        }
+        refreshModelCard()
         val scenes = AiScene.entries
         val sceneColumns = if (resources.configuration.screenWidthDp < 360) 1 else 2
         binding.sceneGrid.columnCount = sceneColumns
@@ -331,15 +351,97 @@ class AiFragment : Fragment() {
 
     private fun refreshStatus() {
         if (_binding == null) return
-        val hasKey = keyStore.hasKey()
+        val provider = selectedProvider
+        val hasKey = keyStore.hasKey(provider)
+        val model = modelFor(provider)
         binding.assistantStatus.text = when {
             generation.activeCount() > 0 -> "请求中 · ${generation.activeCount()} 个会话，可返回继续查看"
-            !hasKey -> getString(R.string.ai_status_no_key)
+            !hasKey -> "未配置 ${provider.label} Key · 配置后即可开始"
             !isOnline() -> "离线 · 本地会话与草稿仍可使用"
-            preferences.getBoolean(KEY_CONNECTED, false) -> "已连接 · DeepSeek"
-            else -> "Key 已配置 · 等待首次连接"
+            preferences.getBoolean(connectedKey(provider), false) ->
+                "已连接 · ${provider.label} · $model"
+            else -> "${provider.label} Key 已配置 · 等待首次连接"
         }
         binding.apiKeyButton.text = if (hasKey) "更换 Key" else "配置 Key"
+        binding.modelNameButton.text = model
+    }
+
+    /** 同步模型卡的选中态与当前模型名称。 */
+    private fun refreshModelCard() {
+        if (_binding == null) return
+        updatingProvider = true
+        binding.modelProviderGroup.check(
+            if (selectedProvider == AiProvider.OPENAI) {
+                R.id.providerGptButton
+            } else {
+                R.id.providerDeepSeekButton
+            },
+        )
+        updatingProvider = false
+        binding.modelNameButton.text = modelFor(selectedProvider)
+    }
+
+    private fun modelFor(provider: AiProvider): String {
+        val saved = preferences.getString(modelKey(provider), null)
+            ?: if (provider == AiProvider.DEEPSEEK) preferences.getString(KEY_MODEL, null) else null
+        return saved?.trim()?.takeIf { it.isNotEmpty() } ?: provider.defaultModel
+    }
+
+    private fun modelKey(provider: AiProvider) = "model_${provider.id}"
+
+    private fun connectedKey(provider: AiProvider) = "connected_${provider.id}"
+
+    /** 模型选择：内置常用模型，也支持填写自定义模型名。 */
+    private fun showModelPicker() {
+        val provider = selectedProvider
+        val options = provider.models.toMutableList().apply { add(getString(R.string.ai_model_custom)) }
+        val currentIndex = provider.models.indexOf(modelFor(provider))
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("${provider.label} 模型")
+            .setSingleChoiceItems(options.toTypedArray(), currentIndex) { dialog, which ->
+                if (which >= provider.models.size) {
+                    dialog.dismiss()
+                    showCustomModelDialog(provider)
+                } else {
+                    saveModel(provider, provider.models[which])
+                    dialog.dismiss()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showCustomModelDialog(provider: AiProvider) {
+        val input = EditText(requireContext()).apply {
+            hint = getString(R.string.ai_model_custom_title)
+            setText(modelFor(provider))
+            setSelection(text.length)
+            maxLines = 1
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("${provider.label} 自定义模型")
+            .setView(input)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isEmpty() || name.length > 80) {
+                    toast("请输入有效模型名称")
+                } else {
+                    saveModel(provider, name)
+                }
+            }
+            .show()
+    }
+
+    private fun saveModel(provider: AiProvider, model: String) {
+        preferences.edit {
+            putString(modelKey(provider), model)
+            remove(connectedKey(provider))
+        }
+        refreshModelCard()
+        refreshStatus()
+        toast("已切换到 $model")
     }
 
     private fun renderChat(scrollToBottom: Boolean = false) {
@@ -390,11 +492,14 @@ class AiFragment : Fragment() {
         val updated = currentConversation() ?: return
         val messages = buildApiMessages(updated, request.second.id)
         val settings = loadModelSettings()
+        val provider = selectedProvider
         generation.start(
             conversationId = updated.id,
             userId = request.first.id,
             assistantId = request.second.id,
             messages = messages,
+            endpoint = provider.endpoint,
+            serviceName = provider.label,
             model = settings.model,
             temperature = settings.temperature,
             maxTokens = settings.maxTokens,
@@ -420,11 +525,14 @@ class AiFragment : Fragment() {
         val request = chatStore.prepareRetry(conversation.id, user.id, assistant?.id) ?: return
         val updated = currentConversation() ?: return
         val settings = loadModelSettings()
+        val provider = selectedProvider
         generation.start(
             conversationId = conversation.id,
             userId = request.first.id,
             assistantId = request.second.id,
             messages = buildApiMessages(updated, request.second.id),
+            endpoint = provider.endpoint,
+            serviceName = provider.label,
             model = settings.model,
             temperature = settings.temperature,
             maxTokens = settings.maxTokens,
@@ -681,10 +789,16 @@ class AiFragment : Fragment() {
     }
 
     private fun showApiKeyDialog() {
+        val provider = selectedProvider
+        val hasKey = keyStore.hasKey(provider)
         val dialogBinding = DialogApiKeyBinding.inflate(layoutInflater)
-        dialogBinding.apiKeyInputLayout.hint = if (keyStore.hasKey()) "输入新 API Key 以替换" else "DeepSeek API Key"
+        dialogBinding.apiKeyInputLayout.hint = if (hasKey) {
+            "输入新的 ${provider.label} API Key"
+        } else {
+            "${provider.label} API Key"
+        }
         val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.ai_api_key_title)
+            .setTitle(getString(R.string.ai_api_key_title) + " · " + provider.label)
             .setView(dialogBinding.root)
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton("清除 Key", null)
@@ -697,8 +811,8 @@ class AiFragment : Fragment() {
                     dialogBinding.apiKeyInputLayout.error = "请输入新 Key；如需移除请点“清除 Key”"
                     return@setOnClickListener
                 }
-                runCatching { keyStore.saveKey(key) }.onSuccess {
-                    preferences.edit().remove(KEY_CONNECTED).apply()
+                runCatching { keyStore.saveKey(provider, key) }.onSuccess {
+                    preferences.edit { remove(connectedKey(provider)) }
                     dialog.dismiss()
                     refreshStatus()
                     toast(R.string.ai_api_key_saved)
@@ -707,11 +821,11 @@ class AiFragment : Fragment() {
                 }
             }
             dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                keyStore.clearKey()
-                preferences.edit().remove(KEY_CONNECTED).apply()
+                keyStore.clearKey(provider)
+                preferences.edit { remove(connectedKey(provider)) }
                 dialog.dismiss()
                 refreshStatus()
-                toast("API Key 与加密密文均已清除")
+                toast("${provider.label} API Key 与加密密文均已清除")
             }
         }
         dialog.show()
@@ -720,7 +834,7 @@ class AiFragment : Fragment() {
     private fun showSettings() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("AI 设置")
-            .setItems(arrayOf("API Key 配置", "模型参数", "隐私说明", "清空全部会话")) { _, which ->
+            .setItems(arrayOf("模型与 API Key", "模型参数", "隐私说明", "清空全部会话")) { _, which ->
                 when (which) {
                     0 -> showApiKeyDialog()
                     1 -> showModelDialog()
@@ -732,9 +846,10 @@ class AiFragment : Fragment() {
     }
 
     private fun showModelDialog() {
+        val provider = selectedProvider
         val settings = loadModelSettings()
         val root = verticalContainer()
-        val model = plainInput("模型（如 deepseek-chat）", settings.model)
+        val model = plainInput("模型（默认 ${provider.defaultModel}）", settings.model)
         val temperature = plainInput("温度 0.0–2.0", settings.temperature.toString()).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
@@ -745,7 +860,7 @@ class AiFragment : Fragment() {
         root.addView(temperature)
         root.addView(maxTokens)
         val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("DeepSeek 模型参数")
+            .setTitle("${provider.label} 模型参数")
             .setView(root)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.save, null)
@@ -760,12 +875,15 @@ class AiFragment : Fragment() {
                     temp == null || temp !in 0.0..2.0 -> temperature.error = "温度应在 0.0–2.0 之间"
                     tokens == null || tokens !in 256..8192 -> maxTokens.error = "Token 应在 256–8192 之间"
                     else -> {
-                        preferences.edit()
-                            .putString(KEY_MODEL, modelName)
-                            .putFloat(KEY_TEMPERATURE, temp.toFloat())
-                            .putInt(KEY_MAX_TOKENS, tokens)
-                            .apply()
+                        preferences.edit {
+                            putString(modelKey(provider), modelName)
+                            putFloat(KEY_TEMPERATURE, temp.toFloat())
+                            putInt(KEY_MAX_TOKENS, tokens)
+                            remove(connectedKey(provider))
+                        }
                         dialog.dismiss()
+                        refreshModelCard()
+                        refreshStatus()
                         toast("模型参数已保存")
                     }
                 }
@@ -778,7 +896,7 @@ class AiFragment : Fragment() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("AI 隐私说明")
             .setMessage(
-                "服务商：DeepSeek。\n\n" +
+                "服务商：DeepSeek 或 GPT（当前为 ${selectedProvider.label}），可在模型设置中切换。\n\n" +
                     "发送内容：你的消息、当前场景 Prompt，以及你明确选择的任务、习惯、日期范围总结或外部上下文。默认不附带任何本地数据；输入区会显示附带条数。加密备忘不会被自动读取。\n\n" +
                     "本地存储：会话、草稿与场景选择以 JSON 保存在应用私有目录。API Key 使用 Android Keystore AES/GCM 加密，不进入 AI 备份。\n\n" +
                     "清除方式：可删除单条消息或会话，也可在 AI 设置中清空全部会话；API Key 弹窗可单独清除 Key。\n\n" +
@@ -812,18 +930,18 @@ class AiFragment : Fragment() {
     )
 
     private fun loadModelSettings() = AiModelSettings(
-        model = preferences.getString(KEY_MODEL, DEFAULT_MODEL).orEmpty().ifBlank { DEFAULT_MODEL },
+        model = modelFor(selectedProvider),
         temperature = preferences.getFloat(KEY_TEMPERATURE, DEFAULT_TEMPERATURE).toDouble()
             .coerceIn(0.0, 2.0),
         maxTokens = preferences.getInt(KEY_MAX_TOKENS, DEFAULT_MAX_TOKENS).coerceIn(256, 8192),
     )
 
     private fun loadApiKeyOrShow(): String? {
-        val result = runCatching { keyStore.loadKey() }
+        val result = runCatching { keyStore.loadKey(selectedProvider) }
         val key = result.getOrNull().orEmpty()
         if (result.isFailure) toast("无法读取加密 Key，请清除后重新配置")
         if (key.isEmpty()) {
-            toast(R.string.ai_api_key_missing)
+            toast("请先填写 ${selectedProvider.label} API Key")
             showApiKeyDialog()
             return null
         }
@@ -831,11 +949,12 @@ class AiFragment : Fragment() {
     }
 
     private fun markConnectionSucceeded(conversationId: String) {
-        if (preferences.getBoolean(KEY_CONNECTED, false)) return
+        val provider = selectedProvider
+        if (preferences.getBoolean(connectedKey(provider), false)) return
         val succeeded = chatStore.getConversation(conversationId)?.messages?.any {
             it.role == "assistant" && it.status == AiMessageStatus.DONE && it.content.isNotBlank()
         } == true
-        if (succeeded) preferences.edit().putBoolean(KEY_CONNECTED, true).apply()
+        if (succeeded) preferences.edit { putBoolean(connectedKey(provider), true) }
     }
 
     private fun isOnline(): Boolean {
@@ -1291,11 +1410,10 @@ class AiFragment : Fragment() {
         private const val STATE_MESSAGE_LIMIT = "ai_message_limit"
         private const val STATE_MEMO_TARGET_CONVERSATION = "ai_memo_target_conversation"
         private const val AI_PREFERENCES = "ai_settings"
+        private const val KEY_PROVIDER = "model_provider"
         private const val KEY_MODEL = "model"
         private const val KEY_TEMPERATURE = "temperature"
         private const val KEY_MAX_TOKENS = "max_tokens"
-        private const val KEY_CONNECTED = "deepseek_connected"
-        private const val DEFAULT_MODEL = "deepseek-chat"
         private const val DEFAULT_TEMPERATURE = 0.7f
         private const val DEFAULT_MAX_TOKENS = 2048
         private const val INITIAL_MESSAGE_LIMIT = 50
