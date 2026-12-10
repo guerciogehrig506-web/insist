@@ -20,6 +20,13 @@
         android:orientation="horizontal">
 
         <TextView
+            android:layout_width="36dp"
+            android:layout_height="wrap_content"
+            android:text="@string/memo_label_platform"
+            android:textSize="11sp"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <TextView
             android:id="@+id/memoTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -59,6 +66,13 @@
         android:orientation="horizontal">
 
         <TextView
+            android:layout_width="36dp"
+            android:layout_height="wrap_content"
+            android:text="@string/memo_label_account"
+            android:textSize="11sp"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <TextView
             android:id="@+id/memoAccount"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -87,6 +101,13 @@
         android:layout_marginTop="2dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="36dp"
+            android:layout_height="wrap_content"
+            android:text="@string/memo_label_password"
+            android:textSize="11sp"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
         <TextView
             android:id="@+id/memoPassword"

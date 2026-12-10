@@ -1,9 +1,14 @@
 package com.example.persistence
 
 import android.content.Context
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
+import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +16,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
@@ -36,6 +42,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 
 class TodayFragment : Fragment() {
     private var _binding: FragmentTodayBinding? = null
@@ -180,6 +189,7 @@ class TodayFragment : Fragment() {
         super.onResume()
         clockHandler.removeCallbacks(clockRunnable)
         clockHandler.post(clockRunnable)
+        bindWeather()
     }
 
     override fun onPause() {
@@ -194,10 +204,13 @@ class TodayFragment : Fragment() {
         ).format(Date())
 
         val greeting = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-            in 5..10 -> "早上好"
-            in 11..13 -> "中午好"
-            in 14..17 -> "下午好"
-            else -> "晚上好"
+            in 0..4 -> "夜深了，早点休息"
+            in 5..7 -> "清晨好，慢慢来"
+            in 8..10 -> "早上好，今天也加油"
+            in 11..13 -> "中午好，记得吃饭"
+            in 14..17 -> "下午好，伸个懒腰吧"
+            in 18..21 -> "晚上好，今天辛苦了"
+            else -> "夜深了，别太累"
         }
         val nickname = requireContext().getSharedPreferences(
             "user_profile",
@@ -208,6 +221,81 @@ class TodayFragment : Fragment() {
         } else {
             "$greeting，$nickname"
         }
+    }
+
+    /** 只有用户已经授予定位权限时才读取位置并请求天气；否则保持隐藏。 */
+    private fun bindWeather() {
+        val ctx = context ?: return
+        val granted = ContextCompat.checkSelfPermission(
+            ctx,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
+            ctx,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            binding.todayWeather.visibility = View.GONE
+            return
+        }
+        val root = binding.root
+        binding.todayWeather.visibility = View.GONE
+        Thread {
+            val text = fetchLocalWeather()
+            root.post {
+                if (_binding == null) return@post
+                binding.todayWeather.text = text.orEmpty()
+                binding.todayWeather.visibility =
+                    if (text.isNullOrBlank()) View.GONE else View.VISIBLE
+            }
+        }.start()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun fetchLocalWeather(): String? {
+        val ctx = context ?: return null
+        return runCatching {
+            val manager = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val location = manager.getProviders(true)
+                .mapNotNull { provider ->
+                    runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+                }
+                .maxByOrNull { it.time }
+                ?: return null
+            val url = URL(
+                "https://api.open-meteo.com/v1/forecast" +
+                    "?latitude=${location.latitude}&longitude=${location.longitude}" +
+                    "&current=temperature_2m,weather_code&timezone=auto",
+            )
+            val connection = url.openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 6000
+                connection.readTimeout = 6000
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                val current = JSONObject(body).getJSONObject("current")
+                val temperature = current.getDouble("temperature_2m").toInt()
+                val description = weatherDescription(current.getInt("weather_code"))
+                "当地 · $description $temperature°"
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrNull()
+    }
+
+    private fun weatherDescription(code: Int): String = when (code) {
+        0 -> "晴"
+        1 -> "大部晴朗"
+        2 -> "多云"
+        3 -> "阴"
+        45, 48 -> "雾"
+        51, 53, 55 -> "毛毛雨"
+        56, 57, 66, 67 -> "冻雨"
+        61, 63, 65 -> "雨"
+        71, 73, 75 -> "雪"
+        77 -> "雪粒"
+        80, 81, 82 -> "阵雨"
+        85, 86 -> "阵雪"
+        95, 96, 99 -> "雷阵雨"
+        else -> "天气未知"
     }
 
     private fun setupQuickAdd() {
@@ -624,9 +712,18 @@ class TodayFragment : Fragment() {
             )
         }
         dialog.show()
+        dialog.window?.let { window ->
+            window.setBackgroundDrawableResource(R.drawable.bg_dialog_surface)
+            window.setDimAmount(0.32f)
+            window.decorView.elevation = 24f
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val params = window.attributes
+                params.blurBehindRadius = 32
+                params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                window.attributes = params
+            }
+        }
     }
-
-    /** 先选日期再选时间，组成截止时间；编辑时回填原日期与时间。 */
     private fun showDueDateTimePicker(initialAt: Long? = null, onPicked: (Long) -> Unit) {
         val localInitial = initialAt?.let {
             Calendar.getInstance().apply { timeInMillis = it }

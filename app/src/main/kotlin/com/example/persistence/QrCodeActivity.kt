@@ -14,7 +14,6 @@ import android.provider.MediaStore
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.GridLayout
 import android.widget.Spinner
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -28,18 +27,15 @@ import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
 /**
- * 离线二维码 / 条形码生成器。
- * - 内容类型：文本 / URL / Wi-Fi（仅二维码页）
- * - 条形码：CODE128 / CODE39 / CODE93 / EAN / UPC / ITF / MSI / Codabar 等
+ * 离线二维码生成器。
+ * - 内容类型：文本 / URL / Wi-Fi
  * - 配色：墨黑 / 靛蓝 / 松绿，纯色或渐变两种渲染
  */
 class QrCodeActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityQrCodeBinding
 
-    private var currentTab = Tab.QR
     private var qrType = QrType.TEXT
-    private var barcodeFormatIndex = 0
     private var colorScheme = ColorScheme.INK
     private var gradientEnabled = false
 
@@ -56,11 +52,8 @@ class QrCodeActivity : AppCompatActivity() {
         binding = ActivityQrCodeBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        setupTabs()
         setupContentType()
         setupTextInput()
-        setupBarcodeFormatButtons()
-        setupBarcodeInput()
         setupWifiInputs()
         setupColorScheme()
         setupGradientToggle()
@@ -76,27 +69,6 @@ class QrCodeActivity : AppCompatActivity() {
 
     private fun setupTopBar() {
         binding.qrBack.setOnClickListener { finish() }
-    }
-
-    private fun setupTabs() {
-        binding.qrTab.addTab(
-            binding.qrTab.newTab().setText(getString(R.string.qr_title_qr_short)),
-        )
-        binding.qrTab.addTab(
-            binding.qrTab.newTab().setText(getString(R.string.qr_title_barcode_short)),
-        )
-        binding.qrTab.addOnTabSelectedListener(
-            object : com.google.android.material.tabs.TabLayout.OnTabSelectedListener {
-                override fun onTabSelected(tab: com.google.android.material.tabs.TabLayout.Tab) {
-                    currentTab = if (tab.position == 0) Tab.QR else Tab.BARCODE
-                    syncVisibility()
-                    render()
-                }
-                override fun onTabUnselected(tab: com.google.android.material.tabs.TabLayout.Tab) {}
-                override fun onTabReselected(tab: com.google.android.material.tabs.TabLayout.Tab) {}
-            },
-        )
-        binding.qrTab.selectTab(binding.qrTab.getTabAt(0), false)
     }
 
     private fun setupContentType() {
@@ -117,57 +89,6 @@ class QrCodeActivity : AppCompatActivity() {
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                 override fun afterTextChanged(s: android.text.Editable?) { render() }
             })
-        }
-    }
-
-    private fun setupBarcodeInput() {
-        binding.qrBarcodeEt.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) { render() }
-        })
-    }
-
-    private fun setupBarcodeFormatButtons() {
-        val formats = BARCODE_FORMATS
-        val grid = binding.qrBarcodeGrid
-        grid.removeAllViews()
-        val m = dp(4f)
-        formats.forEachIndexed { index, format ->
-            val btn = com.google.android.material.button.MaterialButton(
-                this,
-                null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle,
-            )
-            btn.text = format.displayName
-            btn.setAllCaps(false)
-            btn.textSize = 12f
-            val lp = android.widget.GridLayout.LayoutParams()
-            lp.columnSpec = android.widget.GridLayout.spec(index % 3, 1f)
-            lp.rowSpec = android.widget.GridLayout.spec(index / 3)
-            (lp as android.view.ViewGroup.MarginLayoutParams).setMargins(m, m, m, m)
-            btn.layoutParams = lp
-            btn.setOnClickListener {
-                barcodeFormatIndex = index
-                refreshBarcodeButtons()
-                render()
-            }
-            grid.addView(btn)
-        }
-        refreshBarcodeButtons()
-    }
-
-    private fun refreshBarcodeButtons() {
-        val primary = getColorFromAttr(androidx.appcompat.R.attr.colorPrimary)
-        val onSurface = getColorFromAttr(com.google.android.material.R.attr.colorOnSurface)
-        for (i in 0 until binding.qrBarcodeGrid.childCount) {
-            val btn = binding.qrBarcodeGrid.getChildAt(i) as? com.google.android.material.button.MaterialButton ?: continue
-            val selected = i == barcodeFormatIndex
-            btn.isSelected = selected
-            btn.setStrokeColor(android.content.res.ColorStateList.valueOf(
-                if (selected) primary else Color.LTGRAY,
-            ))
-            btn.setTextColor(if (selected) primary else onSurface)
         }
     }
 
@@ -246,23 +167,13 @@ class QrCodeActivity : AppCompatActivity() {
         binding.qrWifiGroup.visibility = if (qrType == QrType.WIFI) View.VISIBLE else View.GONE
     }
 
-    private fun syncVisibility() {
-        val isQr = currentTab == Tab.QR
-        binding.qrContentCard.visibility = if (isQr) View.VISIBLE else View.GONE
-        binding.qrBarcodeCard.visibility = if (isQr) View.GONE else View.VISIBLE
-        if (isQr) syncContentTypeVisibility()
-    }
-
     // ---------- 生成逻辑 ----------
 
     private fun buildContent(): String {
-        return when (currentTab) {
-            Tab.QR -> when (qrType) {
-                QrType.TEXT -> binding.qrTextEt.text?.toString().orEmpty()
-                QrType.URL -> binding.qrUrlEt.text?.toString().orEmpty().trim()
-                QrType.WIFI -> buildWifiString()
-            }
-            Tab.BARCODE -> binding.qrBarcodeEt.text?.toString().orEmpty().trim()
+        return when (qrType) {
+            QrType.TEXT -> binding.qrTextEt.text?.toString().orEmpty()
+            QrType.URL -> binding.qrUrlEt.text?.toString().orEmpty().trim()
+            QrType.WIFI -> buildWifiString()
         }
     }
 
@@ -298,18 +209,14 @@ class QrCodeActivity : AppCompatActivity() {
         try {
             val hints = mutableMapOf<EncodeHintType, Any>()
             hints[EncodeHintType.CHARACTER_SET] = "UTF-8"
-            if (currentTab == Tab.QR) {
-                hints[EncodeHintType.ERROR_CORRECTION] = ErrorCorrectionLevel.M
-                hints[EncodeHintType.MARGIN] = 2
-            } else {
-                hints[EncodeHintType.MARGIN] = 2
-            }
+            hints[EncodeHintType.ERROR_CORRECTION] = ErrorCorrectionLevel.M
+            hints[EncodeHintType.MARGIN] = 2
 
             val bitMatrix = MultiFormatWriter().encode(
                 content,
-                if (currentTab == Tab.QR) BarcodeFormat.QR_CODE else BARCODE_FORMATS[barcodeFormatIndex].format,
+                BarcodeFormat.QR_CODE,
                 1024,
-                if (currentTab == Tab.QR) 1024 else 320,
+                1024,
                 hints,
             )
 
@@ -484,18 +391,8 @@ class QrCodeActivity : AppCompatActivity() {
         else -> null
     }
 
-    private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
-
-    private fun getColorFromAttr(attr: Int): Int {
-        val ta = obtainStyledAttributes(intArrayOf(attr))
-        val color = ta.getColor(0, Color.BLACK)
-        ta.recycle()
-        return color
-    }
-
     // ---------- 枚举 ----------
 
-    private enum class Tab { QR, BARCODE }
     private enum class QrType { TEXT, URL, WIFI }
 
     private enum class ColorScheme(
@@ -519,37 +416,10 @@ class QrCodeActivity : AppCompatActivity() {
         ),
     }
 
-    private data class BarcodeSpec(val format: BarcodeFormat, val displayName: String)
-
     companion object {
         private const val PREF_NAME = "qr_code_prefs"
         private const val KEY_QR_TYPE = "qr_type"
         private const val KEY_COLOR = "color"
         private const val KEY_GRADIENT = "gradient"
-
-        /**
-         * 条形码格式列表。注意：
-         * - CODE128A / CODE128B / CODE128C 在 ZXing 内部由输入字符范围自动选择，
-         *   外部统一用 CODE_128；按钮标题只用于提示用户输入约束。
-         * - ZXing core 支持编码的条码：CODE_128 / CODE_39 / CODE_93 / CODABAR /
-         *   EAN_8 / EAN_13 / UPC_A / UPC_E / ITF；MSI / EAN5 / EAN2 / pharmacode
-         *   仅支持解码或根本不在 core 内，未列入。
-         */
-        private val BARCODE_FORMATS = listOf(
-            BarcodeSpec(BarcodeFormat.CODE_128, "CODE128"),
-            BarcodeSpec(BarcodeFormat.CODE_128, "CODE128A"),
-            BarcodeSpec(BarcodeFormat.CODE_128, "CODE128B"),
-            BarcodeSpec(BarcodeFormat.CODE_128, "CODE128C"),
-            BarcodeSpec(BarcodeFormat.CODE_39, "CODE39"),
-            BarcodeSpec(BarcodeFormat.CODE_93, "CODE93"),
-            BarcodeSpec(BarcodeFormat.CODE_93, "CODE93FullASCII"),
-            BarcodeSpec(BarcodeFormat.EAN_13, "EAN13"),
-            BarcodeSpec(BarcodeFormat.EAN_8, "EAN8"),
-            BarcodeSpec(BarcodeFormat.UPC_A, "UPC"),
-            BarcodeSpec(BarcodeFormat.UPC_E, "UPCE"),
-            BarcodeSpec(BarcodeFormat.ITF, "ITF"),
-            BarcodeSpec(BarcodeFormat.ITF, "ITF14"),
-            BarcodeSpec(BarcodeFormat.CODABAR, "codabar"),
-        )
     }
 }

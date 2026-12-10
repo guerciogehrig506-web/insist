@@ -24,7 +24,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 class ProfileFragment : Fragment() {
@@ -334,10 +333,8 @@ class ProfileFragment : Fragment() {
             if (task.isCompleted) task.completedAt else null
         }
 
-        val dayMillis = 24 * 60 * 60 * 1000L
         val rangeStart: Long
         val rangeEnd: Long
-        val totalDays: Int
 
         when (statsRange) {
             Range.WEEK -> {
@@ -355,7 +352,6 @@ class ProfileFragment : Fragment() {
                     add(Calendar.DAY_OF_YEAR, 7)
                 }
                 rangeEnd = end.timeInMillis
-                totalDays = 7
             }
             Range.MONTH -> {
                 val start = Calendar.getInstance().apply {
@@ -372,7 +368,6 @@ class ProfileFragment : Fragment() {
                     add(Calendar.MONTH, 1)
                 }
                 rangeEnd = end.timeInMillis
-                totalDays = start.getActualMaximum(Calendar.DAY_OF_MONTH)
             }
             Range.YEAR -> {
                 val start = Calendar.getInstance().apply {
@@ -389,37 +384,35 @@ class ProfileFragment : Fragment() {
                     add(Calendar.YEAR, 1)
                 }
                 rangeEnd = end.timeInMillis
-                totalDays = start.getActualMaximum(Calendar.DAY_OF_YEAR)
             }
             Range.ALL -> {
                 val earliest = completedTimes.minOrNull() ?: System.currentTimeMillis()
                 rangeStart = earliest
                 rangeEnd = Long.MAX_VALUE
-                totalDays = (((System.currentTimeMillis() - earliest) / dayMillis).toInt() + 1)
-                    .coerceAtLeast(1)
             }
         }
 
-        val count = completedTimes
-            .filter { it >= rangeStart && it < rangeEnd }
-            .map { formatDay(it) }
-            .toSet()
-            .size
-
-        // 进度按完整周期天数计算：本周 1/7、本月 1/当月天数、本年 1/365(366)
-        val progress = count.toFloat() / totalDays.coerceAtLeast(1).toFloat()
+        // 统计周期内完成的待办数量；进度为周期内相关任务的完成率
+        val count = completedTimes.count { it >= rangeStart && it < rangeEnd }
+        val periodTasks = if (statsRange == Range.ALL) {
+            tasks
+        } else {
+            tasks.filter { task ->
+                val createdInPeriod = task.createdAt >= rangeStart && task.createdAt < rangeEnd
+                val completedInPeriod = task.completedAt?.let { it >= rangeStart && it < rangeEnd } == true
+                createdInPeriod || completedInPeriod
+            }
+        }
+        val progress = count.toFloat() / periodTasks.size.coerceAtLeast(1).toFloat()
 
         binding.checkinDonut.setProgress(progress)
-        binding.checkinCount.text = getString(R.string.donut_days, count)
+        binding.checkinCount.text = getString(R.string.donut_tasks, count)
         binding.checkinCaption.text = if (statsRange == Range.ALL) {
             getString(R.string.checkin_caption_all)
         } else {
             getString(R.string.checkin_caption_period, periodLabel(periodOffset))
         }
     }
-
-    private fun formatDay(time: Long): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(time))
 
     private enum class Range { WEEK, MONTH, YEAR, ALL }
 

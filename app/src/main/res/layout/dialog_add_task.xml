@@ -2,71 +2,100 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialog_surface"
+    android:clipToPadding="false"
+    android:overScrollMode="ifContentScrolls">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="24dp"
-        android:paddingTop="22dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="16dp">
+        android:paddingStart="22dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="22dp">
 
         <TextView
             android:id="@+id/dialogTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/add_task_details"
-            android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="?attr/colorOnSurface"
+            android:textColor="#FF1C1C1E"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/dialogTaskTitleLayout"
-            style="@style/Widget.App.TextInputLayout.Dialog"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:hint="@string/quick_add_hint"
-            app:errorEnabled="true">
+            android:layout_marginTop="20dp">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/dialogTaskTitle"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/dialogTaskTitleLayout"
+                style="@style/Widget.App.TextInputLayout.Plan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:imeOptions="actionDone"
-                android:inputType="textCapSentences"
-                android:maxLength="80"
-                android:maxLines="1" />
+                android:hint="@string/quick_add_hint"
+                app:errorEnabled="true"
+                app:startIconDrawable="@drawable/ic_add"
+                app:startIconTint="#FF8A8F99">
 
-        </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/dialogTaskTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="top"
+                    android:imeOptions="actionDone"
+                    android:inputType="textCapSentences"
+                    android:maxLength="80"
+                    android:maxLines="2"
+                    android:minHeight="84dp"
+                    android:paddingTop="18dp"
+                    android:paddingEnd="92dp"
+                    android:paddingBottom="40dp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/dialogAiBreakdownButton"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="4dp"
-            android:text="@string/action_ai_breakdown" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/dialogAiBreakdownButton"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="10dp"
+                android:minWidth="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="✨ AI 拆解"
+                android:textAllCaps="false"
+                android:textColor="#FF4F46E5"
+                android:textSize="12sp"
+                app:backgroundTint="#FFE9EBFF"
+                app:cornerRadius="16dp"
+                app:elevation="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp" />
+
+        </FrameLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/dialogSubtaskLayout"
-            style="@style/Widget.App.TextInputLayout.Dialog"
+            style="@style/Widget.App.TextInputLayout.Plan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:hint="@string/subtask_input_hint"
-            app:helperText="@string/subtask_input_helper">
+            android:layout_marginTop="16dp"
+            app:hintEnabled="false">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/dialogSubtaskInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="top"
+                android:hint="@string/subtask_input_helper"
                 android:inputType="textCapSentences|textMultiLine"
                 android:maxLines="5"
-                android:minLines="2" />
+                android:minLines="3"
+                android:padding="14dp"
+                android:textColorHint="#FF8A8F99" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -74,33 +103,35 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="2dp"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="24dp"
             android:layout_marginBottom="8dp"
             android:text="@string/task_type"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textColor="#FF8A8F99"
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/taskTypeGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_segmented_track"
+            android:padding="3dp"
             app:checkedButton="@id/typeTaskButton"
             app:selectionRequired="true"
             app:singleSelection="true">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/typeTaskButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:text="@string/type_task" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/typeHabitButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:text="@string/type_habit" />
 
@@ -108,7 +139,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/habitGoalLayout"
-            style="@style/Widget.App.TextInputLayout.Dialog"
+            style="@style/Widget.App.TextInputLayout.Plan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -130,41 +161,43 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="2dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="22dp"
             android:layout_marginBottom="8dp"
             android:text="@string/repeat_title"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textColor="#FF8A8F99"
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/repeatGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_segmented_track"
+            android:padding="3dp"
             app:checkedButton="@id/repeatNoneButton"
             app:selectionRequired="true"
             app:singleSelection="true">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/repeatNoneButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:text="@string/repeat_none" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/repeatDailyButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:text="@string/repeat_daily" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/repeatWeeklyButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:text="@string/repeat_weekly" />
 
@@ -174,43 +207,51 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="2dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="22dp"
             android:layout_marginBottom="8dp"
             android:text="@string/task_priority"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textColor="#FF8A8F99"
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/priorityGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_segmented_track"
+            android:padding="3dp"
             app:checkedButton="@id/priorityMediumButton"
             app:selectionRequired="true"
             app:singleSelection="true">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/priorityHighButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
-                android:text="@string/priority_high" />
+                android:text="@string/priority_high"
+                android:textColor="@color/priority_high_text"
+                app:backgroundTint="@color/priority_high_bg" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/priorityMediumButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
-                android:text="@string/priority_medium" />
+                android:text="@string/priority_medium"
+                android:textColor="@color/priority_medium_text"
+                app:backgroundTint="@color/priority_medium_bg" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/priorityLowButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
-                android:text="@string/priority_low" />
+                android:text="@string/priority_low"
+                android:textColor="@color/priority_low_text"
+                app:backgroundTint="@color/priority_low_bg" />
 
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -218,40 +259,42 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="2dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="22dp"
             android:layout_marginBottom="8dp"
             android:text="@string/task_category"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textColor="#FF8A8F99"
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/categoryGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_segmented_track"
+            android:padding="3dp"
             app:selectionRequired="false"
             app:singleSelection="true">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/categoryStudyButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:text="@string/category_study" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/categoryWorkButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:text="@string/category_work" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/categoryLifeButton"
-                style="@style/Widget.App.Button.Toggle.Soft"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:text="@string/category_life" />
 
@@ -259,10 +302,10 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/dueLayout"
-            style="@style/Widget.App.TextInputLayout.Dialog"
+            style="@style/Widget.App.TextInputLayout.Plan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="22dp"
             android:hint="@string/task_due"
             app:endIconContentDescription="@string/clear_due"
             app:endIconMode="clear_text"
@@ -281,10 +324,10 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/reminderLayout"
-            style="@style/Widget.App.TextInputLayout.Dialog"
+            style="@style/Widget.App.TextInputLayout.Plan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="18dp"
             android:hint="@string/reminder_optional"
             app:endIconContentDescription="@string/clear_reminder"
             app:endIconMode="clear_text"
@@ -304,7 +347,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
+            android:layout_marginTop="28dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -312,21 +355,21 @@
                 android:id="@+id/cancelButton"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="50dp"
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="@android:string/cancel"
-                app:cornerRadius="20dp" />
+                app:cornerRadius="16dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/addButton"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="50dp"
                 android:layout_marginStart="12dp"
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="@string/add_task"
-                app:cornerRadius="20dp" />
+                app:cornerRadius="16dp" />
 
         </LinearLayout>
 

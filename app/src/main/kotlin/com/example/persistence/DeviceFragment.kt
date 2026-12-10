@@ -24,9 +24,6 @@ import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.FragmentDeviceBinding
 import com.example.persistence.databinding.ViewInfoRowBinding
 import com.google.android.material.color.MaterialColors
-import com.google.android.material.progressindicator.LinearProgressIndicator
-import android.animation.ValueAnimator
-import android.view.animation.PathInterpolator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -39,7 +36,6 @@ class DeviceFragment : Fragment() {
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val realtimeValues = mutableMapOf<RealtimeKey, TextView>()
     private val rootValues = mutableMapOf<RootKey, TextView>()
-    private val progressAnimators = mutableMapOf<LinearProgressIndicator, ValueAnimator>()
     private var progressRevealed = false
 
     private val refreshRunnable = object : Runnable {
@@ -130,8 +126,6 @@ class DeviceFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         refreshHandler.removeCallbacks(refreshRunnable)
-        progressAnimators.values.forEach { it.cancel() }
-        progressAnimators.clear()
         realtimeValues.clear()
         progressRevealed = false
         _binding = null
@@ -341,44 +335,19 @@ class DeviceFragment : Fragment() {
         binding.storageProgress.setIndicatorColor(primary)
     }
 
-    /**
-     * 进度条动画完全由 ValueAnimator 驱动，并复用首页待办进度条的观感：
-     * - 采用与首页一致的 Material 标准减速曲线（先快后缓），不再线性匀速生硬跳变；
-     * - 每次数值变化时取当前动画位置作为起点，实现轻微“跟手”的连续过渡；
-     * - 逐帧 setProgressCompat(value, false)，避免 Material 内部动画被反复重置；
-     * - 入场从 0 一次性补到目标值，后续仅在真正变化时才做动画。
-     */
     private fun bindProgress(
-        indicator: LinearProgressIndicator,
+        indicator: UsageProgressView,
         value: Int,
     ) {
-        val target = value.coerceIn(indicator.min, indicator.max)
+        val target = value.coerceIn(0, 100)
         if (!progressRevealed) {
-            // 首次挂载：先把 indicator 重置到 0，等布局完成再播放入场动画
-            indicator.setProgressCompat(0, false)
+            indicator.setProgress(0, animate = false)
             indicator.post {
-                animProgress(indicator, 0, target)
+                indicator.setProgress(target, duration = 1100L)
             }
         } else if (indicator.progress != target) {
-            animProgress(indicator, indicator.progress, target)
+            indicator.setProgress(target, duration = 620L)
         }
-    }
-
-    private fun animProgress(indicator: LinearProgressIndicator, from: Int, to: Int) {
-        progressAnimators[indicator]?.cancel()
-        val animator = ValueAnimator.ofInt(from, to)
-        animator.duration = PROGRESS_ANIM_DURATION_MS.toLong()
-        animator.interpolator = PROGRESS_INTERPOLATOR
-        animator.addUpdateListener { a ->
-            indicator.setProgressCompat(a.animatedValue as Int, false)
-        }
-        animator.addListener(object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: android.animation.Animator) {
-                progressAnimators.remove(indicator)
-            }
-        })
-        animator.start()
-        progressAnimators[indicator] = animator
     }
 
     private fun readBattery(): BatterySnapshot? {
@@ -515,10 +484,6 @@ class DeviceFragment : Fragment() {
 
     private companion object {
         const val REFRESH_INTERVAL_MS = 3000L
-        const val PROGRESS_ANIM_DURATION_MS = 520
-
-        /** 与 Material3 进度条一致的减速缓动：起步轻快、收尾柔和。 */
-        val PROGRESS_INTERPOLATOR = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
         const val SECTION_PREFERENCES = "device_sections"
         const val KEY_REALTIME_EXPANDED = "realtime_expanded"
         const val KEY_SYSTEM_EXPANDED = "system_expanded"

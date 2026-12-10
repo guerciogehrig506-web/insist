@@ -261,16 +261,11 @@
 
                     </LinearLayout>
 
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                    <com.example.persistence.UsageProgressView
                         android:id="@+id/batteryProgress"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:max="100"
-                        app:indicatorColor="?attr/colorPrimary"
-                        app:trackColor="?attr/colorOutlineVariant"
-                        app:trackCornerRadius="5dp"
-                        app:trackThickness="10dp" />
+                        android:layout_height="12dp"
+                        android:layout_marginTop="10dp" />
 
                     <View
                         android:layout_width="match_parent"
@@ -302,16 +297,11 @@
 
                     </LinearLayout>
 
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                    <com.example.persistence.UsageProgressView
                         android:id="@+id/memoryProgress"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:max="100"
-                        app:indicatorColor="?attr/colorPrimary"
-                        app:trackColor="?attr/colorOutlineVariant"
-                        app:trackCornerRadius="5dp"
-                        app:trackThickness="10dp" />
+                        android:layout_height="12dp"
+                        android:layout_marginTop="10dp" />
 
                     <View
                         android:layout_width="match_parent"
@@ -343,16 +333,11 @@
 
                     </LinearLayout>
 
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                    <com.example.persistence.UsageProgressView
                         android:id="@+id/storageProgress"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:max="100"
-                        app:indicatorColor="?attr/colorPrimary"
-                        app:trackColor="?attr/colorOutlineVariant"
-                        app:trackCornerRadius="5dp"
-                        app:trackThickness="10dp" />
+                        android:layout_height="12dp"
+                        android:layout_marginTop="10dp" />
 
                 </LinearLayout>
 

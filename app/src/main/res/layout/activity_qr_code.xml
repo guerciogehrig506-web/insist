@@ -58,18 +58,7 @@
 
     </LinearLayout>
 
-    <!-- Tab 切换 -->
-    <com.google.android.material.tabs.TabLayout
-        android:id="@+id/qrTab"
-        android:layout_width="match_parent"
-        android:layout_height="44dp"
-        app:tabIndicatorColor="?attr/colorPrimary"
-        app:tabIndicatorFullWidth="true"
-        app:tabMode="fixed"
-        app:tabRippleColor="@android:color/transparent"
-        app:tabSelectedTextColor="?attr/colorPrimary"
-        app:tabTextColor="?attr/colorOnSurfaceVariant" />
-
+    <!-- 内容预览 -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/qrScroll"
         android:layout_width="match_parent"
@@ -88,41 +77,57 @@
             android:paddingEnd="16dp"
             android:paddingBottom="96dp">
 
-            <!-- 预览区 -->
+            <!-- 预览区：白底、居中正方形、柔和浮起 -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="22dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="12dp"
+                app:cardBackgroundColor="#FFFFFFFF"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="4dp"
+                app:strokeWidth="0dp">
 
                 <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="232dp"
-                    android:padding="20dp">
+                    android:layout_height="284dp"
+                    android:padding="22dp">
 
-                    <ImageView
-                        android:id="@+id/qrPreview"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:adjustViewBounds="true"
-                        android:background="#FFFFFFFF"
-                        android:contentDescription="@string/qr_preview_desc"
-                        android:padding="10dp"
-                        android:scaleType="fitCenter"
-                        tools:src="@android:drawable/ic_menu_gallery" />
-
-                    <TextView
-                        android:id="@+id/qrEmptyHint"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="240dp"
+                        android:layout_height="240dp"
                         android:layout_gravity="center"
-                        android:text="@string/qr_empty_hint"
-                        android:textAppearance="?attr/textAppearanceBodyLarge"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
+                        app:cardBackgroundColor="#FFFFFFFF"
+                        app:cardCornerRadius="18dp"
+                        app:cardElevation="2dp"
+                        app:strokeColor="#12000000"
+                        app:strokeWidth="1dp">
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent">
+
+                            <ImageView
+                                android:id="@+id/qrPreview"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:adjustViewBounds="true"
+                                android:contentDescription="@string/qr_preview_desc"
+                                android:padding="14dp"
+                                android:scaleType="fitCenter"
+                                tools:src="@android:drawable/ic_menu_gallery" />
+
+                            <TextView
+                                android:id="@+id/qrEmptyHint"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:text="@string/qr_empty_hint"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        </FrameLayout>
+
+                    </com.google.android.material.card.MaterialCardView>
 
                 </FrameLayout>
 
@@ -196,7 +201,7 @@
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/qrTextInput"
-                        style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.App.TextInputLayout.Dialog"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
@@ -216,7 +221,7 @@
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/qrUrlInput"
-                        style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.App.TextInputLayout.Dialog"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
@@ -241,7 +246,7 @@
                         android:visibility="gone">
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                            style="@style/Widget.App.TextInputLayout.Dialog"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="@string/qr_wifi_ssid">
@@ -263,7 +268,7 @@
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:id="@+id/qrWifiPasswordInput"
-                            style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                            style="@style/Widget.App.TextInputLayout.Dialog"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
@@ -278,72 +283,6 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                     </LinearLayout>
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- ========== 条形码 Tab ========== -->
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/qrBarcodeCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:visibility="gone"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="22dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp"
-                tools:visibility="visible">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:id="@+id/qrBarcodeFormatLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/qr_barcode_format"
-                        android:textAppearance="?attr/textAppearanceTitleSmall"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/qr_barcode_hint"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
-
-                    <GridLayout
-                        android:id="@+id/qrBarcodeGrid"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:columnCount="3" />
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/qrBarcodeInput"
-                        style="@style/Widget.App.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:hint="@string/qr_hint_barcode">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/qrBarcodeEt"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="text"
-                            android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                    </com.google.android.material.textfield.TextInputLayout>
 
                 </LinearLayout>
 

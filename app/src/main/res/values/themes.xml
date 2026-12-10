@@ -51,6 +51,27 @@
     <item name="boxCornerRadiusBottomEnd">20dp</item>
   </style>
 
+  <!-- 添加计划：浅灰无框输入 -->
+  <style name="Widget.App.TextInputLayout.Plan" parent="Widget.App.TextInputLayout.Dialog">
+    <item name="boxBackgroundColor">#F2F4F7</item>
+    <item name="boxStrokeWidth">0dp</item>
+    <item name="boxStrokeWidthFocused">0dp</item>
+    <item name="boxCornerRadiusTopStart">16dp</item>
+    <item name="boxCornerRadiusTopEnd">16dp</item>
+    <item name="boxCornerRadiusBottomStart">16dp</item>
+    <item name="boxCornerRadiusBottomEnd">16dp</item>
+  </style>
+
+  <!-- iOS 风格分段控件：灰底轨道，白底选中项 -->
+  <style name="Widget.App.Button.Segment" parent="Widget.App.Button.Toggle.Soft">
+    <item name="android:textSize">12sp</item>
+    <item name="android:textColor">@color/segmented_text</item>
+    <item name="backgroundTint">@color/segmented_button_bg</item>
+    <item name="cornerRadius">10dp</item>
+    <item name="android:insetLeft">0dp</item>
+    <item name="android:insetRight">0dp</item>
+  </style>
+
   <!-- 弹窗内选择按钮：选中态为主题色柔填充，不再使用硬边框 -->
   <style name="Widget.App.Button.Toggle.Soft" parent="Widget.Material3.Button">
     <item name="android:textSize">14sp</item>

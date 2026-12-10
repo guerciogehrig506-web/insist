@@ -349,7 +349,7 @@
                             android:textAppearance="?attr/textAppearanceHeadlineSmall"
                             android:textColor="?attr/colorOnSurface"
                             android:textStyle="bold"
-                            tools:text="28 天" />
+                            tools:text="28 项" />
 
                         <TextView
                             android:id="@+id/checkinCaption"
