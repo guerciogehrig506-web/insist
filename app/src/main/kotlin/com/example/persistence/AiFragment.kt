@@ -20,13 +20,18 @@ import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
-import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.edit
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -56,10 +61,12 @@ class AiFragment : Fragment() {
 
     private val selectedProvider: AiProvider
         get() = AiProvider.fromId(preferences.getString(KEY_PROVIDER, null))
-    private var updatingProvider = false
+
+    // Compose 头像集群的可观察状态：在 Fragment 中写入即可触发重绘。
+    private var clusterStatus by mutableStateOf("")
+    private var selectedModelId by mutableStateOf<String?>(null)
 
     private lateinit var messageAdapter: AiMessageAdapter
-    private lateinit var conversationAdapter: AiConversationAdapter
     private var currentConversationId: String? = null
     private var showingChat = false
     private var messageLimit = INITIAL_MESSAGE_LIMIT
@@ -156,75 +163,48 @@ class AiFragment : Fragment() {
             adapter = messageAdapter
             itemAnimator = null
         }
-        conversationAdapter = AiConversationAdapter(
-            onOpen = { openConversation(it.id) },
-            onManage = ::showConversationMenu,
+    }
+
+    /** 用 Compose 渲染 iOS Watch 表盘风格的头像集群，作为 AI 模型选择器。 */
+    private fun setupHome() {
+        binding.aiCluster.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
         )
-        binding.recentRecycler.apply {
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = conversationAdapter
-            itemAnimator = null
+        binding.aiCluster.setContent {
+            val colors = remember { clusterColorsFrom(requireContext()) }
+            AiClusterTheme(colors) {
+                AiModelClusterScreen(
+                    avatars = AiModelAvatar.entries,
+                    selectedId = selectedModelId,
+                    statusText = clusterStatus,
+                    onSelect = ::selectAvatar,
+                    onOpenSettings = ::showSettings,
+                )
+            }
         }
     }
 
-    private fun setupHome() {
-        binding.apiKeyButton.setOnClickListener { showApiKeyDialog() }
-        binding.settingsButton.setOnClickListener { showSettings() }
-        binding.newChatButton.setOnClickListener { createAndOpen(AiScene.FREE) }
-        binding.modelNameButton.setOnClickListener { showModelPicker() }
-        binding.modelProviderGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked || updatingProvider) return@addOnButtonCheckedListener
-            val provider = if (checkedId == R.id.providerGptButton) {
-                AiProvider.OPENAI
-            } else {
-                AiProvider.DEEPSEEK
+    /** 点击头像：选中对应模型并立即打开一个自由问答会话。 */
+    private fun selectAvatar(avatar: AiModelAvatar) {
+        if (avatar.isCustom) {
+            showCustomModelDialog(selectedProvider) { name ->
+                openChatForModel(selectedProvider, name, name)
             }
-            if (provider == selectedProvider) return@addOnButtonCheckedListener
-            preferences.edit { putString(KEY_PROVIDER, provider.id) }
-            refreshModelCard()
-            refreshStatus()
-            toast("已切换到 ${provider.label}")
+            return
         }
-        refreshModelCard()
-        val scenes = AiScene.entries
-        val sceneColumns = if (resources.configuration.screenWidthDp < 360) 1 else 2
-        binding.sceneGrid.columnCount = sceneColumns
-        scenes.forEachIndexed { index, scene ->
-            val button = MaterialButton(requireContext()).apply {
-                text = "${index + 1}. ${AiScenario.title(scene)}\n${AiScenario.description(scene)}"
-                contentDescription = "${AiScenario.title(scene)}。${AiScenario.description(scene)}"
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                isAllCaps = false
-                minHeight = dp(92)
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
-                setPadding(dp(14), dp(10), dp(14), dp(10))
-                cornerRadius = dp(20)
-                strokeWidth = dp(1)
-                strokeColor = android.content.res.ColorStateList.valueOf(
-                    MaterialColors.getColor(
-                        this,
-                        com.google.android.material.R.attr.colorOutlineVariant,
-                    ),
-                )
-                setBackgroundColor(
-                    MaterialColors.getColor(
-                        this,
-                        com.google.android.material.R.attr.colorSurfaceContainerLow,
-                    ),
-                )
-                setTextColor(
-                    MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface),
-                )
-                setOnClickListener { createAndOpen(scene) }
-            }
-            val params = GridLayout.LayoutParams().apply {
-                width = 0
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-                columnSpec = GridLayout.spec(index % sceneColumns, 1, 1f)
-                setMargins(dp(4), dp(5), dp(4), dp(5))
-            }
-            binding.sceneGrid.addView(button, params)
+        openChatForModel(avatar.provider, avatar.model, avatar.label)
+    }
+
+    private fun openChatForModel(provider: AiProvider, model: String, label: String) {
+        preferences.edit {
+            putString(KEY_PROVIDER, provider.id)
+            putString(modelKey(provider), model)
+            remove(connectedKey(provider))
         }
+        refreshStatus()
+        val conversation = chatStore.createConversation(AiScene.FREE)
+        chatStore.renameConversation(conversation.id, label)
+        openConversation(conversation.id, restorePosition = false)
     }
 
     private fun setupChat() {
@@ -296,7 +276,7 @@ class AiFragment : Fragment() {
         } else {
             messageLimits[id] ?: INITIAL_MESSAGE_LIMIT
         }
-        binding.homeScroll.visibility = View.GONE
+        binding.aiCluster.visibility = View.GONE
         binding.chatView.visibility = View.VISIBLE
         binding.chatTitle.text = conversation.title
         binding.chatScene.text = AiScenario.title(conversation.scene)
@@ -337,48 +317,30 @@ class AiFragment : Fragment() {
         chatBackCallback?.isEnabled = false
         if (_binding == null) return
         binding.chatView.visibility = View.GONE
-        binding.homeScroll.visibility = View.VISIBLE
-        refreshHome()
+        binding.aiCluster.visibility = View.VISIBLE
+        refreshStatus()
     }
 
     private fun refreshHome() {
         if (_binding == null) return
-        val conversations = chatStore.listConversations()
-        conversationAdapter.submit(conversations)
-        binding.recentEmpty.visibility = if (conversations.isEmpty()) View.VISIBLE else View.GONE
         refreshStatus()
     }
 
+    /** 把连接状态与当前选中模型同步给 Compose 头像集群。 */
     private fun refreshStatus() {
         if (_binding == null) return
         val provider = selectedProvider
         val hasKey = keyStore.hasKey(provider)
         val model = modelFor(provider)
-        binding.assistantStatus.text = when {
+        clusterStatus = when {
             generation.activeCount() > 0 -> "请求中 · ${generation.activeCount()} 个会话，可返回继续查看"
             !hasKey -> "未配置 ${provider.label} Key · 配置后即可开始"
             !isOnline() -> "离线 · 本地会话与草稿仍可使用"
             preferences.getBoolean(connectedKey(provider), false) ->
                 "已连接 · ${provider.label} · $model"
-            else -> "${provider.label} Key 已配置 · 等待首次连接"
+            else -> "${provider.label} Key 已配置 · $model"
         }
-        binding.apiKeyButton.text = if (hasKey) "更换 Key" else "配置 Key"
-        binding.modelNameButton.text = model
-    }
-
-    /** 同步模型卡的选中态与当前模型名称。 */
-    private fun refreshModelCard() {
-        if (_binding == null) return
-        updatingProvider = true
-        binding.modelProviderGroup.check(
-            if (selectedProvider == AiProvider.OPENAI) {
-                R.id.providerGptButton
-            } else {
-                R.id.providerDeepSeekButton
-            },
-        )
-        updatingProvider = false
-        binding.modelNameButton.text = modelFor(selectedProvider)
+        selectedModelId = AiModelAvatar.match(provider, model)?.id
     }
 
     private fun modelFor(provider: AiProvider): String {
@@ -391,27 +353,11 @@ class AiFragment : Fragment() {
 
     private fun connectedKey(provider: AiProvider) = "connected_${provider.id}"
 
-    /** 模型选择：内置常用模型，也支持填写自定义模型名。 */
-    private fun showModelPicker() {
-        val provider = selectedProvider
-        val options = provider.models.toMutableList().apply { add(getString(R.string.ai_model_custom)) }
-        val currentIndex = provider.models.indexOf(modelFor(provider))
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("${provider.label} 模型")
-            .setSingleChoiceItems(options.toTypedArray(), currentIndex) { dialog, which ->
-                if (which >= provider.models.size) {
-                    dialog.dismiss()
-                    showCustomModelDialog(provider)
-                } else {
-                    saveModel(provider, provider.models[which])
-                    dialog.dismiss()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun showCustomModelDialog(provider: AiProvider) {
+    /** 自定义模型名：保存后可选择立即用该模型开启一段对话。 */
+    private fun showCustomModelDialog(
+        provider: AiProvider,
+        onSaved: (String) -> Unit = {},
+    ) {
         val input = EditText(requireContext()).apply {
             hint = getString(R.string.ai_model_custom_title)
             setText(modelFor(provider))
@@ -429,6 +375,7 @@ class AiFragment : Fragment() {
                     toast("请输入有效模型名称")
                 } else {
                     saveModel(provider, name)
+                    onSaved(name)
                 }
             }
             .show()
@@ -439,7 +386,6 @@ class AiFragment : Fragment() {
             putString(modelKey(provider), model)
             remove(connectedKey(provider))
         }
-        refreshModelCard()
         refreshStatus()
         toast("已切换到 $model")
     }
@@ -882,7 +828,6 @@ class AiFragment : Fragment() {
                             remove(connectedKey(provider))
                         }
                         dialog.dismiss()
-                        refreshModelCard()
                         refreshStatus()
                         toast("模型参数已保存")
                     }
