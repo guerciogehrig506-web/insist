@@ -24,6 +24,7 @@ import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.FragmentDeviceBinding
 import com.example.persistence.databinding.ViewInfoRowBinding
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,6 +37,7 @@ class DeviceFragment : Fragment() {
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val realtimeValues = mutableMapOf<RealtimeKey, TextView>()
     private val rootValues = mutableMapOf<RootKey, TextView>()
+    private var progressRevealed = false
 
     private val refreshRunnable = object : Runnable {
         override fun run() {
@@ -64,6 +66,7 @@ class DeviceFragment : Fragment() {
         buildSystemRows()
         buildRootRows()
         setupSectionToggles()
+        applyProgressColors()
         updateRealtime()
         loadRootStatus()
     }
@@ -120,6 +123,7 @@ class DeviceFragment : Fragment() {
         super.onDestroyView()
         refreshHandler.removeCallbacks(refreshRunnable)
         realtimeValues.clear()
+        progressRevealed = false
         _binding = null
     }
 
@@ -302,24 +306,49 @@ class DeviceFragment : Fragment() {
             String.format(Locale.getDefault(), "%.0f Hz", it)
         } ?: getString(R.string.unknown_value)
 
-        val primary = MaterialColors.getColor(
-            binding.memoryProgress,
-            androidx.appcompat.R.attr.colorPrimary,
-        )
         binding.batteryValue.text = battery?.let { "${it.percent}%" }
             ?: getString(R.string.unknown_value)
-        binding.batteryProgress.setProgressCompat(battery?.percent ?: 0, true)
-        binding.batteryProgress.setIndicatorColor(primary)
+        bindProgress(binding.batteryProgress, battery?.percent ?: 0)
         binding.memoryValue.text = "${formatBytes(memory.used)} / ${formatBytes(memory.total)}"
-        binding.memoryProgress.setProgressCompat(memory.percent, true)
-        binding.memoryProgress.setIndicatorColor(primary)
+        bindProgress(binding.memoryProgress, memory.percent)
         binding.storageValue.text = "${formatBytes(storage.used)} / ${formatBytes(storage.total)}"
-        binding.storageProgress.setProgressCompat(storage.percent, true)
-        binding.storageProgress.setIndicatorColor(primary)
+        bindProgress(binding.storageProgress, storage.percent)
+        progressRevealed = true
 
         binding.headerBattery.text = battery?.let { "${it.percent}%" } ?: getString(R.string.unknown_value)
         binding.headerMemory.text = "${memory.percent}%"
         binding.headerStorage.text = "${storage.percent}%"
+    }
+
+    /** 进度条颜色只在视图创建时设置一次，避免每次刷新重置指示器绘制导致动画反复重播。 */
+    private fun applyProgressColors() {
+        val primary = MaterialColors.getColor(
+            binding.memoryProgress,
+            androidx.appcompat.R.attr.colorPrimary,
+        )
+        binding.batteryProgress.setIndicatorColor(primary)
+        binding.memoryProgress.setIndicatorColor(primary)
+        binding.storageProgress.setIndicatorColor(primary)
+    }
+
+    /**
+     * 首次挂载时从 0 平滑补齐一次作为入场动画；之后仅在数值真正变化时做一次补间。
+     * 每 3 秒的例行刷新不会再重复播放入场动画。
+     */
+    private fun bindProgress(
+        indicator: LinearProgressIndicator,
+        value: Int,
+    ) {
+        val target = value.coerceIn(indicator.min, indicator.max)
+        if (!progressRevealed) {
+            indicator.setProgressCompat(0, false)
+            // 视图真正挂载后再播放，避免动画在布局完成前就开始并被丢弃
+            indicator.post {
+                if (_binding != null) indicator.setProgressCompat(target, true)
+            }
+        } else if (indicator.progress != target) {
+            indicator.setProgressCompat(target, true)
+        }
     }
 
     private fun readBattery(): BatterySnapshot? {

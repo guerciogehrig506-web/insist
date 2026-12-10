@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.FragmentAggregateBinding
@@ -29,31 +30,31 @@ class AggregationFragment : Fragment() {
             AggregateTool(
                 R.string.aggregate_time,
                 R.string.aggregate_time_summary,
-                "24",
+                R.drawable.ic_tool_clock,
                 TimeScreenActivity::class.java,
             ),
             AggregateTool(
                 R.string.aggregate_audio,
                 R.string.aggregate_audio_summary,
-                "REV",
+                R.drawable.ic_tool_audio_reverse,
                 AudioReverseActivity::class.java,
             ),
             AggregateTool(
                 R.string.aggregate_exchange,
                 R.string.aggregate_exchange_summary,
-                "¥",
+                R.drawable.ic_tool_exchange,
                 ExchangeRateActivity::class.java,
             ),
             AggregateTool(
                 R.string.aggregate_marquee,
                 R.string.aggregate_marquee_summary,
-                "A",
+                R.drawable.ic_tool_marquee,
                 MarqueeActivity::class.java,
             ),
         )
         tools.forEachIndexed { index, tool ->
             val item = ViewAggregateToolBinding.bind(binding.aggregateGrid.getChildAt(index))
-            item.toolGlyph.text = tool.glyph
+            item.toolIcon.setImageResource(tool.iconRes)
             item.toolTitle.setText(tool.titleRes)
             item.toolSummary.setText(tool.summaryRes)
             item.root.contentDescription = getString(tool.titleRes)
@@ -71,7 +72,7 @@ class AggregationFragment : Fragment() {
     private data class AggregateTool(
         @StringRes val titleRes: Int,
         @StringRes val summaryRes: Int,
-        val glyph: String,
+        @DrawableRes val iconRes: Int,
         val target: Class<*>,
     )
 }
