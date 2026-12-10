@@ -37,10 +37,11 @@ enum class AppTheme(
 }
 
 object AppSettings {
+    const val STORAGE_THRESHOLD = 90
+
     private const val PREFERENCES_NAME = "app_settings"
     private const val KEY_THEME = "app_theme"
     private const val KEY_DARK_MODE = "dark_mode"
-    private const val KEY_STORAGE_THRESHOLD = "storage_threshold"
     private const val KEY_FONT_SCALE = "font_scale"
     private const val KEY_NOTIFY_TASKS = "notify_tasks"
     private const val KEY_NOTIFY_HABITS = "notify_habits"
@@ -76,13 +77,6 @@ object AppSettings {
         val config = Configuration(base.resources.configuration)
         config.fontScale = scale
         return base.createConfigurationContext(config)
-    }
-
-    fun storageThreshold(context: Context): Int =
-        preferences(context).getInt(KEY_STORAGE_THRESHOLD, 90)
-
-    fun setStorageThreshold(context: Context, value: Int) {
-        preferences(context).edit { putInt(KEY_STORAGE_THRESHOLD, value) }
     }
 
     /** 通知分开关：待办提醒 / 习惯打卡提醒 / 存储告警提醒。默认全部开启。 */

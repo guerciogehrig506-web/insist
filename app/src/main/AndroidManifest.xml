@@ -76,6 +76,22 @@
             android:name=".SettingsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".TimeScreenActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AudioReverseActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ExchangeRateActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".MarqueeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
     
 </manifest>

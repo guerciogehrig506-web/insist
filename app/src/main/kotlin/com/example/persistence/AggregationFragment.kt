@@ -1,12 +1,14 @@
 package com.example.persistence
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.FragmentAggregateBinding
+import com.example.persistence.databinding.ViewAggregateToolBinding
 
 class AggregationFragment : Fragment() {
     private var _binding: FragmentAggregateBinding? = null
@@ -23,10 +25,40 @@ class AggregationFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val tip = getString(R.string.aggregate_placeholder_tip)
-        for (index in 0 until binding.aggregateGrid.childCount) {
-            binding.aggregateGrid.getChildAt(index).setOnClickListener {
-                Toast.makeText(requireContext(), tip, Toast.LENGTH_SHORT).show()
+        val tools = listOf(
+            AggregateTool(
+                R.string.aggregate_time,
+                R.string.aggregate_time_summary,
+                "24",
+                TimeScreenActivity::class.java,
+            ),
+            AggregateTool(
+                R.string.aggregate_audio,
+                R.string.aggregate_audio_summary,
+                "REV",
+                AudioReverseActivity::class.java,
+            ),
+            AggregateTool(
+                R.string.aggregate_exchange,
+                R.string.aggregate_exchange_summary,
+                "¥",
+                ExchangeRateActivity::class.java,
+            ),
+            AggregateTool(
+                R.string.aggregate_marquee,
+                R.string.aggregate_marquee_summary,
+                "A",
+                MarqueeActivity::class.java,
+            ),
+        )
+        tools.forEachIndexed { index, tool ->
+            val item = ViewAggregateToolBinding.bind(binding.aggregateGrid.getChildAt(index))
+            item.toolGlyph.text = tool.glyph
+            item.toolTitle.setText(tool.titleRes)
+            item.toolSummary.setText(tool.summaryRes)
+            item.root.contentDescription = getString(tool.titleRes)
+            item.root.setOnClickListener {
+                startActivity(Intent(requireContext(), tool.target))
             }
         }
     }
@@ -35,4 +67,11 @@ class AggregationFragment : Fragment() {
         super.onDestroyView()
         _binding = null
     }
+
+    private data class AggregateTool(
+        @StringRes val titleRes: Int,
+        @StringRes val summaryRes: Int,
+        val glyph: String,
+        val target: Class<*>,
+    )
 }

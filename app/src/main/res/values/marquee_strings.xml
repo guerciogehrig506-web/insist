@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="marquee_title">手持弹幕</string>
+    <string name="marquee_subtitle">自定义弹幕样式和效果</string>
+    <string name="marquee_back">返回</string>
+    <string name="marquee_default_text">手持弹幕，让表达更醒目！</string>
+    <string name="marquee_preview_description">弹幕预览，点击进入全屏播放</string>
+    <string name="marquee_preview_hint">点击预览进入全屏</string>
+    <string name="marquee_content_label">弹幕内容</string>
+    <string name="marquee_input_hint">请输入弹幕内容（支持多行）</string>
+    <string name="marquee_empty_prompt">请输入弹幕内容</string>
+    <string name="marquee_text_size">文字大小</string>
+    <string name="marquee_text_size_value">%1$d sp</string>
+    <string name="marquee_scroll_speed">滚动速度</string>
+    <string name="marquee_speed_value">%1$d%%</string>
+    <string name="marquee_text_color">文字颜色</string>
+    <string name="marquee_color_white">白色</string>
+    <string name="marquee_color_yellow">黄色</string>
+    <string name="marquee_color_theme">主题色</string>
+    <string name="marquee_play">播放</string>
+    <string name="marquee_pause">暂停</string>
+    <string name="marquee_fullscreen_description">全屏弹幕，点击退出全屏</string>
+</resources>

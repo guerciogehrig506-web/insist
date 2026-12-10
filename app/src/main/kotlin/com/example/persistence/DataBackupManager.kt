@@ -428,11 +428,8 @@ class DataBackupManager(private val context: Context) {
                     }
                     result[key] = mode
                 }
-                KEY_STORAGE_THRESHOLD -> {
-                    val threshold = requireInt(json, key, path)
-                    if (threshold !in 1..100) invalid("$path 必须在 1 到 100 之间")
-                    result[key] = threshold
-                }
+                // v2.3.0 起存储告警固定为 90%，忽略旧备份中的自定义阈值。
+                KEY_STORAGE_THRESHOLD -> Unit
                 KEY_FONT_SCALE -> {
                     val scale = requireNumber(json, key, path).toFloat()
                     if (scale !in ALLOWED_FONT_SCALES) invalid("$path 值无效")
@@ -526,7 +523,7 @@ class DataBackupManager(private val context: Context) {
     private fun exportSettings(): JSONObject = JSONObject().apply {
         put(KEY_THEME, AppSettings.currentTheme(appContext).key)
         put(KEY_DARK_MODE, AppSettings.darkMode(appContext))
-        put(KEY_STORAGE_THRESHOLD, AppSettings.storageThreshold(appContext))
+        put(KEY_STORAGE_THRESHOLD, AppSettings.STORAGE_THRESHOLD)
         put(KEY_FONT_SCALE, AppSettings.fontScale(appContext).toDouble())
         put(KEY_NOTIFY_TASKS, AppSettings.notifyTasks(appContext))
         put(KEY_NOTIFY_HABITS, AppSettings.notifyHabits(appContext))
@@ -860,7 +857,6 @@ class DataBackupManager(private val context: Context) {
         private val SAFE_SETTING_KEYS = setOf(
             KEY_THEME,
             KEY_DARK_MODE,
-            KEY_STORAGE_THRESHOLD,
             KEY_FONT_SCALE,
             KEY_NOTIFY_TASKS,
             KEY_NOTIFY_HABITS,

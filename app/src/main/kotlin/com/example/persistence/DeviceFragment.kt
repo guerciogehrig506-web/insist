@@ -302,26 +302,20 @@ class DeviceFragment : Fragment() {
             String.format(Locale.getDefault(), "%.0f Hz", it)
         } ?: getString(R.string.unknown_value)
 
+        val primary = MaterialColors.getColor(
+            binding.memoryProgress,
+            androidx.appcompat.R.attr.colorPrimary,
+        )
+        binding.batteryValue.text = battery?.let { "${it.percent}%" }
+            ?: getString(R.string.unknown_value)
+        binding.batteryProgress.setProgressCompat(battery?.percent ?: 0, true)
+        binding.batteryProgress.setIndicatorColor(primary)
         binding.memoryValue.text = "${formatBytes(memory.used)} / ${formatBytes(memory.total)}"
         binding.memoryProgress.setProgressCompat(memory.percent, true)
+        binding.memoryProgress.setIndicatorColor(primary)
         binding.storageValue.text = "${formatBytes(storage.used)} / ${formatBytes(storage.total)}"
         binding.storageProgress.setProgressCompat(storage.percent, true)
-
-        // 内存 / 存储进度条按状态着色：安全绿 / 预警黄 / 危险红
-        val memoryState = when {
-            memory.percent >= 85 -> UsageState.DANGER
-            memory.percent >= 70 -> UsageState.WARNING
-            else -> UsageState.SAFE
-        }
-        binding.memoryProgress.setIndicatorColor(stateColor(memoryState))
-
-        val threshold = AppSettings.storageThreshold(requireContext())
-        val storageState = when {
-            storage.percent >= threshold -> UsageState.DANGER
-            storage.percent >= threshold - 10 -> UsageState.WARNING
-            else -> UsageState.SAFE
-        }
-        binding.storageProgress.setIndicatorColor(stateColor(storageState))
+        binding.storageProgress.setIndicatorColor(primary)
 
         binding.headerBattery.text = battery?.let { "${it.percent}%" } ?: getString(R.string.unknown_value)
         binding.headerMemory.text = "${memory.percent}%"

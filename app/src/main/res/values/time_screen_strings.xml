@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="time_screen_title">时间屏幕</string>
+    <string name="time_screen_subtitle">翻页时钟，全屏当床头钟</string>
+    <string name="time_screen_back">返回</string>
+    <string name="time_screen_preview">时钟预览</string>
+    <string name="time_screen_effect_label">翻页效果</string>
+    <string name="time_screen_effect_flip">翻页</string>
+    <string name="time_screen_effect_wheel">滚轮</string>
+    <string name="time_screen_effect_slide_up">上滑</string>
+    <string name="time_screen_effect_turn_over">翻转</string>
+    <string name="time_screen_palette_label">时钟配色</string>
+    <string name="time_screen_palette_midnight">午夜</string>
+    <string name="time_screen_palette_cream">奶油</string>
+    <string name="time_screen_palette_forest">森林</string>
+    <string name="time_screen_palette_burgundy">酒红</string>
+    <string name="time_screen_palette_neon">霓虹</string>
+    <string name="time_screen_palette_amber">琥珀</string>
+    <string name="time_screen_font_label">时钟字体</string>
+    <string name="time_screen_font_default">默认</string>
+    <string name="time_screen_font_monospace">等宽</string>
+    <string name="time_screen_font_serif">衬线</string>
+    <string name="time_screen_enter_fullscreen">进入全屏</string>
+    <string name="time_screen_fullscreen_hint">全屏后轻点屏幕或按返回键退出，屏幕将保持常亮</string>
+</resources>

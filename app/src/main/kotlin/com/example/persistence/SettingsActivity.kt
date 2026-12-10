@@ -90,7 +90,6 @@ class SettingsActivity : AppCompatActivity() {
         setupDarkMode()
         setupFontSize()
         setupNotificationToggles()
-        setupThreshold()
         setupShortcuts()
         setupDataManagement()
         setupInputs()
@@ -234,32 +233,6 @@ class SettingsActivity : AppCompatActivity() {
         binding.notifyStorageSwitch.setOnCheckedChangeListener { _, v ->
             AppSettings.setNotifyStorage(this, v)
         }
-    }
-
-    private fun setupThreshold() {
-        updateThresholdLabel()
-        binding.groupAlert.setOnClickListener {
-            val options = intArrayOf(80, 85, 90, 95)
-            val labels = options.map {
-                getString(R.string.alert_threshold_value, it)
-            }.toTypedArray()
-            val checked = options.indexOf(AppSettings.storageThreshold(this)).coerceAtLeast(0)
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.alert_threshold_dialog_title)
-                .setSingleChoiceItems(labels, checked) { dialog, which ->
-                    AppSettings.setStorageThreshold(this, options[which])
-                    updateThresholdLabel()
-                    dialog.dismiss()
-                }
-                .show()
-        }
-    }
-
-    private fun updateThresholdLabel() {
-        binding.thresholdValue.text = getString(
-            R.string.alert_threshold_value,
-            AppSettings.storageThreshold(this),
-        )
     }
 
     private fun setupThemes() {
