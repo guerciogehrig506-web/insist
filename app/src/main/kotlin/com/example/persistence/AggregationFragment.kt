@@ -51,6 +51,12 @@ class AggregationFragment : Fragment() {
                 R.drawable.ic_tool_marquee,
                 MarqueeActivity::class.java,
             ),
+            AggregateTool(
+                R.string.aggregate_qrcode,
+                R.string.aggregate_qrcode_summary,
+                R.drawable.ic_tool_qrcode,
+                QrCodeActivity::class.java,
+            ),
         )
         tools.forEachIndexed { index, tool ->
             val item = ViewAggregateToolBinding.bind(binding.aggregateGrid.getChildAt(index))

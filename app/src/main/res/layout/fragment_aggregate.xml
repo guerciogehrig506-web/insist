@@ -69,6 +69,14 @@
                 android:layout_columnWeight="1"
                 android:layout_margin="6dp" />
 
+            <include
+                android:id="@+id/toolQrcode"
+                layout="@layout/view_aggregate_tool"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_margin="6dp" />
+
         </GridLayout>
 
     </LinearLayout>

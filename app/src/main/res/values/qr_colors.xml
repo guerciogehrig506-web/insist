@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="qr_color_ink">#FF111111</color>
+    <color name="qr_color_indigo">#FF3D5AFE</color>
+    <color name="qr_color_pine">#FF2E7D32</color>
+</resources>

@@ -25,6 +25,8 @@ import com.example.persistence.databinding.FragmentDeviceBinding
 import com.example.persistence.databinding.ViewInfoRowBinding
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import android.animation.ValueAnimator
+import android.view.animation.LinearInterpolator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -37,6 +39,7 @@ class DeviceFragment : Fragment() {
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val realtimeValues = mutableMapOf<RealtimeKey, TextView>()
     private val rootValues = mutableMapOf<RootKey, TextView>()
+    private val progressAnimators = mutableMapOf<LinearProgressIndicator, ValueAnimator>()
     private var progressRevealed = false
 
     private val refreshRunnable = object : Runnable {
@@ -122,6 +125,8 @@ class DeviceFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         refreshHandler.removeCallbacks(refreshRunnable)
+        progressAnimators.values.forEach { it.cancel() }
+        progressAnimators.clear()
         realtimeValues.clear()
         progressRevealed = false
         _binding = null
@@ -320,7 +325,7 @@ class DeviceFragment : Fragment() {
         binding.headerStorage.text = "${storage.percent}%"
     }
 
-    /** 进度条颜色只在视图创建时设置一次，避免每次刷新重置指示器绘制导致动画反复重播。 */
+    /** 进度条颜色只在视图创建时设置一次，避免每次 3s 刷新都重置指示器绘制状态。 */
     private fun applyProgressColors() {
         val primary = MaterialColors.getColor(
             binding.memoryProgress,
@@ -332,8 +337,12 @@ class DeviceFragment : Fragment() {
     }
 
     /**
-     * 首次挂载时从 0 平滑补齐一次作为入场动画；之后仅在数值真正变化时做一次补间。
-     * 每 3 秒的例行刷新不会再重复播放入场动画。
+     * 进度条动画完全由我们的 ValueAnimator 驱动：
+     * - 每次数值变化时，取当前实际值作为起点，目标值作为终点；
+     * - 300ms 线性补间，逐帧调用 setProgressCompat(value, false) 更新，
+     *   彻底绕过 Material ProgressIndicator 内部的动画逻辑，实现"数值变化时
+     *   进度条慢慢往前填满"的旧版观感；
+     * - 入场从 0 一次性补到目标值，后续仅在真正变化时才做动画。
      */
     private fun bindProgress(
         indicator: LinearProgressIndicator,
@@ -341,14 +350,31 @@ class DeviceFragment : Fragment() {
     ) {
         val target = value.coerceIn(indicator.min, indicator.max)
         if (!progressRevealed) {
+            // 首次挂载：先把 indicator 重置到 0，等布局完成再播放入场动画
             indicator.setProgressCompat(0, false)
-            // 视图真正挂载后再播放，避免动画在布局完成前就开始并被丢弃
             indicator.post {
-                if (_binding != null) indicator.setProgressCompat(target, true)
+                animProgress(indicator, 0, target)
             }
         } else if (indicator.progress != target) {
-            indicator.setProgressCompat(target, true)
+            animProgress(indicator, indicator.progress, target)
         }
+    }
+
+    private fun animProgress(indicator: LinearProgressIndicator, from: Int, to: Int) {
+        progressAnimators[indicator]?.cancel()
+        val animator = ValueAnimator.ofInt(from, to)
+        animator.duration = PROGRESS_ANIM_DURATION_MS.toLong()
+        animator.interpolator = LinearInterpolator()
+        animator.addUpdateListener { a ->
+            indicator.setProgressCompat(a.animatedValue as Int, false)
+        }
+        animator.addListener(object : android.animation.AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: android.animation.Animator) {
+                progressAnimators.remove(indicator)
+            }
+        })
+        animator.start()
+        progressAnimators[indicator] = animator
     }
 
     private fun readBattery(): BatterySnapshot? {
@@ -485,6 +511,7 @@ class DeviceFragment : Fragment() {
 
     private companion object {
         const val REFRESH_INTERVAL_MS = 3000L
+        const val PROGRESS_ANIM_DURATION_MS = 300
         const val SECTION_PREFERENCES = "device_sections"
         const val KEY_REALTIME_EXPANDED = "realtime_expanded"
         const val KEY_SYSTEM_EXPANDED = "system_expanded"
