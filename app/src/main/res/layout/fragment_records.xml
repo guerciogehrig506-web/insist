@@ -37,13 +37,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
+            android:background="@drawable/bg_segmented_track"
+            android:padding="3dp"
             app:checkedButton="@id/segmentMemos"
             app:selectionRequired="true"
             app:singleSelection="true">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/segmentMemos"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -51,7 +53,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/segmentSummary"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
@@ -59,7 +61,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/segmentHistory"
-                style="@style/Widget.App.Button.Toggle"
+                style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"

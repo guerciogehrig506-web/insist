@@ -458,12 +458,14 @@
                     android:id="@+id/darkModeGroup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_segmented_track"
+                    android:padding="3dp"
                     app:selectionRequired="true"
                     app:singleSelection="true">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/darkFollow"
-                        style="@style/Widget.App.Button.Toggle"
+                        style="@style/Widget.App.Button.Segment"
                         android:layout_width="0dp"
                         android:layout_height="46dp"
                         android:layout_weight="1"
@@ -471,7 +473,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/darkLight"
-                        style="@style/Widget.App.Button.Toggle"
+                        style="@style/Widget.App.Button.Segment"
                         android:layout_width="0dp"
                         android:layout_height="46dp"
                         android:layout_weight="1"
@@ -479,7 +481,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/darkDark"
-                        style="@style/Widget.App.Button.Toggle"
+                        style="@style/Widget.App.Button.Segment"
                         android:layout_width="0dp"
                         android:layout_height="46dp"
                         android:layout_weight="1"
@@ -501,12 +503,14 @@
                     android:id="@+id/fontSizeGroup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_segmented_track"
+                    android:padding="3dp"
                     app:selectionRequired="true"
                     app:singleSelection="true">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/fontSmall"
-                        style="@style/Widget.App.Button.Toggle"
+                        style="@style/Widget.App.Button.Segment"
                         android:layout_width="0dp"
                         android:layout_height="46dp"
                         android:layout_weight="1"
@@ -514,7 +518,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/fontStandard"
-                        style="@style/Widget.App.Button.Toggle"
+                        style="@style/Widget.App.Button.Segment"
                         android:layout_width="0dp"
                         android:layout_height="46dp"
                         android:layout_weight="1"
@@ -522,7 +526,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/fontLarge"
-                        style="@style/Widget.App.Button.Toggle"
+                        style="@style/Widget.App.Button.Segment"
                         android:layout_width="0dp"
                         android:layout_height="46dp"
                         android:layout_weight="1"
@@ -530,7 +534,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/fontXlarge"
-                        style="@style/Widget.App.Button.Toggle"
+                        style="@style/Widget.App.Button.Segment"
                         android:layout_width="0dp"
                         android:layout_height="46dp"
                         android:layout_weight="1"

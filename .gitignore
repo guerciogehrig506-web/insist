@@ -9,3 +9,6 @@
 
 # Ignore Gradle build output directory
 build
+
+# Ignore local Android SDK path configuration
+local.properties

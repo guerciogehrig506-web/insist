@@ -2,7 +2,6 @@ package com.example.persistence
 
 import android.app.Activity
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.os.Bundle
@@ -11,7 +10,6 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,6 +22,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 class ProfileFragment : Fragment() {
@@ -220,8 +219,6 @@ class ProfileFragment : Fragment() {
 
         binding.statTasksValue.text = openTasks.toString()
         binding.statHabitsValue.text = tasks.count { it.isHabit }.toString()
-        binding.statMemosValue.text = RecordStore(requireContext()).loadMemos()
-            .count { it.deletedAt == null }.toString()
         binding.profileBadges.text = getString(R.string.profile_tasks_status, openTasks)
         updateCheckinStats()
         renderAchievements(tasks)
@@ -276,21 +273,13 @@ class ProfileFragment : Fragment() {
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(12), dp(10), dp(12))
         }
-        if (unlocked) {
-            column.addView(TextView(requireContext()).apply {
-                text = emoji
-                textSize = 30f
-                gravity = Gravity.CENTER
-            })
-        } else {
-            column.addView(ImageView(requireContext()).apply {
-                setImageResource(R.drawable.ic_achievement_lock)
-                imageTintList = ColorStateList.valueOf(onSurfaceVariant)
-                contentDescription = getString(R.string.badge_locked)
-                alpha = 0.8f
-                layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
-            })
-        }
+        // 未达成也展示最终的彩色图标，仅降低透明度（不显示锁），贴近主流成就墙风格
+        column.addView(TextView(requireContext()).apply {
+            text = emoji
+            textSize = 30f
+            gravity = Gravity.CENTER
+            alpha = if (unlocked) 1f else 0.32f
+        })
         column.addView(TextView(requireContext()).apply {
             text = getString(nameRes)
             textSize = 12f
@@ -392,21 +381,53 @@ class ProfileFragment : Fragment() {
             }
         }
 
-        // 统计周期内完成的待办数量；进度为周期内相关任务的完成率
-        val count = completedTimes.count { it >= rangeStart && it < rangeEnd }
-        val periodTasks = if (statsRange == Range.ALL) {
-            tasks
-        } else {
-            tasks.filter { task ->
-                val createdInPeriod = task.createdAt >= rangeStart && task.createdAt < rangeEnd
-                val completedInPeriod = task.completedAt?.let { it >= rangeStart && it < rangeEnd } == true
-                createdInPeriod || completedInPeriod
+        // 签到统计：周期内有完成记录的不同天数，进度为签到天数 / 周期总天数
+        val dayKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val dayMillis = 24L * 60 * 60 * 1000
+        val now = System.currentTimeMillis()
+        val totalDays = when (statsRange) {
+            Range.WEEK -> 7
+            Range.MONTH -> {
+                val start = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                    set(Calendar.DAY_OF_MONTH, 1)
+                    add(Calendar.MONTH, periodOffset)
+                }
+                val end = Calendar.getInstance().apply {
+                    timeInMillis = start.timeInMillis
+                    add(Calendar.MONTH, 1)
+                }
+                ((end.timeInMillis - start.timeInMillis) / dayMillis).toInt()
             }
-        }
-        val progress = count.toFloat() / periodTasks.size.coerceAtLeast(1).toFloat()
+            Range.YEAR -> {
+                val start = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                    set(Calendar.DAY_OF_YEAR, 1)
+                    add(Calendar.YEAR, periodOffset)
+                }
+                val end = Calendar.getInstance().apply {
+                    timeInMillis = start.timeInMillis
+                    add(Calendar.YEAR, 1)
+                }
+                ((end.timeInMillis - start.timeInMillis) / dayMillis).toInt()
+            }
+            Range.ALL -> {
+                val earliest = completedTimes.minOrNull() ?: now
+                ((now - earliest) / dayMillis).toInt() + 1
+            }
+        }.coerceAtLeast(1)
 
-        binding.checkinDonut.setProgress(progress)
-        binding.checkinCount.text = getString(R.string.donut_tasks, count)
+        val completedDays = completedTimes
+            .filter { it >= rangeStart && it < rangeEnd }
+            .map { dayKeyFormat.format(Date(it)) }
+            .distinct()
+            .size
+        val progress = completedDays.toFloat() / totalDays.toFloat()
+
+        binding.checkinDonut.setProgress(progress.coerceIn(0f, 1f))
+        binding.checkinCount.text = getString(R.string.donut_days, completedDays)
         binding.checkinCaption.text = if (statsRange == Range.ALL) {
             getString(R.string.checkin_caption_all)
         } else {

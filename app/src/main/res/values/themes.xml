@@ -34,6 +34,11 @@
     <item name="cornerSize">30dp</item>
   </style>
 
+  <style name="ShapeAppearance.App.PlanDialog" parent="">
+    <item name="cornerFamily">rounded</item>
+    <item name="cornerSize">20dp</item>
+  </style>
+
   <style name="ShapeAppearance.App.Avatar" parent="">
     <item name="cornerFamily">rounded</item>
     <item name="cornerSize">50%</item>
@@ -64,7 +69,8 @@
 
   <!-- iOS 风格分段控件：灰底轨道，白底选中项 -->
   <style name="Widget.App.Button.Segment" parent="Widget.App.Button.Toggle.Soft">
-    <item name="android:textSize">12sp</item>
+    <item name="android:textSize">13sp</item>
+    <item name="android:textStyle">bold</item>
     <item name="android:textColor">@color/segmented_text</item>
     <item name="backgroundTint">@color/segmented_button_bg</item>
     <item name="cornerRadius">10dp</item>
@@ -189,6 +195,18 @@
     <item name="colorSurfaceContainerHigh">?attr/dialogSurface</item>
     <item name="colorSurfaceContainerHighest">?attr/dialogSurface</item>
     <item name="backgroundTint">?attr/dialogSurface</item>
+  </style>
+
+  <!-- 计划弹窗同款：纯白不透明表面、统一 20dp 圆角、轻量阴影与底层模糊 -->
+  <style name="ThemeOverlay.App.PlanDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+    <item name="shapeAppearance">@style/ShapeAppearance.App.PlanDialog</item>
+    <item name="shapeAppearanceOverlay">@style/ShapeAppearance.App.PlanDialog</item>
+    <item name="android:windowAnimationStyle">@style/Animation.App.Dialog</item>
+    <item name="android:backgroundDimAmount">0.32</item>
+    <item name="buttonBarButtonStyle">@style/Widget.App.DialogButton</item>
+    <item name="colorSurfaceContainerHigh">@android:color/white</item>
+    <item name="colorSurfaceContainerHighest">@android:color/white</item>
+    <item name="backgroundTint">@android:color/white</item>
   </style>
 
   <!-- Miuix 风格弹窗：大圆角、缩放淡入、胶囊按钮 -->

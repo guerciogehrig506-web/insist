@@ -166,13 +166,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_segmented_track"
+                        android:padding="3dp"
                         app:checkedButton="@id/qrTypeText"
                         app:selectionRequired="true"
                         app:singleSelection="true">
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/qrTypeText"
-                            style="@style/Widget.App.Button.Toggle"
+                            style="@style/Widget.App.Button.Segment"
                             android:layout_width="0dp"
                             android:layout_height="48dp"
                             android:layout_weight="1"
@@ -181,7 +183,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/qrTypeUrl"
-                            style="@style/Widget.App.Button.Toggle"
+                            style="@style/Widget.App.Button.Segment"
                             android:layout_width="0dp"
                             android:layout_height="48dp"
                             android:layout_weight="1"
@@ -190,7 +192,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/qrTypeWifi"
-                            style="@style/Widget.App.Button.Toggle"
+                            style="@style/Widget.App.Button.Segment"
                             android:layout_width="0dp"
                             android:layout_height="48dp"
                             android:layout_weight="1"
@@ -327,13 +329,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_segmented_track"
+                        android:padding="3dp"
                         app:checkedButton="@id/qrColorInk"
                         app:selectionRequired="true"
                         app:singleSelection="true">
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/qrColorInk"
-                            style="@style/Widget.App.Button.Toggle"
+                            style="@style/Widget.App.Button.Segment"
                             android:layout_width="0dp"
                             android:layout_height="48dp"
                             android:layout_weight="1"
@@ -344,7 +348,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/qrColorIndigo"
-                            style="@style/Widget.App.Button.Toggle"
+                            style="@style/Widget.App.Button.Segment"
                             android:layout_width="0dp"
                             android:layout_height="48dp"
                             android:layout_weight="1"
@@ -355,7 +359,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/qrColorPine"
-                            style="@style/Widget.App.Button.Toggle"
+                            style="@style/Widget.App.Button.Segment"
                             android:layout_width="0dp"
                             android:layout_height="48dp"
                             android:layout_weight="1"
@@ -385,13 +389,15 @@
                             android:id="@+id/qrGradientGroup"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:background="@drawable/bg_segmented_track"
+                            android:padding="3dp"
                             app:checkedButton="@id/qrModeSolid"
                             app:selectionRequired="true"
                             app:singleSelection="true">
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/qrModeSolid"
-                                style="@style/Widget.App.Button.Toggle"
+                                style="@style/Widget.App.Button.Segment"
                                 android:layout_width="wrap_content"
                                 android:layout_height="44dp"
                                 android:minWidth="64dp"
@@ -400,7 +406,7 @@
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/qrModeGradient"
-                                style="@style/Widget.App.Button.Toggle"
+                                style="@style/Widget.App.Button.Segment"
                                 android:layout_width="wrap_content"
                                 android:layout_height="44dp"
                                 android:minWidth="64dp"

@@ -251,6 +251,10 @@ class RecordFragment : Fragment() {
         AppAlert.show(binding.root, R.string.summary_saved)
         renderSummaries()
         renderHistory()
+        // 保存后清空输入与心情，避免内容一直残留缓存
+        binding.summaryInput.text?.clear()
+        selectedMood = null
+        renderMoodChips()
     }
 
     private fun draftSummaryWithAi() {
@@ -353,11 +357,16 @@ class RecordFragment : Fragment() {
         dialogBinding.memoCancelButton.setOnClickListener { requestMemoEditorClose(dialogBinding) }
         dialogBinding.memoSaveButton.setOnClickListener { saveMemoEditor(dialogBinding) }
 
+        dialogBinding.memoScrollView.layoutParams =
+            dialogBinding.memoScrollView.layoutParams.apply {
+                height = (resources.displayMetrics.heightPixels * 0.68f).toInt()
+            }
         dialog.show()
         dialog.window?.setLayout(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
         )
+        dialog.applyPlanWindowStyle(whiteBackground = false)
         ViewCompat.requestApplyInsets(dialogBinding.root)
         if (existing == null) {
             dialog.window?.setSoftInputMode(
@@ -395,6 +404,15 @@ class RecordFragment : Fragment() {
             dialogBinding.memoBottomBar.updatePadding(
                 bottom = bottomPadding + maxOf(bars.bottom, ime.bottom),
             )
+            // 浮层弹窗：弹出键盘时同步压缩滚动区，保证底部按钮不被遮挡
+            val metrics = dialogBinding.root.resources.displayMetrics
+            val minScroll = (140 * metrics.density).toInt()
+            dialogBinding.memoScrollView.layoutParams =
+                dialogBinding.memoScrollView.layoutParams.apply {
+                    height = ((metrics.heightPixels * 0.62f) - maxOf(bars.bottom, ime.bottom))
+                        .toInt()
+                        .coerceAtLeast(minScroll)
+                }
             insets
         }
     }

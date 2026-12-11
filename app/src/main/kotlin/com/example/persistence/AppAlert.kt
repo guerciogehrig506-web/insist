@@ -1,9 +1,12 @@
 package com.example.persistence
 
+import android.app.Dialog
+import android.os.Build
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import com.example.persistence.databinding.ViewAlertBinding
 
@@ -81,5 +84,28 @@ object AppAlert {
             .setDuration(160L)
             .withEndAction { content.removeView(view) }
             .start()
+    }
+}
+
+/**
+ * 计划弹窗同款窗口外观：纯白不透明圆角表面、柔和弥散阴影、底层模糊与统一遮罩。
+ * @param whiteBackground true 时窗口背景为纯白圆角卡片（MaterialAlertDialog 等自带表面的弹窗）；
+ *                        false 时窗口背景透明，由内容根布局自带白色卡片（自定义浮层弹窗）。
+ */
+fun Dialog.applyPlanWindowStyle(whiteBackground: Boolean = true) {
+    window?.let { w ->
+        if (whiteBackground) {
+            w.setBackgroundDrawableResource(R.drawable.bg_dialog_surface)
+        } else {
+            w.setBackgroundDrawableResource(android.R.color.transparent)
+        }
+        w.setDimAmount(0.32f)
+        w.decorView.elevation = 24f
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val params = w.attributes
+            params.blurBehindRadius = 32
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+            w.attributes = params
+        }
     }
 }

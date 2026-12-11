@@ -2,8 +2,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_memo_paper"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center"
+    android:layout_marginHorizontal="14dp"
+    android:layout_marginVertical="20dp"
+    android:background="@drawable/bg_dialog_surface"
     android:focusableInTouchMode="true"
     android:orientation="vertical">
 
@@ -60,8 +63,7 @@
     <androidx.core.widget.NestedScrollView
         android:id="@+id/memoScrollView"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="wrap_content"
         android:clipToPadding="false"
         android:fillViewport="true"
         android:paddingBottom="12dp"
@@ -77,7 +79,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/memoTitleLayout"
-                style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                style="@style/Widget.App.TextInputLayout.Plan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -95,7 +97,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/memoAccountLayout"
-                style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                style="@style/Widget.App.TextInputLayout.Plan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -119,7 +121,7 @@
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/memoPasswordLayout"
-                    style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.App.TextInputLayout.Plan"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -150,7 +152,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/memoNoteLayout"
-                style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                style="@style/Widget.App.TextInputLayout.Plan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"

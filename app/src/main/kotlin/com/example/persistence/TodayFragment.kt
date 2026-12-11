@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.location.LocationManager
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -16,7 +15,6 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
@@ -57,6 +55,7 @@ class TodayFragment : Fragment() {
     private var taskQuery = ""
     private var selectedCategory: TaskCategory? = null
     private var quickAddPending = false
+    private var greetingExpanded = false
     private val selectedTaskIds = mutableSetOf<String>()
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val dateTimeFormat = SimpleDateFormat("M月d日 HH:mm", Locale.getDefault())
@@ -89,6 +88,10 @@ class TodayFragment : Fragment() {
         AppSettings.applyHeaderGradient(binding.todayHeader)
         CardTouchEffect.attach(binding.todayHeader, binding.todayFireworks)
         bindHeader()
+        binding.greetingText.setOnClickListener {
+            greetingExpanded = !greetingExpanded
+            binding.greetingText.maxLines = if (greetingExpanded) Int.MAX_VALUE else 2
+        }
         setupQuickAdd()
         setupTaskFilters()
         setupBatch()
@@ -198,6 +201,9 @@ class TodayFragment : Fragment() {
     }
 
     private fun bindHeader() {
+        // 每次刷新欢迎语时回到双行收起态，点击可展开看全句
+        greetingExpanded = false
+        binding.greetingText.maxLines = 2
         binding.todayDate.text = SimpleDateFormat(
             "M月d日 EEEE",
             Locale.getDefault(),
@@ -407,7 +413,7 @@ class TodayFragment : Fragment() {
     /** 任务模板：一键按预设快速新建一组待办，并支持编辑模板内容。 */
     private fun showTemplateDialog() {
         val templates = templateStore.load()
-        MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_App_PlanDialog)
             .setTitle(R.string.template_title)
             .setItems(templates.map { it.name }.toTypedArray()) { _, which ->
                 applyTemplate(templates[which])
@@ -415,7 +421,9 @@ class TodayFragment : Fragment() {
             .setNeutralButton(R.string.template_edit) { _, _ ->
                 showTemplateEditPicker()
             }
-            .show()
+            .create()
+        dialog.show()
+        dialog.applyPlanWindowStyle()
     }
 
     private fun applyTemplate(template: TaskTemplate) {
@@ -440,12 +448,14 @@ class TodayFragment : Fragment() {
 
     private fun showTemplateEditPicker() {
         val templates = templateStore.load()
-        MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_App_PlanDialog)
             .setTitle(R.string.template_edit_pick)
             .setItems(templates.map { it.name }.toTypedArray()) { _, which ->
                 showTemplateEditor(templates, which)
             }
-            .show()
+            .create()
+        dialog.show()
+        dialog.applyPlanWindowStyle()
     }
 
     private fun showTemplateEditor(templates: MutableList<TaskTemplate>, index: Int) {
@@ -458,7 +468,7 @@ class TodayFragment : Fragment() {
         dialogBinding.templateNameInput.doAfterTextChanged {
             dialogBinding.templateNameLayout.error = null
         }
-        val dialog = MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_App_PlanDialog)
             .setTitle(R.string.template_edit_title)
             .setView(dialogBinding.root)
             .setNegativeButton(R.string.cancel, null)
@@ -493,6 +503,7 @@ class TodayFragment : Fragment() {
             }
         }
         dialog.show()
+        dialog.applyPlanWindowStyle()
     }
 
     private fun showAddTaskDialog(existingTask: TaskItem? = null) {
@@ -712,18 +723,9 @@ class TodayFragment : Fragment() {
             )
         }
         dialog.show()
-        dialog.window?.let { window ->
-            window.setBackgroundDrawableResource(R.drawable.bg_dialog_surface)
-            window.setDimAmount(0.32f)
-            window.decorView.elevation = 24f
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val params = window.attributes
-                params.blurBehindRadius = 32
-                params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-                window.attributes = params
-            }
-        }
+        dialog.applyPlanWindowStyle()
     }
+
     private fun showDueDateTimePicker(initialAt: Long? = null, onPicked: (Long) -> Unit) {
         val localInitial = initialAt?.let {
             Calendar.getInstance().apply { timeInMillis = it }
