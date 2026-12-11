@@ -64,14 +64,6 @@ internal class AiMessageAdapter(
         }
     }
 
-    fun update(message: AiChatMessage) {
-        val index = items.indexOfFirst { it.id == message.id }
-        if (index >= 0) {
-            items = items.toMutableList().apply { this[index] = message }
-            notifyItemChanged(index)
-        }
-    }
-
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder = Holder(
         ViewAiMessageBinding.inflate(LayoutInflater.from(parent.context), parent, false),
     )

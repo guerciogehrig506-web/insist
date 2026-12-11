@@ -31,8 +31,6 @@ internal class AiGenerationController(
         active.containsKey(conversationId)
     }
 
-    fun activeCount(): Int = synchronized(active) { active.size }
-
     fun start(
         conversationId: String,
         userId: String,

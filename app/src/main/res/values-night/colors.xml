@@ -10,7 +10,6 @@
     <color name="brand_on_surface">#E4EAE6</color>
     <color name="brand_on_surface_variant">#A9B5AE</color>
     <color name="brand_outline_variant">#26322C</color>
-    <color name="progress_track">#1E2A25</color>
     <color name="ripple_highlight">#1FFFFFFF</color>
 
     <color name="header_gradient_start">#0E543C</color>
@@ -28,14 +27,8 @@
 
     <!-- 语义状态色：成功 / 警告 / 危险（深色） -->
     <color name="status_success">#4ADE80</color>
-    <color name="status_success_bg">#052E16</color>
-    <color name="status_success_fg">#86EFAC</color>
     <color name="status_warning">#FBBF24</color>
-    <color name="status_warning_bg">#2A1A05</color>
-    <color name="status_warning_fg">#FCD34D</color>
     <color name="status_danger">#F87171</color>
-    <color name="status_danger_bg">#2A0A0A</color>
-    <color name="status_danger_fg">#FCA5A5</color>
 
     <!-- 藕粉 × 雾灰（深色） -->
     <color name="sunset_primary">#D9AFBF</color>

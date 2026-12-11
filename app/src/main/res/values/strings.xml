@@ -110,7 +110,6 @@
     <!-- 我的页 -->
     <string name="profile_title">我的</string>
     <string name="profile_subtitle">管理你的个人信息</string>
-    <string name="personal_details">个人资料</string>
     <string name="nickname">昵称 *</string>
     <string name="gender">性别</string>
     <string name="birthday">生日</string>
@@ -140,13 +139,8 @@
     <string name="today_title">今日</string>
     <string name="today_subtitle">把重要的小事，一件件完成</string>
     <string name="today_welcome_subtitle">从一件小事开始吧</string>
-    <string name="today_progress">今日进度</string>
-    <string name="today_progress_count">%1$d / %2$d 项已完成</string>
-    <string name="today_empty_progress">从一件小事开始吧</string>
-    <string name="today_all_done">今日事项全部完成，辛苦了</string>
     <string name="quick_add_title">快速添加</string>
     <string name="quick_add_hint">想做点什么？</string>
-    <string name="quick_add_example">例如：晚上八点阅读 30 分钟</string>
     <string name="add_task">添加</string>
     <string name="task_title_required">先写下待办内容</string>
     <string name="pending_tasks">待办事项</string>
@@ -194,8 +188,6 @@
     <string name="permission_settings_action">去设置</string>
     <string name="permission_already_granted">该权限已授权</string>
 
-    <string name="preferences_title">偏好设置</string>
-    <string name="theme_title">外观主题</string>
     <string name="theme_mint">薄荷 × 绯樱</string>
     <string name="theme_sunset">藕粉 × 雾灰</string>
     <string name="theme_macaron">马卡龙粉 × 马卡龙蓝</string>
@@ -210,7 +202,7 @@
     <string name="notification_off">去开启</string>
     <string name="device_entry_title">设备信息</string>
     <string name="device_entry_summary">查看硬件、存储与系统状态</string>
-    <string name="app_version">persistence · v2.8.1</string>
+    <string name="app_version">persistence · v3.0.0</string>
     <string name="profile_tasks_status">%1$d 个待办进行中</string>
     <string name="period_this_week">本周</string>
     <string name="period_last_week">上周</string>
@@ -223,7 +215,6 @@
     <string name="dark_mode_follow">跟随系统</string>
     <string name="dark_mode_light">浅色</string>
     <string name="dark_mode_dark">深色</string>
-    <string name="storage_alert">存储占用已达 %1$d%%，超过设定的 %2$d%%，建议清理空间</string>
     <string name="task_priority">优先级</string>
     <string name="priority_high">高</string>
     <string name="priority_medium">中</string>
@@ -236,22 +227,7 @@
     <string name="task_due_helper">选择截止日期与时间</string>
     <string name="task_due_at">截止 %1$s</string>
     <string name="clear_due">清除截止时间</string>
-    <string name="memo_tags_hint">标签（用逗号分隔）</string>
-    <string name="memo_image_add">插入图片</string>
-    <string name="memo_link">关联</string>
-    <string name="memo_link_none">未关联</string>
-    <string name="memo_link_date">关联到日期</string>
-    <string name="memo_link_task">关联到待办</string>
-    <string name="memo_link_no_task">暂无待办可关联</string>
-    <string name="memo_link_task_missing">已删除的待办</string>
-    <string name="memo_linked_date">关联 %1$s</string>
-    <string name="memo_linked_task">关联待办：%1$s</string>
     <string name="memo_search_hint">搜索名称或账号</string>
-    <string name="memo_tag_prefix">标签：%1$s</string>
-    <string name="memo_rich_bold">加粗</string>
-    <string name="memo_rich_italic">斜体</string>
-    <string name="memo_rich_underline">下划线</string>
-    <string name="memo_select_text_first">请先选中要设置的文字</string>
     <string name="history_search_hint">搜索总结或日期</string>
     <string name="history_filter_all">全部日期</string>
     <string name="history_filter_pick">选择日期</string>
@@ -260,41 +236,22 @@
     <string name="history_export_subject">persistence 历史记录</string>
     <string name="history_export_empty">暂无可导出的历史记录</string>
     <string name="settings_title">设置</string>
-    <string name="settings_overview_subtitle">返回概览与签到统计</string>
     <string name="settings_theme_subtitle">切换应用外观颜色</string>
     <string name="settings_permission_subtitle">设备信息、通知与权限管理</string>
     <string name="settings_profile_subtitle">基础资料与健康档案</string>
 
-    <string name="ai_title">AI 助手</string>
-    <string name="ai_subtitle">帮你整理计划、拆解任务、润色记录</string>
     <string name="ai_input_hint">输入消息…</string>
     <string name="ai_send">发送</string>
     <string name="ai_stop">停止</string>
-    <string name="ai_settings">设置</string>
-    <string name="ai_status_no_key">未配置 Key · 配置后即可开始</string>
-    <string name="ai_quick_scenes">快捷场景</string>
-    <string name="ai_recent_chats">最近会话</string>
-    <string name="ai_new_chat">新建会话</string>
-    <string name="ai_recent_empty">还没有会话。选择上方场景即可开始，内容仅保存在本机。</string>
     <string name="ai_back_home">返回</string>
     <string name="ai_manage_chat">管理</string>
     <string name="ai_load_earlier">加载更早消息</string>
     <string name="ai_context_none">选择上下文（默认不附本地数据）</string>
-    <string name="ai_model_section">模型设置</string>
-    <string name="ai_provider_deepseek">DeepSeek</string>
-    <string name="ai_provider_gpt">GPT</string>
-    <string name="ai_model_choose">选择模型</string>
-    <string name="ai_model_custom">自定义模型…</string>
-    <string name="ai_model_custom_title">自定义模型名称</string>
     <string name="ai_api_key">API Key</string>
     <string name="ai_api_key_title">填写 API Key</string>
     <string name="ai_api_key_hint">API Key</string>
     <string name="ai_api_key_helper">使用 Android Keystore 加密保存在本机；仅用于向当前选择的服务商鉴权</string>
-    <string name="ai_api_key_missing">请先填写 API Key</string>
     <string name="ai_api_key_saved">API Key 已加密保存，旧明文配置已移除</string>
-    <string name="ai_thinking">正在思考…</string>
-    <string name="ai_error">请求失败：%1$s</string>
-    <string name="ai_greeting">你好，我是 AI 助手。有什么想聊的？</string>
     <string name="avatar">头像</string>
     <string name="avatar_updated">头像已更新</string>
     <string name="avatar_update_failed">头像保存失败，请重试</string>
@@ -311,12 +268,10 @@
     <string name="segment_history">历史记录</string>
     <string name="memo_add">新建密码</string>
     <string name="memo_empty">密码本还是空的\n点击上方按钮添加第一条账号密码</string>
-    <string name="memo_hint">备注（可选）</string>
     <string name="memo_new_title">新建密码</string>
     <string name="memo_edit_title">编辑密码</string>
     <string name="memo_saved">密码已保存</string>
     <string name="memo_deleted">密码已删除</string>
-    <string name="memo_content_required">请填写名称和密码</string>
     <string name="delete_memo">删除密码</string>
     <string name="memo_created_at">%1$s 记录</string>
     <string name="memo_updated_at">%1$s 更新</string>
@@ -333,7 +288,6 @@
     <string name="bmi_formula_title">如何计算 BMI</string>
     <string name="bmi_formula">BMI = 体重（kg）÷ 身高（m）²\n\n例如：身高 1.70 m、体重 65 kg，BMI = 65 ÷ 1.70² ≈ 22.5，属于正常范围。\n\n参考区间：偏瘦 &lt; 18.5，正常 18.5–23.9，偏胖 24–27.9，肥胖 ≥ 28。</string>
     <string name="basic_profile">基础个人资料</string>
-    <string name="chip_overview">概览</string>
     <string name="chip_theme">主题</string>
     <string name="chip_permission">权限</string>
     <string name="chip_profile">资料</string>
@@ -346,30 +300,14 @@
     <string name="stat_habits">习惯</string>
     <string name="stat_completed_tasks">已完成待办</string>
     <string name="stat_completed_suffix">项</string>
-    <string name="stat_memos">备忘</string>
     <string name="donut_days">%1$d 天</string>
-    <string name="checkin_caption_week">本周完成</string>
     <string name="checkin_caption_month">本月完成</string>
-    <string name="checkin_caption_year">今年完成</string>
     <string name="checkin_caption_all">累计完成</string>
-    <string name="change_avatar">修改头像</string>
-    <string name="profile_level">👑 Lv.%1$d</string>
     <string name="bmi_format">BMI %1$s · %2$s</string>
     <string name="bmi_underweight">偏瘦</string>
     <string name="bmi_normal">正常</string>
     <string name="bmi_overweight">偏胖</string>
     <string name="bmi_obese">肥胖</string>
-    <string name="life_data">生活数据</string>
-    <string name="diet_today">今日饮食</string>
-    <string name="exercise_today">今日运动</string>
-    <string name="tasks_done_today">今日完成待办</string>
-    <string name="habit_checkins">习惯打卡</string>
-    <string name="count_times">%1$d 次</string>
-    <string name="count_minutes">%1$d 分钟</string>
-    <string name="count_items">%1$d 项</string>
-    <string name="count_units">%1$d 个</string>
-    <string name="add_meal">+1 餐</string>
-    <string name="add_exercise">+30 分钟</string>
     <string name="summary_today">今日总结</string>
     <string name="summary_hint">今天完成了什么？有什么感受？</string>
     <string name="summary_save">保存总结</string>
@@ -385,12 +323,8 @@
 
     <!-- 今日页 -->
     <string name="task_overdue_tag">已逾期</string>
-    <string name="today_ring_content">今日完成进度环</string>
 
     <!-- 备忘录 Markdown 增强 -->
-    <string name="memo_rich_list">列表</string>
-    <string name="memo_rich_quote">引用</string>
-    <string name="memo_rich_code">代码</string>
 
     <!-- 每日总结心情 -->
     <string name="summary_mood_hint">今天心情如何？</string>
@@ -408,9 +342,6 @@
     <string name="notify_storage">存储告警提醒</string>
 
     <!-- 设备页三态存储 -->
-    <string name="storage_safe">存储充足</string>
-    <string name="storage_warning">存储紧张</string>
-    <string name="storage_danger">存储告急</string>
 
     <!-- 鼓励文案（随机展示） -->
     <string-array name="encouragement_quotes">
@@ -437,26 +368,8 @@
     <string name="memo_deleted_forever">已彻底删除</string>
     <string name="memo_empty_trash">清空回收站</string>
     <string name="memo_empty_trash_confirm">确定清空回收站？此操作不可恢复</string>
-    <string name="memo_trash_hint">回收站中的备忘可恢复或彻底删除</string>
-    <string name="memo_folder_hint">文件夹（可选）</string>
-    <string name="memo_folder_all">全部文件夹</string>
-    <string name="memo_folder_tag">文件夹：%1$s</string>
-    <string name="memo_lock">加密</string>
-    <string name="memo_lock_on">已加密</string>
-    <string name="memo_unlock_title">解锁备忘</string>
-    <string name="memo_set_password_title">设置访问密码</string>
     <string name="memo_password_hint">密码</string>
     <string name="memo_password_helper">至少 4 位，请牢记</string>
-    <string name="memo_password_short">密码至少 4 位</string>
-    <string name="memo_password_wrong">密码不正确</string>
-    <string name="memo_locked_preview">🔒 加密笔记，点击解锁查看</string>
-    <string name="memo_image_crop_hint">点击裁剪，长按移除</string>
-    <string name="memo_export_image">导出图片</string>
-    <string name="memo_export_pdf">导出 PDF</string>
-    <string name="memo_export_title">备忘</string>
-    <string name="memo_export_image_saved">图片已保存到相册</string>
-    <string name="memo_export_pdf_saved">PDF 已保存到下载目录</string>
-    <string name="memo_export_failed">导出失败，请重试</string>
     <string name="memo_actions_title">密码操作</string>
     <string name="memo_delete_short">删除密码</string>
 
@@ -465,14 +378,12 @@
 
     <!-- v1.7.1 我的：成就徽章 -->
     <string name="achievements_title">我的成就</string>
-    <string name="achievements_subtitle">坚持，让优秀成为习惯</string>
     <string name="badge_streak_3">初露锋芒</string>
     <string name="badge_streak_7">七日之约</string>
     <string name="badge_streak_21">习惯成自然</string>
     <string name="badge_streak_30">月度坚持</string>
     <string name="badge_streak_60">持之以恒</string>
     <string name="badge_streak_100">百日筑基</string>
-    <string name="badge_locked">未解锁</string>
     <string name="badge_streak_requirement">连续打卡 %1$d 天</string>
     <string name="badge_current_streak">当前最长连续 %1$d 天</string>
 
@@ -493,8 +404,6 @@
     <!-- v1.7.2 任务模板 -->
     <string name="template_button">模板</string>
     <string name="template_title">选择任务模板</string>
-    <string name="template_study">学习模板</string>
-    <string name="template_work">工作模板</string>
     <string name="template_applied">已添加 %1$d 项任务</string>
     <string name="template_edit">编辑</string>
     <string name="template_edit_pick">选择要编辑的模板</string>
@@ -587,22 +496,11 @@
 
     <!-- v2.0 记录：全屏编辑、草稿与组合筛选 -->
     <string name="memo_status_editing">正在编辑</string>
-    <string name="memo_status_draft_saved">草稿已保存</string>
-    <string name="memo_status_draft_restored">已恢复未保存草稿</string>
-    <string name="memo_status_draft_failed">草稿保存失败</string>
-    <string name="memo_properties_show">展开笔记属性</string>
-    <string name="memo_properties_hide">收起笔记属性</string>
-    <string name="memo_properties_empty">未设置图片、标签、文件夹或关联</string>
-    <string name="memo_properties_tags">标签：%1$s</string>
-    <string name="memo_properties_images">图片 %1$d 张</string>
     <string name="memo_unsaved_title">保留未保存的修改？</string>
     <string name="memo_unsaved_message">当前修改尚未正式保存。你也可以放弃修改，已保存的草稿会被清除。</string>
     <string name="memo_save_exit">保存并退出</string>
     <string name="memo_discard_changes">放弃修改</string>
     <string name="memo_continue_editing">继续编辑</string>
-    <string name="memo_ai_polish">AI 润色</string>
-    <string name="memo_ai_context_selection">处理范围：当前选中文字。结果仅在 AI 场景中预览，不直接替换备忘。</string>
-    <string name="memo_ai_context_full">处理范围：备忘全文。结果仅在 AI 场景中预览，不直接替换备忘。</string>
     <string name="summary_ai_draft">由 AI 起草</string>
     <string name="summary_ai_instruction">请根据以下真实记录起草每日总结，结果先在 AI 场景中编辑预览，不要直接覆盖已有总结。</string>
     <string name="summary_ai_tasks">今日已完成事项：\n%1$s</string>
@@ -611,17 +509,8 @@
     <string name="memo_reset_filters">重置筛选</string>
     <string name="memo_filter_summary">%1$d 项结果 · %2$s</string>
     <string name="memo_filter_keyword">关键词“%1$s”</string>
-    <string name="memo_filter_tag">标签“%1$s”</string>
-    <string name="memo_filter_folder">文件夹“%1$s”</string>
-    <string name="memo_tag_all">全部标签</string>
     <string name="memo_no_filter_results">没有符合条件的记录</string>
     <string name="memo_trash_count">回收站（%1$d）</string>
-    <string name="memo_export_confirm_title">确认导出</string>
-    <string name="memo_export_confirm_message">建议文件名：%1$s\n保存位置：%2$s\n\n导出不会自动保存当前修改。</string>
-    <string name="memo_export_location_image">系统相册 / Pictures/persistence</string>
-    <string name="memo_export_location_pdf">系统下载目录 / Downloads/persistence</string>
-    <string name="memo_export_action">导出</string>
-    <string name="memo_export_page">第 %1$d 页</string>
 
     <!-- v2.5 密码本 -->
     <string name="memo_title_hint">名称 / 平台</string>
@@ -640,14 +529,10 @@
     <string name="memo_no_account">未填写账号</string>
     <string name="marquee_landscape">横屏弹幕</string>
     <string name="qr_share">分享</string>
-    <string name="qr_section_content">内容</string>
     <string name="qr_section_style">外观</string>
-    <string name="qr_barcode_hint">不同格式对字符和长度有要求</string>
 
     <!-- v2.4 二维码 / 条形码生成 -->
     <string name="qr_title">二维码工具</string>
-    <string name="qr_title_qr_short">二维码</string>
-    <string name="qr_title_barcode_short">条形码</string>
     <string name="qr_subtitle">文本、链接与 Wi-Fi，离线生成</string>
     <string name="qr_back">返回</string>
     <string name="qr_preview_desc">二维码预览</string>
@@ -660,12 +545,9 @@
     <string name="qr_hint_url">https://example.com</string>
     <string name="qr_wifi_ssid">Wi-Fi 名称（SSID）</string>
     <string name="qr_wifi_password">密码</string>
-    <string name="qr_wifi_type">加密方式</string>
     <string name="qr_wifi_wpa">WPA/WPA2</string>
     <string name="qr_wifi_wep">WEP</string>
     <string name="qr_wifi_none">开放网络</string>
-    <string name="qr_barcode_format">条码格式</string>
-    <string name="qr_hint_barcode">条码内容</string>
     <string name="qr_color_scheme">配色方案</string>
     <string name="qr_color_ink">墨黑</string>
     <string name="qr_color_indigo">靛蓝</string>

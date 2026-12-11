@@ -36,20 +36,9 @@ class DonutChartView @JvmOverloads constructor(
     }
     private val arcRect = RectF()
     private var progress = 0f
-    private var customTrackColor: Int? = null
-    private var customProgressColor: Int? = null
 
     fun setProgress(value: Float) {
         progress = value.coerceIn(0f, 1f)
-        invalidate()
-    }
-
-    /** 覆盖默认主题色绘制，便于在渐变背景等场景使用。 */
-    fun setColors(trackColor: Int, progressColor: Int) {
-        customTrackColor = trackColor
-        customProgressColor = progressColor
-        trackPaint.color = trackColor
-        progressPaint.color = progressColor
         invalidate()
     }
 

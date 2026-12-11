@@ -57,15 +57,6 @@ object AiScenario {
         AiScene.FREE -> "自由问答"
     }
 
-    fun description(scene: AiScene): String = when (scene) {
-        AiScene.TODAY_PLAN -> "按优先级安排可执行的一天"
-        AiScene.TASK_BREAKDOWN -> "拆成 2–8 个可执行子任务"
-        AiScene.MEMO_POLISH -> "润色、缩写、扩写或整理清单"
-        AiScene.REVIEW -> "基于真实记录整理每日收获"
-        AiScene.WEEKLY_REPORT -> "汇总本周进展与下周计划"
-        AiScene.FREE -> "不附带本地数据，自由提问"
-    }
-
     fun example(scene: AiScene): String = when (scene) {
         AiScene.TODAY_PLAN -> "请根据我描述的事情安排今天，上午有两小时专注时间"
         AiScene.TASK_BREAKDOWN -> "准备一次部门产品发布会"
