@@ -192,6 +192,7 @@ class TodayFragment : Fragment() {
         super.onResume()
         clockHandler.removeCallbacks(clockRunnable)
         clockHandler.post(clockRunnable)
+        bindHeader()
         bindWeather()
     }
 
@@ -209,23 +210,14 @@ class TodayFragment : Fragment() {
             Locale.getDefault(),
         ).format(Date())
 
-        val greeting = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-            in 0..4 -> "夜深了，早点休息"
-            in 5..7 -> "清晨好，慢慢来"
-            in 8..10 -> "早上好，今天也加油"
-            in 11..13 -> "中午好，记得吃饭"
-            in 14..17 -> "下午好，伸个懒腰吧"
-            in 18..21 -> "晚上好，今天辛苦了"
-            else -> "夜深了，别太累"
-        }
-        val nickname = requireContext().getSharedPreferences(
-            "user_profile",
-            Context.MODE_PRIVATE,
-        ).getString("nickname", "").orEmpty().trim()
-        binding.greetingText.text = if (nickname.isEmpty()) {
-            greeting
-        } else {
-            "$greeting，$nickname"
+        binding.greetingText.text = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            0 -> "夜深了"
+            in 1..2 -> "早点睡"
+            in 3..7 -> "晚安"
+            in 8..11 -> "上午好"
+            12 -> "午觉时间"
+            in 13..17 -> "下午好"
+            else -> "晚上好"
         }
     }
 

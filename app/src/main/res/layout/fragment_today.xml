@@ -56,6 +56,18 @@
                     android:textStyle="bold"
                     tools:text="21:45:08" />
 
+                <TextView
+                    android:id="@+id/todayWeather"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:includeFontPadding="false"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp"
+                    android:visibility="gone"
+                    tools:text="当地 · 多云 26°"
+                    tools:visibility="visible" />
+
             </LinearLayout>
 
         </LinearLayout>
@@ -124,17 +136,6 @@
                             android:textSize="28sp"
                             android:textStyle="italic" />
 
-                        <TextView
-                            android:id="@+id/todayWeather"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:includeFontPadding="false"
-                            android:textColor="@color/header_on_variant"
-                            android:textSize="12sp"
-                            android:visibility="gone"
-                            tools:text="当地 · 多云 26°"
-                            tools:visibility="visible" />
 
                     </LinearLayout>
 

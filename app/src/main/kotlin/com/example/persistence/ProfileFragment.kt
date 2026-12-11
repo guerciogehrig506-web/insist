@@ -219,6 +219,8 @@ class ProfileFragment : Fragment() {
 
         binding.statTasksValue.text = openTasks.toString()
         binding.statHabitsValue.text = tasks.count { it.isHabit }.toString()
+        // Statistic 数值：统计所有已完成的非习惯待办，不受上方签到周期影响。
+        binding.statCompletedValue.text = tasks.count { !it.isHabit && it.isCompleted }.toString()
         binding.profileBadges.text = getString(R.string.profile_tasks_status, openTasks)
         updateCheckinStats()
         renderAchievements(tasks)
