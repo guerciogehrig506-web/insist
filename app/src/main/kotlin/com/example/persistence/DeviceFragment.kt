@@ -65,6 +65,7 @@ class DeviceFragment : Fragment() {
         buildSystemRows()
         buildRootRows()
         setupSectionToggles()
+        setupCollapsingTitle()
         setupFluidBars()
         updateRealtime()
         loadRootStatus()
@@ -356,7 +357,39 @@ class DeviceFragment : Fragment() {
         binding.headerStorage.text = "${storage.percent}%"
     }
 
-    /** 流体胶囊的配色预设只在视图创建时设置一次（渲染器在 attach 时按 preset 懒加载）。 */
+    /**
+     * 大标题收缩：向上滚动时标题渐缩小并淡出，顶部固定小标题栏同步淡入；
+     * 回滚时按相反方向还原。滚动位置恢复后也会重新同步一次。
+     */
+    private fun setupCollapsingTitle() {
+        val collapseDistance = COLLAPSE_DISTANCE_DP * resources.displayMetrics.density
+        binding.deviceTitle.pivotX = 0f
+        binding.deviceTitle.pivotY = 0f
+        binding.deviceScrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            applyCollapsedTitle(scrollY, collapseDistance)
+        }
+        binding.deviceScrollView.post {
+            if (_binding != null) {
+                applyCollapsedTitle(binding.deviceScrollView.scrollY, collapseDistance)
+            }
+        }
+    }
+
+    private fun applyCollapsedTitle(scrollY: Int, collapseDistance: Float) {
+        val progress = (scrollY / collapseDistance).coerceIn(0f, 1f)
+        binding.deviceTitle.apply {
+            val scale = 1f - TITLE_SHRINK * progress
+            scaleX = scale
+            scaleY = scale
+            alpha = 1f - progress
+        }
+        // 固定栏在标题收缩过半后才淡入，避免与尚未收起的大标题叠影
+        binding.deviceCollapsedBar.alpha =
+            ((progress - COLLAPSED_BAR_FADE_START) / (1f - COLLAPSED_BAR_FADE_START))
+                .coerceIn(0f, 1f)
+    }
+
+    /** 流体进度条的配色预设只在视图创建时设置一次（渲染器在 attach 时按 preset 懒加载）。 */
     private fun setupFluidBars() {
         binding.batteryProgress.preset = FluidPreset.MODEL_TRAINING
         binding.memoryProgress.preset = FluidPreset.AGENT_MIGRATION
@@ -518,5 +551,8 @@ class DeviceFragment : Fragment() {
         const val KEY_REALTIME_EXPANDED = "realtime_expanded"
         const val KEY_SYSTEM_EXPANDED = "system_expanded"
         const val KEY_ROOT_EXPANDED = "root_expanded"
+        const val COLLAPSE_DISTANCE_DP = 72f
+        const val TITLE_SHRINK = 0.38f
+        const val COLLAPSED_BAR_FADE_START = 0.45f
     }
 }

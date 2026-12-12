@@ -1,77 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
-    android:orientation="vertical"
     tools:context=".MainActivity">
 
-    <androidx.viewpager2.widget.ViewPager2
-        android:id="@+id/fragmentContainer"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/navCard"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="10dp"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-        app:cardCornerRadius="26dp"
-        app:cardElevation="2dp"
-        app:strokeWidth="0dp">
-
-        <LinearLayout
-            android:id="@+id/navBar"
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/fragmentContainer"
             android:layout_width="match_parent"
-            android:layout_height="58dp"
-            android:orientation="horizontal"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp">
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
-            <TextView
-                android:id="@+id/nav_today"
-                style="@style/Widget.App.NavItem"
-                android:drawableTop="@drawable/ic_today"
-                android:text="@string/nav_today" />
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/navCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginBottom="10dp"
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+            app:cardCornerRadius="26dp"
+            app:cardElevation="2dp"
+            app:strokeWidth="0dp">
 
-            <TextView
-                android:id="@+id/nav_records"
-                style="@style/Widget.App.NavItem"
-                android:drawableTop="@drawable/ic_notes"
-                android:text="@string/nav_records" />
+            <LinearLayout
+                android:id="@+id/navBar"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:orientation="horizontal"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp">
 
-            <TextView
-                android:id="@+id/nav_ai"
-                style="@style/Widget.App.NavItem"
-                android:drawableTop="@drawable/ic_ai"
-                android:text="@string/nav_ai" />
+                <TextView
+                    android:id="@+id/nav_today"
+                    style="@style/Widget.App.NavItem"
+                    android:drawableTop="@drawable/ic_today"
+                    android:text="@string/nav_today" />
 
-            <TextView
-                android:id="@+id/nav_aggregate"
-                style="@style/Widget.App.NavItem"
-                android:drawableTop="@drawable/ic_grid"
-                android:text="@string/nav_aggregate" />
+                <TextView
+                    android:id="@+id/nav_records"
+                    style="@style/Widget.App.NavItem"
+                    android:drawableTop="@drawable/ic_notes"
+                    android:text="@string/nav_records" />
 
-            <TextView
-                android:id="@+id/nav_device"
-                style="@style/Widget.App.NavItem"
-                android:drawableTop="@drawable/ic_device"
-                android:text="@string/nav_device" />
+                <TextView
+                    android:id="@+id/nav_ai"
+                    style="@style/Widget.App.NavItem"
+                    android:drawableTop="@drawable/ic_ai"
+                    android:text="@string/nav_ai" />
 
-            <TextView
-                android:id="@+id/nav_profile"
-                style="@style/Widget.App.NavItem"
-                android:drawableTop="@drawable/ic_person"
-                android:text="@string/nav_profile" />
+                <TextView
+                    android:id="@+id/nav_aggregate"
+                    style="@style/Widget.App.NavItem"
+                    android:drawableTop="@drawable/ic_grid"
+                    android:text="@string/nav_aggregate" />
 
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/nav_device"
+                    style="@style/Widget.App.NavItem"
+                    android:drawableTop="@drawable/ic_device"
+                    android:text="@string/nav_device" />
 
-    </com.google.android.material.card.MaterialCardView>
+                <TextView
+                    android:id="@+id/nav_profile"
+                    style="@style/Widget.App.NavItem"
+                    android:drawableTop="@drawable/ic_person"
+                    android:text="@string/nav_profile" />
 
-</LinearLayout>
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+    </LinearLayout>
+
+    <com.example.persistence.SplashView
+        android:id="@+id/splashOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+</FrameLayout>
