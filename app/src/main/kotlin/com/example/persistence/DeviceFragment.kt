@@ -65,7 +65,7 @@ class DeviceFragment : Fragment() {
         buildSystemRows()
         buildRootRows()
         setupSectionToggles()
-        applyProgressColors()
+        setupFluidBars()
         updateRealtime()
         loadRootStatus()
     }
@@ -114,13 +114,27 @@ class DeviceFragment : Fragment() {
         // STARTED -> RESUMED，因此这里能覆盖“再次进入”的场景）
         progressRevealed = false
         updateRealtime()
+        resumeFluidRendering()
         refreshHandler.removeCallbacks(refreshRunnable)
         refreshHandler.postDelayed(refreshRunnable, REFRESH_INTERVAL_MS)
     }
 
     override fun onPause() {
         super.onPause()
+        pauseFluidRendering()
         refreshHandler.removeCallbacks(refreshRunnable)
+    }
+
+    private fun resumeFluidRendering() {
+        binding.batteryProgress.resumeRendering()
+        binding.memoryProgress.resumeRendering()
+        binding.storageProgress.resumeRendering()
+    }
+
+    private fun pauseFluidRendering() {
+        _binding?.batteryProgress?.pauseRendering()
+        _binding?.memoryProgress?.pauseRendering()
+        _binding?.storageProgress?.pauseRendering()
     }
 
     override fun onDestroyView() {
@@ -310,12 +324,30 @@ class DeviceFragment : Fragment() {
             String.format(Locale.getDefault(), "%.0f Hz", it)
         } ?: getString(R.string.unknown_value)
 
-        binding.batteryValue.text = battery?.let { "${it.percent}%" }
-            ?: getString(R.string.unknown_value)
-        bindProgress(binding.batteryProgress, battery?.percent ?: 0, startDelay = 0L)
-        binding.memoryValue.text = "${formatBytes(memory.used)} / ${formatBytes(memory.total)}"
+        val batteryPercent = battery?.percent ?: 0
+        val batteryState = battery?.let {
+            if (it.charging) getString(R.string.charging_state) else getString(R.string.discharging_state)
+        } ?: getString(R.string.unknown_value)
+        binding.batteryProgress.setMetric(
+            "POWER / BATTERY", "REAL-TIME",
+            getString(R.string.realtime_battery), batteryState, "$batteryPercent%",
+        )
+        bindProgress(binding.batteryProgress, batteryPercent, startDelay = 0L)
+
+        binding.memoryProgress.setMetric(
+            "MEMORY / RAM", "REAL-TIME",
+            getString(R.string.label_memory),
+            "${formatBytes(memory.used)} / ${formatBytes(memory.total)}",
+            "${memory.percent}%",
+        )
         bindProgress(binding.memoryProgress, memory.percent, startDelay = 110L)
-        binding.storageValue.text = "${formatBytes(storage.used)} / ${formatBytes(storage.total)}"
+
+        binding.storageProgress.setMetric(
+            "STORAGE / DISK", "REAL-TIME",
+            getString(R.string.label_storage),
+            "${formatBytes(storage.used)} / ${formatBytes(storage.total)}",
+            "${storage.percent}%",
+        )
         bindProgress(binding.storageProgress, storage.percent, startDelay = 220L)
         progressRevealed = true
 
@@ -324,33 +356,27 @@ class DeviceFragment : Fragment() {
         binding.headerStorage.text = "${storage.percent}%"
     }
 
-    /** 进度条颜色只在视图创建时设置一次，避免每次 3s 刷新都重置指示器绘制状态。 */
-    private fun applyProgressColors() {
-        val primary = MaterialColors.getColor(
-            binding.memoryProgress,
-            androidx.appcompat.R.attr.colorPrimary,
-        )
-        binding.batteryProgress.setIndicatorColor(primary)
-        binding.memoryProgress.setIndicatorColor(primary)
-        binding.storageProgress.setIndicatorColor(primary)
+    /** 流体胶囊的配色预设只在视图创建时设置一次（渲染器在 attach 时按 preset 懒加载）。 */
+    private fun setupFluidBars() {
+        binding.batteryProgress.preset = FluidPreset.MODEL_TRAINING
+        binding.memoryProgress.preset = FluidPreset.AGENT_MIGRATION
+        binding.storageProgress.preset = FluidPreset.VISUAL_TRAINING
     }
 
     private fun bindProgress(
-        indicator: UsageProgressView,
+        bar: FluidProgressView,
         value: Int,
         startDelay: Long = 0L,
     ) {
         val target = value.coerceIn(0, 100)
         if (!progressRevealed) {
-            // 入场时三条进度条依次回落到 0，再错峰生长，形成更连贯的节奏
-            indicator.setProgress(0, animate = false)
-            indicator.postDelayed({
-                if (_binding != null) {
-                    indicator.setProgress(target, duration = 980L)
-                }
+            // 入场时三条流体胶囊依次回落到 0，再错峰生长，形成更连贯的节奏
+            bar.setProgress(0)
+            bar.postDelayed({
+                if (_binding != null) bar.setProgress(target)
             }, startDelay)
-        } else if (indicator.progress != target) {
-            indicator.setProgress(target, duration = 540L)
+        } else {
+            bar.setProgress(target)
         }
     }
 
