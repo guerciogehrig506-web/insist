@@ -17,11 +17,11 @@ import android.view.animation.PathInterpolator
 import kotlin.math.min
 
 /**
- * Uiverse「You.com Animated」loader 的 Android 1:1 实现。
+ * Uiverse「You.com Animated」loader 的 Android 实现，字形替换为 LOVE。
  *
- * 上游用三段 SVG 描边 + `stroke-dasharray` / `stroke-dashoffset` / `transform: rotate`
- * 组合出 Y、O、U 三个字母依次绘制与旋转的循环动画；这里改用 [Path] + [DashPathEffect]
- * 与逐帧旋转还原同样的节奏，画布固定在 200 × 64 的设计坐标系里再整体缩放。
+ * 上游用 SVG 描边 + `stroke-dasharray` / `stroke-dashoffset` / `transform: rotate`
+ * 组合出字母依次绘制与旋转的循环动画；这里改用 [Path] + [DashPathEffect]
+ * 与逐帧旋转还原同样的节奏，画布固定在 264 × 64 的设计坐标系里再整体缩放。
  */
 class YouComLoaderView @JvmOverloads constructor(
     context: Context,
@@ -37,33 +37,38 @@ class YouComLoaderView @JvmOverloads constructor(
         strokeJoin = Paint.Join.ROUND
     }
 
-    private val yPath = Path().apply {
-        moveTo(6f, 6.5f)
-        cubicTo(14f, 19f, 22f, 26.5f, 32f, 29f)
-        moveTo(58f, 6.5f)
-        cubicTo(50f, 19f, 42f, 26.5f, 32f, 29f)
-        moveTo(32f, 29f)
-        lineTo(32f, 60f)
+    private val lPath = Path().apply {
+        moveTo(10f, 5f)
+        lineTo(10f, 57f)
+        lineTo(54f, 57f)
     }
 
     private val oPath = Path().apply {
         addCircle(32f, 32f, 27f, Path.Direction.CW)
     }
 
-    private val uPath = Path().apply {
-        moveTo(8f, 6f)
-        lineTo(8f, 28f)
-        cubicTo(8f, 41f, 19f, 52f, 32f, 52f)
-        cubicTo(45f, 52f, 56f, 41f, 56f, 28f)
-        lineTo(56f, 6f)
+    private val vPath = Path().apply {
+        moveTo(6f, 6f)
+        lineTo(32f, 58f)
+        lineTo(58f, 6f)
     }
 
-    // 上游 pathLength="360"，因此三个字形都按自身长度归一化后再套用相同的 dash 节奏
-    private val yDashScale = measureLength(yPath) / PATH_LENGTH
-    private val oDashScale = measureLength(oPath) / PATH_LENGTH
-    private val uDashScale = measureLength(uPath) / PATH_LENGTH
+    private val ePath = Path().apply {
+        moveTo(54f, 6f)
+        lineTo(12f, 6f)
+        lineTo(12f, 58f)
+        lineTo(54f, 58f)
+        moveTo(12f, 31f)
+        lineTo(46f, 31f)
+    }
 
-    private val yShader: Shader = LinearGradient(
+    // 上游 pathLength="360"，因此各字形都按自身长度归一化后再套用相同的 dash 节奏
+    private val lDashScale = measureLength(lPath) / PATH_LENGTH
+    private val oDashScale = measureLength(oPath) / PATH_LENGTH
+    private val vDashScale = measureLength(vPath) / PATH_LENGTH
+    private val eDashScale = measureLength(ePath) / PATH_LENGTH
+
+    private val lShader: Shader = LinearGradient(
         0f, 62f, 0f, 2f,
         intArrayOf(0xFF973BED.toInt(), 0xFF007CFF.toInt()),
         null,
@@ -75,7 +80,7 @@ class YouComLoaderView @JvmOverloads constructor(
         null,
         Shader.TileMode.CLAMP,
     )
-    private val uShader: Shader = LinearGradient(
+    private val vShader: Shader = LinearGradient(
         0f, 2f, 0f, 62f,
         intArrayOf(0xFF00E0ED.toInt(), 0xFF00DA72.toInt()),
         null,
@@ -131,9 +136,10 @@ class YouComLoaderView @JvmOverloads constructor(
         canvas.translate((width - CONTENT_WIDTH * scale) * 0.5f, (height - CONTENT_HEIGHT * scale) * 0.5f)
         canvas.scale(scale, scale)
 
-        drawGlyph(canvas, yPath, yDashScale, STROKE_Y, yShader, 0f, dashOffset, 0f)
+        drawGlyph(canvas, lPath, lDashScale, STROKE_GLYPH, lShader, 0f, dashOffset, 0f)
         drawGlyph(canvas, oPath, oDashScale, STROKE_O, oShader, 64f, dashOffset, spin)
-        drawGlyph(canvas, uPath, uDashScale, STROKE_U, uShader, 136f, dashOffset, 0f)
+        drawGlyph(canvas, vPath, vDashScale, STROKE_GLYPH, vShader, 136f, dashOffset, 0f)
+        drawGlyph(canvas, ePath, eDashScale, STROKE_GLYPH, lShader, 200f, dashOffset, 0f)
 
         canvas.restore()
         if (animating) postInvalidateOnAnimation()
@@ -215,12 +221,11 @@ class YouComLoaderView @JvmOverloads constructor(
     }
 
     private companion object {
-        const val CONTENT_WIDTH = 200f
+        const val CONTENT_WIDTH = 264f
         const val CONTENT_HEIGHT = 64f
         const val PATH_LENGTH = 360f
-        const val STROKE_Y = 8f
+        const val STROKE_GLYPH = 8f
         const val STROKE_O = 10f
-        const val STROKE_U = 8f
         const val DASH_DURATION = 2f
         const val DASH_OFFSET_FROM = 365f
         const val DASH_OFFSET_TO = 5f

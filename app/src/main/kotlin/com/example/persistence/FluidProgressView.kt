@@ -12,7 +12,7 @@ import android.widget.TextView
 import com.google.android.material.color.MaterialColors
 
 /**
- * 流体进度条（10dp 圆角方框）：内部用 [GLSurfaceView] 渲染 nebula-capsules 的片元着色器，
+ * 流体进度条（16dp 圆角方框）：内部用 [GLSurfaceView] 渲染 nebula-capsules 的片元着色器，
  * 外层叠加与网页一致的文字层（左上编号 / 右上提示 / 左下标题与副标题 / 右下百分比）。
  */
 class FluidProgressView @JvmOverloads constructor(
@@ -63,7 +63,7 @@ class FluidProgressView @JvmOverloads constructor(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(22), dp(14), dp(22), 0)
+            setPadding(dp(22), dp(12), dp(22), 0)
         }
         row.addView(tagView)
         val spacer = TextView(context)
@@ -79,7 +79,7 @@ class FluidProgressView @JvmOverloads constructor(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(22), 0, dp(22), dp(14))
+            setPadding(dp(22), 0, dp(22), dp(12))
         }
         val left = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -106,7 +106,7 @@ class FluidProgressView @JvmOverloads constructor(
         if (renderer == null) {
             val r = FluidFlowRenderer(preset)
             r.setCardColor(resolveCardColor())
-            r.setCornerRadius(dp(10).toFloat())
+            r.setCornerRadius(dp(16).toFloat())
             renderer = r
             glView.setRenderer(r)
             glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
@@ -125,7 +125,7 @@ class FluidProgressView @JvmOverloads constructor(
         glView.onPause()
         val r = FluidFlowRenderer(preset)
         r.setCardColor(resolveCardColor())
-        r.setCornerRadius(dp(10).toFloat())
+        r.setCornerRadius(dp(16).toFloat())
         renderer = r
         glView.setRenderer(r)
         glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY

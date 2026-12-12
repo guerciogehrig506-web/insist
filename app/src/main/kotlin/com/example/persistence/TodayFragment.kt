@@ -100,16 +100,6 @@ class TodayFragment : Fragment() {
             renderTasks()
         }
         renderTasks()
-        // 首屏骨架屏：短暂占位后淡出，避免内容闪烁
-        binding.skeletonContainer.visibility = View.VISIBLE
-        binding.taskListContainer.visibility = View.GONE
-        binding.emptyState.visibility = View.GONE
-        binding.root.postDelayed({
-            if (_binding == null) return@postDelayed
-            binding.skeletonContainer.visibility = View.GONE
-            binding.taskListContainer.visibility = View.VISIBLE
-            renderTasks()
-        }, 420L)
         if (quickAddPending) {
             quickAddPending = false
             binding.root.post { openQuickAddFromShortcut() }

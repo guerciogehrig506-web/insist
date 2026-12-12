@@ -11,7 +11,7 @@ import kotlin.math.exp
 
 /**
  * 流体进度 GLES3 渲染器，片元着色器与 nebula-capsules 的 ProgressFlowRenderer 基本一致。
- * 上游用 CSS border-radius 裁剪胶囊；Android 端在片元里按 10px 圆角方框裁剪，
+ * 上游用 CSS border-radius 裁剪胶囊；Android 端在片元里按 16dp 圆角方框裁剪，
  * 圆角外填回卡片底色。
  */
 internal class FluidFlowRenderer(private val preset: FluidPreset) : GLSurfaceView.Renderer {
@@ -33,7 +33,7 @@ internal class FluidFlowRenderer(private val preset: FluidPreset) : GLSurfaceVie
 
     @Volatile var cardColor: FloatArray = floatArrayOf(0.969f, 0.969f, 0.969f)
 
-    /** 圆角方框的圆角半径（单位：像素），由 FluidProgressView 按 10dp 传入。 */
+    /** 圆角方框的圆角半径（单位：像素），由 FluidProgressView 按 16dp 传入。 */
     @Volatile var cornerRadiusPx: Float = 0f
 
     fun setProgress(value: Int) {
@@ -375,7 +375,7 @@ void main() {
   float referenceLeft = 1.0 - smoothstep(-0.026, -0.012, d);
   color = mix(color, referenceColor, stripMask * referenceLeft * u_hasEffect);
 
-  // Android 端补充：10px 圆角方框裁剪。上游用 CSS border-radius 实现，
+  // Android 端补充：16dp 圆角方框裁剪。上游用 CSS border-radius 实现，
   // 这里用 SDF 在片元里裁剪，圆角外填回卡片底色，保证与设备页卡片无缝融合。
   vec2 halfSize = u_resolution * 0.5;
   float radius = min(u_cornerRadius, min(halfSize.x, halfSize.y));

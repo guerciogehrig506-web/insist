@@ -246,18 +246,18 @@
                         <com.example.persistence.FluidProgressView
                             android:id="@+id/batteryProgress"
                             android:layout_width="match_parent"
-                            android:layout_height="82dp" />
+                            android:layout_height="76dp" />
 
                         <com.example.persistence.FluidProgressView
                             android:id="@+id/memoryProgress"
                             android:layout_width="match_parent"
-                            android:layout_height="82dp"
+                            android:layout_height="76dp"
                             android:layout_marginTop="14dp" />
 
                         <com.example.persistence.FluidProgressView
                             android:id="@+id/storageProgress"
                             android:layout_width="match_parent"
-                            android:layout_height="82dp"
+                            android:layout_height="76dp"
                             android:layout_marginTop="14dp" />
 
                     </LinearLayout>
