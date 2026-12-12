@@ -140,12 +140,10 @@ class AiFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         chatBackCallback?.isEnabled = showingChat
-        binding.aiRainBackground.isActive = !showingChat
     }
 
     override fun onPause() {
         chatBackCallback?.isEnabled = false
-        binding.aiRainBackground.isActive = false
         super.onPause()
     }
 
@@ -267,7 +265,6 @@ class AiFragment : Fragment() {
         }
         binding.homeCompose.visibility = View.GONE
         binding.chatView.visibility = View.VISIBLE
-        binding.aiRainBackground.isActive = false
         binding.chatTitle.text = conversation.title
         binding.chatScene.text = chatSubtitle(conversation)
         updatingDraft = true
@@ -308,7 +305,6 @@ class AiFragment : Fragment() {
         if (_binding == null) return
         binding.chatView.visibility = View.GONE
         binding.homeCompose.visibility = View.VISIBLE
-        binding.aiRainBackground.isActive = true
         refreshStatus()
     }
 

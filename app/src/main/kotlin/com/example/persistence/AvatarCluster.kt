@@ -305,13 +305,11 @@ internal fun AvatarClusterHome(
     modifier: Modifier = Modifier,
 ) {
     val dark = isSystemInDarkTheme()
-    // 页面背景固定为深色雨丝图案，标题与设置胶囊使用浅色
-    val titleColor = Color(0xFFF2F2F7)
-    val secondaryColor = Color(0xFF9A9AA3)
+    val titleColor = if (dark) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)
+    val secondaryColor = if (dark) Color(0xFF9A9AA3) else Color(0xFF6E6E73)
     val cardColor = Color.White
     val cardBorder = Color(0x14000000)
     val pillColor = if (dark) Color(0xFF2C2C2E) else Color(0x0F000000)
-    val headerPillColor = Color(0x1FFFFFFF)
     val onlineColor = Color(0xFF34C759)
     val offlineColor = Color(0xFFFF9F0A)
     val wallUsers = remember {
@@ -366,7 +364,7 @@ internal fun AvatarClusterHome(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .clip(RoundedCornerShape(50))
-                        .background(headerPillColor)
+                        .background(pillColor)
                         .clickable(onClick = onSettings)
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                         .semantics { contentDescription = "AI 设置" },
