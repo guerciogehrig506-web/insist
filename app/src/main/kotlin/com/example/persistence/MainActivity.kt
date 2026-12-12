@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.widget.TextView
@@ -28,6 +30,7 @@ import com.google.android.material.color.MaterialColors
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private val splashHandler = Handler(Looper.getMainLooper())
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -49,8 +52,43 @@ class MainActivity : AppCompatActivity() {
         applySystemBars()
         setupNavigation(savedInstanceState)
         ReminderScheduler.ensureNotificationChannel(this)
-        requestNotificationPermission()
-        if (savedInstanceState == null) handleShortcutIntent(intent)
+        if (savedInstanceState == null) {
+            startSplash()
+        } else {
+            binding.splashOverlay.visibility = View.GONE
+            requestNotificationPermission()
+        }
+    }
+
+    /**
+     * 开屏动画：动画层盖在主界面上方，ViewPager2 已在 [setupNavigation] 中一次性创建
+     * 全部页面，因此动画播放期间各界面（含数据读取与首屏布局）会并行完成初始化。
+     */
+    private fun startSplash() {
+        setSystemBarIconAppearance(light = false)
+        // 等首帧（含全部页面初始化）绘制完成后再开始计时，保证动画至少完整播放一轮
+        binding.splashOverlay.post {
+            if (isFinishing || isDestroyed) return@post
+            splashHandler.postDelayed({
+                if (isFinishing || isDestroyed) return@postDelayed
+                binding.splashOverlay.animate()
+                    .alpha(0f)
+                    .setDuration(SPLASH_FADE_DURATION_MS)
+                    .withEndAction {
+                        if (isFinishing || isDestroyed) return@withEndAction
+                        binding.splashOverlay.visibility = View.GONE
+                        setSystemBarIconAppearance(light = !isNightMode())
+                        requestNotificationPermission()
+                        handleShortcutIntent(intent)
+                    }
+                    .start()
+            }, SPLASH_DURATION_MS)
+        }
+    }
+
+    override fun onDestroy() {
+        splashHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -112,11 +150,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applySystemBars() {
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        controller.isAppearanceLightStatusBars = !isNight
-        controller.isAppearanceLightNavigationBars = !isNight
+        setSystemBarIconAppearance(light = !isNightMode())
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -139,6 +173,17 @@ class MainActivity : AppCompatActivity() {
             }
             insets
         }
+    }
+
+    private fun isNightMode(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    /** 浅色背景用深色图标，深色背景（如开屏）用浅色图标。 */
+    private fun setSystemBarIconAppearance(light: Boolean) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = light
+        controller.isAppearanceLightNavigationBars = light
     }
 
     private lateinit var navItems: List<Pair<Int, String>>
@@ -167,7 +212,7 @@ class MainActivity : AppCompatActivity() {
                     else -> throw IllegalArgumentException("Unknown tab position: $position")
                 }
             }
-            offscreenPageLimit = 1
+            offscreenPageLimit = if (savedInstanceState == null) navItems.size - 1 else 1
             registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
                     renderSelection(navItems[position].first)
@@ -269,5 +314,7 @@ class MainActivity : AppCompatActivity() {
         const val TAG_PROFILE = "profile"
         const val ACTION_NEW_TASK = "com.example.persistence.action.NEW_TASK"
         const val ACTION_NEW_MEMO = "com.example.persistence.action.NEW_MEMO"
+        const val SPLASH_DURATION_MS = 2000L
+        const val SPLASH_FADE_DURATION_MS = 380L
     }
 }

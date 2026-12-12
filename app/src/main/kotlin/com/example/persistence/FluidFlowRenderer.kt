@@ -10,9 +10,9 @@ import javax.microedition.khronos.opengles.GL10
 import kotlin.math.exp
 
 /**
- * 流体进度 GLES3 渲染器，片元着色器与 nebula-capsules 的 ProgressFlowRenderer 逐行一致。
- * 上游用 CSS border-radius 裁剪胶囊；Android 端由 [FluidProgressView] 的遮罩层完成圆角裁剪，
- * 因此着色器本身保持 1:1 不再额外改写成圆角。
+ * 流体进度 GLES3 渲染器，片元着色器与 nebula-capsules 的 ProgressFlowRenderer 基本一致。
+ * 上游用 CSS border-radius 裁剪胶囊；Android 端在片元里按 10px 圆角方框裁剪，
+ * 圆角外填回卡片底色。
  */
 internal class FluidFlowRenderer(private val preset: FluidPreset) : GLSurfaceView.Renderer {
 
@@ -29,12 +29,19 @@ internal class FluidFlowRenderer(private val preset: FluidPreset) : GLSurfaceVie
     private var motionTexture = 0
     private var effectTexture = 0
 
-    private val uniformLocations = IntArray(16)
+    private val uniformLocations = IntArray(17)
 
     @Volatile var cardColor: FloatArray = floatArrayOf(0.969f, 0.969f, 0.969f)
 
+    /** 圆角方框的圆角半径（单位：像素），由 FluidProgressView 按 10dp 传入。 */
+    @Volatile var cornerRadiusPx: Float = 0f
+
     fun setProgress(value: Int) {
         targetProgress = value.coerceIn(0, 100).toFloat()
+    }
+
+    fun setCornerRadius(radiusPx: Float) {
+        cornerRadiusPx = radiusPx
     }
 
     fun setCardColor(color: Int) {
@@ -52,7 +59,7 @@ internal class FluidFlowRenderer(private val preset: FluidPreset) : GLSurfaceVie
         val names = arrayOf(
             "u_resolution", "u_time", "u_progress", "u_seed", "u_profile", "u_motion",
             "u_effect", "u_hasEffect", "u_effectFrames", "u_motionDuration", "u_motionScale",
-            "u_dark", "u_accentA", "u_accentB", "u_glow", "u_cardColor",
+            "u_dark", "u_accentA", "u_accentB", "u_glow", "u_cardColor", "u_cornerRadius",
         )
         for (i in names.indices) uniformLocations[i] = GLES30.glGetUniformLocation(program, names[i])
 
@@ -117,6 +124,7 @@ internal class FluidFlowRenderer(private val preset: FluidPreset) : GLSurfaceVie
         GLES30.glUniform3fv(uniformLocations[13], 1, colors[2], 0)
         GLES30.glUniform3fv(uniformLocations[14], 1, colors[3], 0)
         GLES30.glUniform3fv(uniformLocations[15], 1, cardColor, 0)
+        GLES30.glUniform1f(uniformLocations[16], cornerRadiusPx)
 
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 6)
     }
@@ -220,6 +228,7 @@ uniform vec3 u_accentA;
 uniform vec3 u_accentB;
 uniform vec3 u_glow;
 uniform vec3 u_cardColor;
+uniform float u_cornerRadius;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -366,14 +375,14 @@ void main() {
   float referenceLeft = 1.0 - smoothstep(-0.026, -0.012, d);
   color = mix(color, referenceColor, stripMask * referenceLeft * u_hasEffect);
 
-  // Android 端补充：圆角胶囊裁剪。上游用 CSS border-radius 实现，
-  // 这里用 SDF 在片元里裁剪，胶囊外填回卡片底色，保证与设备页卡片无缝融合。
-  vec2 halfSize = vec2(0.5);
-  float corner = 0.5;
-  vec2 q = abs(uv - 0.5) - (halfSize - corner);
-  float pillSd = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - corner;
-  float pillMask = 1.0 - smoothstep(-0.0008, 0.0008, pillSd);
-  color = mix(u_cardColor, color, pillMask);
+  // Android 端补充：10px 圆角方框裁剪。上游用 CSS border-radius 实现，
+  // 这里用 SDF 在片元里裁剪，圆角外填回卡片底色，保证与设备页卡片无缝融合。
+  vec2 halfSize = u_resolution * 0.5;
+  float radius = min(u_cornerRadius, min(halfSize.x, halfSize.y));
+  vec2 q = abs(uv * u_resolution - halfSize) - (halfSize - radius);
+  float boxSd = min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0))) - radius;
+  float boxMask = 1.0 - smoothstep(-1.0, 1.0, boxSd);
+  color = mix(u_cardColor, color, boxMask);
 
   outColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }

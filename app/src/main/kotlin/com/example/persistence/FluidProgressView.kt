@@ -12,7 +12,7 @@ import android.widget.TextView
 import com.google.android.material.color.MaterialColors
 
 /**
- * 流体进度胶囊：内部用 [GLSurfaceView] 渲染 nebula-capsules 的片元着色器，
+ * 流体进度条（10dp 圆角方框）：内部用 [GLSurfaceView] 渲染 nebula-capsules 的片元着色器，
  * 外层叠加与网页一致的文字层（左上编号 / 右上提示 / 左下标题与副标题 / 右下百分比）。
  */
 class FluidProgressView @JvmOverloads constructor(
@@ -31,6 +31,7 @@ class FluidProgressView @JvmOverloads constructor(
         setPreserveEGLContextOnPause(true)
     }
     private var renderer: FluidFlowRenderer? = null
+    private var renderingResumed = false
 
     private val tagView = metaText()
     private val hintView = metaText()
@@ -105,15 +106,18 @@ class FluidProgressView @JvmOverloads constructor(
         if (renderer == null) {
             val r = FluidFlowRenderer(preset)
             r.setCardColor(resolveCardColor())
+            r.setCornerRadius(dp(10).toFloat())
             renderer = r
             glView.setRenderer(r)
             glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         }
-        glView.onResume()
+        // 只有真正可见（Fragment RESUMED）时才恢复渲染，避免预加载时后台空转
+        if (renderingResumed) glView.onResume() else glView.onPause()
     }
 
     override fun onDetachedFromWindow() {
-        glView.onPause()
+        renderingResumed = false
+        if (renderer != null) glView.onPause()
         super.onDetachedFromWindow()
     }
 
@@ -121,10 +125,11 @@ class FluidProgressView @JvmOverloads constructor(
         glView.onPause()
         val r = FluidFlowRenderer(preset)
         r.setCardColor(resolveCardColor())
+        r.setCornerRadius(dp(10).toFloat())
         renderer = r
         glView.setRenderer(r)
         glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-        glView.onResume()
+        if (renderingResumed) glView.onResume() else glView.onPause()
     }
 
     private fun resolveCardColor(): Int =
@@ -148,8 +153,15 @@ class FluidProgressView @JvmOverloads constructor(
         percentView.text = percent
     }
 
-    fun pauseRendering() = glView.onPause()
-    fun resumeRendering() = glView.onResume()
+    fun pauseRendering() {
+        renderingResumed = false
+        if (renderer != null) glView.onPause()
+    }
+
+    fun resumeRendering() {
+        renderingResumed = true
+        if (renderer != null) glView.onResume()
+    }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
