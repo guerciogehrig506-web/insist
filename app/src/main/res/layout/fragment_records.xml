@@ -52,20 +52,12 @@
                 android:text="@string/segment_memos" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/segmentSummary"
+                android:id="@+id/segmentCalendar"
                 style="@style/Widget.App.Button.Segment"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
-                android:text="@string/segment_summary" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/segmentHistory"
-                style="@style/Widget.App.Button.Segment"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:text="@string/segment_history" />
+                android:text="@string/segment_calendar" />
 
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -178,21 +170,20 @@
 
         </LinearLayout>
 
-        <!-- 每日总结 -->
+        <!-- 日历：日程与倒数日 -->
         <LinearLayout
-            android:id="@+id/summarySection"
+            android:id="@+id/calendarSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:visibility="gone"
-            tools:visibility="visible">
+            android:visibility="gone">
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="24dp"
+                app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp">
@@ -201,7 +192,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:paddingStart="14dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="14dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -209,169 +203,144 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
+                        <ImageView
+                            android:id="@+id/calendarPrevMonth"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:contentDescription="@string/calendar_previous_month"
+                            android:focusable="true"
+                            android:padding="9dp"
+                            android:rotation="180"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="?attr/colorOnSurfaceVariant" />
+
                         <TextView
+                            android:id="@+id/calendarMonthTitle"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/summary_today"
+                            android:gravity="center"
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textColor="?attr/colorOnSurface"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            tools:text="2026年12月" />
 
-                        <TextView
-                            android:id="@+id/summaryDate"
+                        <ImageView
+                            android:id="@+id/calendarNextMonth"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:contentDescription="@string/calendar_next_month"
+                            android:focusable="true"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="?attr/colorOnSurfaceVariant" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/calendarTodayButton"
+                            style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            tools:text="12月8日 星期一" />
+                            android:layout_height="40dp"
+                            android:layout_marginStart="2dp"
+                            android:minWidth="0dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="@string/calendar_today"
+                            android:textSize="12sp" />
 
                     </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/summaryHint"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorPrimary"
-                        tools:text="今天已完成 3 项计划" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:gravity="center_vertical"
+                        android:layout_marginTop="8dp"
                         android:orientation="horizontal">
 
                         <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/summary_mood_hint"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
+                            style="@style/Widget.App.CalendarWeekLabel"
+                            android:text="@string/calendar_week_mon" />
 
                         <TextView
-                            android:id="@+id/mood1"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:text="😄"
-                            android:textSize="22sp" />
+                            style="@style/Widget.App.CalendarWeekLabel"
+                            android:text="@string/calendar_week_tue" />
 
                         <TextView
-                            android:id="@+id/mood2"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:text="🙂"
-                            android:textSize="22sp" />
+                            style="@style/Widget.App.CalendarWeekLabel"
+                            android:text="@string/calendar_week_wed" />
 
                         <TextView
-                            android:id="@+id/mood3"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:text="😐"
-                            android:textSize="22sp" />
+                            style="@style/Widget.App.CalendarWeekLabel"
+                            android:text="@string/calendar_week_thu" />
 
                         <TextView
-                            android:id="@+id/mood4"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:text="😔"
-                            android:textSize="22sp" />
+                            style="@style/Widget.App.CalendarWeekLabel"
+                            android:text="@string/calendar_week_fri" />
 
                         <TextView
-                            android:id="@+id/mood5"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:text="🔥"
-                            android:textSize="22sp" />
+                            style="@style/Widget.App.CalendarWeekLabel"
+                            android:text="@string/calendar_week_sat" />
+
+                        <TextView
+                            style="@style/Widget.App.CalendarWeekLabel"
+                            android:text="@string/calendar_week_sun" />
 
                     </LinearLayout>
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/summaryLayout"
-                        style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                    <LinearLayout
+                        android:id="@+id/calendarGrid"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:hint="@string/summary_hint"
-                        app:counterEnabled="true"
-                        app:counterMaxLength="1000"
-                        app:errorEnabled="true">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/summaryInput"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="top"
-                            android:inputType="textCapSentences|textMultiLine"
-                            android:maxLength="1000"
-                            android:maxLines="10"
-                            android:minLines="4" />
-
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/draftSummaryWithAiButton"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:minHeight="50dp"
-                        android:text="@string/summary_ai_draft"
-                        app:cornerRadius="16dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/saveSummaryButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:minHeight="50dp"
-                        android:text="@string/summary_save"
-                        app:cornerRadius="16dp" />
+                        android:layout_marginTop="2dp"
+                        android:orientation="vertical" />
 
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
-                android:layout_marginTop="22dp"
-                android:layout_marginBottom="10dp"
-                android:text="@string/summary_recent"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:textColor="?attr/colorOnSurface"
-                android:textStyle="bold" />
+                android:layout_marginTop="18dp"
+                android:layout_marginEnd="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/schedule_section_title"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/addScheduleButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:minWidth="0dp"
+                    android:text="@string/schedule_add"
+                    app:icon="@drawable/ic_add"
+                    app:iconSize="16dp" />
+
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/summaryEmpty"
+                android:id="@+id/scheduleDayLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorPrimary"
+                tools:text="12月12日 周六 的日程" />
+
+            <TextView
+                android:id="@+id/scheduleEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:drawableTop="@drawable/ic_empty_note"
@@ -379,14 +348,15 @@
                 android:drawableTint="?attr/colorOnSurfaceVariant"
                 android:gravity="center"
                 android:padding="20dp"
-                android:text="@string/summary_empty"
+                android:text="@string/schedule_empty"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/summaryListCard"
+                android:id="@+id/scheduleCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
@@ -394,7 +364,7 @@
                 app:strokeWidth="1dp">
 
                 <LinearLayout
-                    android:id="@+id/summaryListContainer"
+                    android:id="@+id/scheduleContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:divider="@drawable/divider_line"
@@ -403,80 +373,54 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-        </LinearLayout>
-
-        <!-- 历史记录 -->
-        <LinearLayout
-            android:id="@+id/historySection"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="22dp"
+                android:layout_marginEnd="4dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/historySearchLayout"
-                    style="@style/Widget.App.TextInputLayout.OutlinedBox"
+                <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="@string/history_search_hint">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/historySearchInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:imeOptions="actionSearch"
-                        android:inputType="text"
-                        android:maxLines="1" />
-
-                </com.google.android.material.textfield.TextInputLayout>
+                    android:text="@string/countdown_section_title"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/historyDateFilter"
-                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:id="@+id/addCountdownButton"
+                    style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="56dp"
-                    android:layout_marginStart="10dp"
+                    android:layout_height="44dp"
                     android:minWidth="0dp"
-                    android:text="@string/history_filter_all"
-                    app:cornerRadius="16dp" />
+                    android:text="@string/countdown_add"
+                    app:icon="@drawable/ic_add"
+                    app:iconSize="16dp" />
 
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/exportHistoryButton"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="10dp"
-                android:text="@string/history_export"
-                app:cornerRadius="16dp" />
-
             <TextView
-                android:id="@+id/historyEmpty"
+                android:id="@+id/countdownEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
                 android:drawableTop="@drawable/ic_empty_history"
-                android:drawablePadding="14dp"
+                android:drawablePadding="12dp"
                 android:drawableTint="?attr/colorOnSurfaceVariant"
                 android:gravity="center"
-                android:text="@string/history_empty"
+                android:padding="20dp"
+                android:text="@string/countdown_empty"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/historyCard"
+                android:id="@+id/countdownCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
@@ -484,7 +428,7 @@
                 app:strokeWidth="1dp">
 
                 <LinearLayout
-                    android:id="@+id/historyContainer"
+                    android:id="@+id/countdownContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:divider="@drawable/divider_line"

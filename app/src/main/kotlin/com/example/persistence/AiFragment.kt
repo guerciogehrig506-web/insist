@@ -173,15 +173,23 @@ class AiFragment : Fragment() {
 
     /** 头像即模型入口：写入模型偏好后直接进入对应场景的对话。 */
     private fun openAvatar(avatar: AiAvatar) {
+        val provider = avatar.provider ?: run {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("${avatar.title} 头像")
+                .setMessage("Flux 是图像生成模型，当前版本仅支持文本对话，暂不支持在这里发起绘图。")
+                .setPositiveButton("知道了", null)
+                .show()
+            return
+        }
         preferences.edit {
-            putString(KEY_PROVIDER, avatar.provider.id)
-            putString(modelKey(avatar.provider), avatar.model)
+            putString(KEY_PROVIDER, provider.id)
+            putString(modelKey(provider), avatar.model)
             putString(KEY_AVATAR, avatar.id)
         }
         refreshStatus()
-        toast("${avatar.title} · ${avatar.provider.label} / ${avatar.model}")
+        toast("${avatar.title} · ${provider.label} / ${avatar.model}")
         createAndOpen(avatar.scene)
-        if (avatar.isProviderEntry && !keyStore.hasKey(avatar.provider)) {
+        if (avatar.isProviderEntry && !keyStore.hasKey(provider)) {
             showApiKeyDialog()
         }
     }
@@ -255,7 +263,7 @@ class AiFragment : Fragment() {
         } else {
             messageLimits[id] ?: INITIAL_MESSAGE_LIMIT
         }
-        binding.homeContainer.visibility = View.GONE
+        binding.homeCompose.visibility = View.GONE
         binding.chatView.visibility = View.VISIBLE
         binding.chatTitle.text = conversation.title
         binding.chatScene.text = chatSubtitle(conversation)
@@ -296,7 +304,7 @@ class AiFragment : Fragment() {
         chatBackCallback?.isEnabled = false
         if (_binding == null) return
         binding.chatView.visibility = View.GONE
-        binding.homeContainer.visibility = View.VISIBLE
+        binding.homeCompose.visibility = View.VISIBLE
         refreshStatus()
     }
 

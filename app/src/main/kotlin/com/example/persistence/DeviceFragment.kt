@@ -312,11 +312,11 @@ class DeviceFragment : Fragment() {
 
         binding.batteryValue.text = battery?.let { "${it.percent}%" }
             ?: getString(R.string.unknown_value)
-        bindProgress(binding.batteryProgress, battery?.percent ?: 0)
+        bindProgress(binding.batteryProgress, battery?.percent ?: 0, startDelay = 0L)
         binding.memoryValue.text = "${formatBytes(memory.used)} / ${formatBytes(memory.total)}"
-        bindProgress(binding.memoryProgress, memory.percent)
+        bindProgress(binding.memoryProgress, memory.percent, startDelay = 110L)
         binding.storageValue.text = "${formatBytes(storage.used)} / ${formatBytes(storage.total)}"
-        bindProgress(binding.storageProgress, storage.percent)
+        bindProgress(binding.storageProgress, storage.percent, startDelay = 220L)
         progressRevealed = true
 
         binding.headerBattery.text = battery?.let { "${it.percent}%" } ?: getString(R.string.unknown_value)
@@ -338,15 +338,19 @@ class DeviceFragment : Fragment() {
     private fun bindProgress(
         indicator: UsageProgressView,
         value: Int,
+        startDelay: Long = 0L,
     ) {
         val target = value.coerceIn(0, 100)
         if (!progressRevealed) {
+            // 入场时三条进度条依次回落到 0，再错峰生长，形成更连贯的节奏
             indicator.setProgress(0, animate = false)
-            indicator.post {
-                indicator.setProgress(target, duration = 1100L)
-            }
+            indicator.postDelayed({
+                if (_binding != null) {
+                    indicator.setProgress(target, duration = 980L)
+                }
+            }, startDelay)
         } else if (indicator.progress != target) {
-            indicator.setProgress(target, duration = 620L)
+            indicator.setProgress(target, duration = 540L)
         }
     }
 

@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
@@ -25,11 +26,10 @@ class UsageProgressView @JvmOverloads constructor(
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ColorUtils.setAlphaComponent(Color.WHITE, 80)
-    }
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val track = RectF()
     private val fill = RectF()
+    private val fillClip = Path()
     private var displayed = 0f
     private var indicatorColor = MaterialColors.getColor(
         this,
@@ -53,11 +53,17 @@ class UsageProgressView @JvmOverloads constructor(
     fun setIndicatorColor(color: Int) {
         indicatorColor = color
         progressPaint.shader = null
+        sheenPaint.shader = null
         invalidate()
     }
 
     @JvmOverloads
-    fun setProgress(value: Int, animate: Boolean = true, duration: Long = 720L) {
+    fun setProgress(
+        value: Int,
+        animate: Boolean = true,
+        duration: Long = 720L,
+        startDelay: Long = 0L,
+    ) {
         val target = value.coerceIn(0, 100)
         progress = target
         contentDescription = "$target%"
@@ -72,7 +78,9 @@ class UsageProgressView @JvmOverloads constructor(
         }
         progressAnimator = ValueAnimator.ofFloat(displayed, target.toFloat()).apply {
             this.duration = duration
-            interpolator = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+            this.startDelay = startDelay
+            // 先快后慢的缓出曲线，让填充更顺滑，也不会越过目标值
+            interpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
             addUpdateListener {
                 displayed = it.animatedValue as Float
                 sheenFraction = it.animatedFraction
@@ -108,7 +116,12 @@ class UsageProgressView @JvmOverloads constructor(
         if (loading) {
             val bandWidth = max(width * 0.32f, height * 2f)
             val left = loadingPhase * (width + bandWidth) - bandWidth
-            fill.set(left.coerceAtLeast(0f), 0f, (left + bandWidth).coerceAtMost(width.toFloat()), height.toFloat())
+            fill.set(
+                left.coerceAtLeast(0f),
+                0f,
+                (left + bandWidth).coerceAtMost(width.toFloat()),
+                height.toFloat(),
+            )
             if (fill.width() > 0f) {
                 progressPaint.shader = LinearGradient(
                     fill.left, 0f, fill.right, 0f,
@@ -134,20 +147,29 @@ class UsageProgressView @JvmOverloads constructor(
         }
         canvas.drawRoundRect(fill, radius, radius, progressPaint)
 
+        // 填充时的窄光带：从右向左扫过已填充区域，比整段变亮更自然
         if (progressAnimator?.isRunning == true && fillWidth > height * 2f) {
-            val sheenWidth = height * 1.4f
-            val center = fillWidth * sheenFraction.coerceIn(0f, 1f)
-            val left = (center - sheenWidth).coerceIn(0f, fillWidth)
-            val right = center.coerceIn(0f, fillWidth)
-            if (right > left) {
-                canvas.save()
-                canvas.clipRect(fill)
-                canvas.drawRoundRect(
-                    RectF(left, 0f, right, height.toFloat()),
-                    radius,
-                    radius,
-                    sheenPaint,
+            val sheenWidth = height * 2.2f
+            val center = (fillWidth + sheenWidth * 2f) * sheenFraction.coerceIn(0f, 1f) -
+                sheenWidth
+            val left = center - sheenWidth / 2f
+            val right = center + sheenWidth / 2f
+            if (right > 0f && left < fillWidth) {
+                sheenPaint.shader = LinearGradient(
+                    left, 0f, right, 0f,
+                    intArrayOf(
+                        Color.TRANSPARENT,
+                        ColorUtils.setAlphaComponent(Color.WHITE, 70),
+                        Color.TRANSPARENT,
+                    ),
+                    null,
+                    Shader.TileMode.CLAMP,
                 )
+                fillClip.reset()
+                fillClip.addRoundRect(fill, radius, radius, Path.Direction.CW)
+                canvas.save()
+                canvas.clipPath(fillClip)
+                canvas.drawRect(left, 0f, right, height.toFloat(), sheenPaint)
                 canvas.restore()
             }
         }

@@ -3,7 +3,6 @@ package com.example.persistence
 import android.app.Activity
 import android.content.Intent
 import android.graphics.BitmapFactory
-import android.graphics.Typeface
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -16,8 +15,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.FragmentProfileBinding
-import com.google.android.material.card.MaterialCardView
-import com.google.android.material.color.MaterialColors
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -223,99 +220,6 @@ class ProfileFragment : Fragment() {
         binding.statCompletedValue.text = tasks.count { !it.isHabit && it.isCompleted }.toString()
         binding.profileBadges.text = getString(R.string.profile_tasks_status, openTasks)
         updateCheckinStats()
-        renderAchievements(tasks)
-    }
-
-    /** 成就徽章：依据所有习惯的历史最佳连续打卡天数解锁，永久保留。 */
-    private fun renderAchievements(tasks: List<TaskItem>) {
-        val best = tasks.filter { it.isHabit }
-            .maxOfOrNull { maxOf(it.bestStreak, it.streak) } ?: 0
-        binding.achievementStreak.text = getString(R.string.badge_current_streak, best)
-        val milestones = listOf(
-            Triple(3, R.string.badge_streak_3, "🌱"),
-            Triple(7, R.string.badge_streak_7, "🔥"),
-            Triple(21, R.string.badge_streak_21, "💪"),
-            Triple(30, R.string.badge_streak_30, "🏅"),
-            Triple(60, R.string.badge_streak_60, "🏆"),
-            Triple(100, R.string.badge_streak_100, "👑"),
-        )
-        binding.badgeContainer.removeAllViews()
-        milestones.forEach { (days, nameRes, emoji) ->
-            binding.badgeContainer.addView(badgeView(days, nameRes, emoji, best >= days))
-        }
-    }
-
-    private fun badgeView(days: Int, nameRes: Int, emoji: String, unlocked: Boolean): View {
-        val density = resources.displayMetrics.density
-        fun dp(value: Int) = (value * density).toInt()
-        val primary = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
-        val onSurface = MaterialColors.getColor(
-            binding.root,
-            com.google.android.material.R.attr.colorOnSurface,
-        )
-        val onSurfaceVariant = MaterialColors.getColor(
-            binding.root,
-            com.google.android.material.R.attr.colorOnSurfaceVariant,
-        )
-        val surfaceContainer = MaterialColors.getColor(
-            binding.root,
-            com.google.android.material.R.attr.colorSurfaceContainerHighest,
-        )
-        val primaryContainer = MaterialColors.getColor(
-            binding.root,
-            com.google.android.material.R.attr.colorPrimaryContainer,
-        )
-        val outline = MaterialColors.getColor(
-            binding.root,
-            com.google.android.material.R.attr.colorOutlineVariant,
-        )
-
-        val column = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(10), dp(12), dp(10), dp(12))
-        }
-        // 未达成也展示最终的彩色图标，仅降低透明度（不显示锁），贴近主流成就墙风格
-        column.addView(TextView(requireContext()).apply {
-            text = emoji
-            textSize = 30f
-            gravity = Gravity.CENTER
-            alpha = if (unlocked) 1f else 0.32f
-        })
-        column.addView(TextView(requireContext()).apply {
-            text = getString(nameRes)
-            textSize = 12f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(if (unlocked) primary else onSurface)
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(6) }
-        })
-        column.addView(TextView(requireContext()).apply {
-            text = getString(R.string.badge_streak_requirement, days)
-            textSize = 10f
-            setTextColor(onSurfaceVariant)
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(2) }
-        })
-
-        return MaterialCardView(requireContext()).apply {
-            radius = dp(16).toFloat()
-            cardElevation = 0f
-            strokeWidth = dp(1)
-            strokeColor = outline
-            setCardBackgroundColor(if (unlocked) primaryContainer else surfaceContainer)
-            layoutParams = LinearLayout.LayoutParams(
-                dp(104),
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { marginEnd = dp(10) }
-            addView(column)
-        }
     }
 
     private fun updateCheckinStats() {

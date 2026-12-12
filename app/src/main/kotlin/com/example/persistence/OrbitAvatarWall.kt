@@ -35,17 +35,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -88,6 +91,7 @@ internal fun OrbitAvatarWall(
     var motionJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val hostView = LocalView.current
 
     val avatarSize = 56.dp
     val gap = 6.dp
@@ -116,17 +120,20 @@ internal fun OrbitAvatarWall(
                 .clip(MaterialTheme.shapes.extraLarge)
                 .pointerInput(geometry, viewport) {
                     val maxVelocity = 6000.dp.toPx().let { Velocity(it, it) }
+                    val slop = viewConfiguration.touchSlop
                     awaitEachGesture {
                         val down = awaitFirstDown(
                             requireUnconsumed = false,
                             pass = PointerEventPass.Initial,
                         )
+                        // 触点落在蜂窝卡片内时，阻止外层 ViewPager2 抢走手势；
+                        // 卡片之外的区域仍可正常左右切页。
+                        hostView.parent?.requestDisallowInterceptTouchEvent(true)
                         val stoppingMotion = motionJob?.isActive == true
                         motionJob?.cancel()
                         if (stoppingMotion) down.consume()
 
                         val tracker = VelocityTracker()
-                        var pointerCount = 1
                         tracker.addPointerInputChange(down)
                         var rawOffset = unresistOffset(
                             offset,
@@ -134,28 +141,30 @@ internal fun OrbitAvatarWall(
                             viewport,
                         )
                         var drag = Offset.Zero
-                        var ownsGesture = stoppingMotion
+                        var ownsGesture = false
+                        var latest: PointerEvent
 
+                        // 在 Initial 阶段先于头像子节点处理事件：只有位移超过
+                        // touchSlop 后才由头像墙接管并消费，未拖动时点击照常生效。
                         do {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val pan = event.calculatePan()
-                            val pressedCount = event.changes.count { it.pressed }
+                            latest = awaitPointerEvent(PointerEventPass.Initial)
+                            val pan = latest.calculatePan()
+                            val pressedCount = latest.changes.count { it.pressed }
 
                             if (pressedCount == 1 && pan != Offset.Zero) {
-                                val pointer = event.changes.firstOrNull { it.pressed }
-                                    ?: event.changes.first { it.previousPressed }
-                                tracker.addPointerInputChange(pointer)
+                                latest.changes.firstOrNull { it.pressed }
+                                    ?.let { pointer -> tracker.addPointerInputChange(pointer) }
                             }
-                            pointerCount = pressedCount
-                            drag += pan
-
-                            if (pressedCount >= 2 || drag.getDistance() > viewConfiguration.touchSlop) {
-                                ownsGesture = true
+                            if (!ownsGesture) {
+                                drag += pan
+                                if (pressedCount >= 2 || drag.getDistance() > slop) {
+                                    ownsGesture = true
+                                }
                             }
 
                             if (ownsGesture) {
-                                val nextZoom = (zoom * event.calculateZoom()).coerceIn(0.6f, 3f)
-                                val centroid = event.calculateCentroid(useCurrent = false)
+                                val nextZoom = (zoom * latest.calculateZoom()).coerceIn(0.6f, 3f)
+                                val centroid = latest.calculateCentroid(useCurrent = false)
                                 if (centroid != Offset.Unspecified) {
                                     rawOffset = zoomAround(
                                         rawOffset,
@@ -170,24 +179,37 @@ internal fun OrbitAvatarWall(
                                     geometry.panLimit(available, fitScale * zoom),
                                     viewport,
                                 )
-                                event.changes.forEach { it.consume() }
+                                latest.changes.forEach { it.consume() }
                             }
-                        } while (event.changes.any { it.pressed })
+                        } while (latest.changes.any { it.pressed })
 
-                        if (ownsGesture) {
-                            val velocity = tracker.calculateVelocity(maxVelocity)
-                            val initialVelocity = Offset(velocity.x, velocity.y).let {
-                                if (it.getDistance() < 50.dp.toPx()) Offset.Zero else it
+                        hostView.parent?.requestDisallowInterceptTouchEvent(false)
+                        if (!ownsGesture) return@awaitEachGesture
+                        val velocity = tracker.calculateVelocity(maxVelocity)
+                        val initialVelocity = Offset(velocity.x, velocity.y).let {
+                            if (it.getDistance() < 50.dp.toPx()) Offset.Zero else it
+                        }
+                        motionJob = scope.launch {
+                            var currentOffset = offset
+                            var currentVel = initialVelocity
+                            val limit = geometry.panLimit(available, fitScale * zoom)
+                            while (currentVel.getDistance() > 10f) {
+                                currentVel *= 0.95f
+                                currentOffset = constrainOffset(
+                                    currentOffset + currentVel * 0.016f,
+                                    limit,
+                                )
+                                offset = currentOffset
+                                delay(16)
                             }
-                            motionJob = scope.launch {
-                                var currentOffset = offset
-                                val limit = geometry.panLimit(available, fitScale * zoom)
-                                var currentVel = initialVelocity
-                                while (currentVel.getDistance() > 10f) {
-                                    currentVel *= 0.95f
-                                    currentOffset += currentVel * 0.016f
-                                    offset = constrainOffset(currentOffset, limit)
-                                    delay(16)
+                            // 惯性结束后平滑收回边界内，避免卡片停在越界的阻尼位置
+                            val snapped = constrainOffset(offset, limit)
+                            if (offset != snapped) {
+                                val start = offset
+                                val steps = 10
+                                for (step in 1..steps) {
+                                    offset = lerp(start, snapped, step / steps.toFloat())
+                                    delay(14)
                                 }
                             }
                         }
@@ -203,7 +225,7 @@ internal fun OrbitAvatarWall(
                         Brush.radialGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
                             ),
                             radius = viewport.width * 0.7f,
                         ),
@@ -230,15 +252,20 @@ internal fun OrbitAvatarWall(
                             }
                             .clip(CircleShape)
                             .semantics {
-                                contentDescription =
-                                    "${user.name}，${user.avatar.provider.label} ${user.avatar.model}"
+                                contentDescription = buildString {
+                                    append(user.name)
+                                    user.avatar.provider?.let { append("，${it.label}") }
+                                    if (user.avatar.model.isNotBlank()) {
+                                        append(' ').append(user.avatar.model)
+                                    }
+                                }
                             }
                             .clickable { onUserClick(user) },
                     )
                 }
             }
 
-            // 叠在最上层的白色边缘虚化：越靠近画布边缘，头像越淡入背景
+            // 叠在最上层的白色边缘虚化：强度已调低，靠近边缘时轻微淡出即可
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -246,10 +273,10 @@ internal fun OrbitAvatarWall(
                         Brush.radialGradient(
                             colorStops = arrayOf(
                                 0f to Color.Transparent,
-                                0.62f to Color.Transparent,
-                                0.82f to MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
-                                0.95f to MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                                1f to MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
+                                0.68f to Color.Transparent,
+                                0.86f to MaterialTheme.colorScheme.surface.copy(alpha = 0.16f),
+                                0.96f to MaterialTheme.colorScheme.surface.copy(alpha = 0.42f),
+                                1f to MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
                             ),
                             radius = min(viewport.width, viewport.height) * 0.46f,
                         ),
@@ -435,5 +462,5 @@ private fun wallEdgeAlpha(position: Offset, viewport: Size): Float {
         abs(position.y) / (viewport.height / 2),
     )
     val edge = ((distance - 0.55f) / 0.45f).coerceIn(0f, 1f)
-    return 1f - 0.65f * edge
+    return 1f - 0.42f * edge
 }

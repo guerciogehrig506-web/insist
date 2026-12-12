@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +39,7 @@ internal data class AiAvatar(
     val id: String,
     val title: String,
     val subtitle: String,
-    val provider: AiProvider,
+    val provider: AiProvider?,
     val model: String,
     val scene: AiScene,
     val monogram: String,
@@ -117,6 +115,29 @@ internal object AiAvatarCatalog {
             monogram = "GLM",
             colors = listOf(Color(0xFF0EA5E9), Color(0xFF1E40AF)),
             isProviderEntry = true,
+        ),
+        AiAvatar(
+            id = "provider-internlm",
+            title = "InternLM",
+            subtitle = "书生浦语 · internlm2_5-20b-chat",
+            provider = AiProvider.INTERNLM,
+            model = "internlm2_5-20b-chat",
+            scene = AiScene.FREE,
+            monogram = "浦",
+            colors = listOf(Color(0xFF2D5BFF), Color(0xFF00C2FF)),
+            isProviderEntry = true,
+            iconRes = R.drawable.ic_ai_internlm,
+        ),
+        AiAvatar(
+            id = "flux",
+            title = "Flux",
+            subtitle = "图像生成模型 · 暂不支持对话",
+            provider = null,
+            model = "",
+            scene = AiScene.FREE,
+            monogram = "FX",
+            colors = listOf(Color(0xFF3F3F46), Color(0xFF18181B)),
+            iconRes = R.drawable.ic_ai_flux,
         ),
         AiAvatar(
             id = "provider-qwen",
@@ -296,14 +317,8 @@ internal fun AvatarClusterHome(
             WallUser(id = avatar.id, name = avatar.title, avatar = avatar)
         }
     }
-    val quickAvatars = remember {
-        listOf("ds-plan", "ds-breakdown", "ds-polish").mapNotNull { id ->
-            AiAvatarCatalog.all.firstOrNull { it.id == id }
-        }
-    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val showQuickActions = maxHeight >= 560.dp
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -410,85 +425,8 @@ internal fun AvatarClusterHome(
                     }
                 }
             }
-            if (showQuickActions) {
-                Spacer(Modifier.height(18.dp))
-                BasicText(
-                    text = "快捷入口",
-                    style = TextStyle(
-                        color = titleColor,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    quickAvatars.forEach { avatar ->
-                        QuickSceneChip(
-                            avatar = avatar,
-                            dark = dark,
-                            onClick = { onAvatarClick(avatar) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
             Spacer(Modifier.height(22.dp))
         }
-    }
-}
-
-@Composable
-private fun QuickSceneChip(
-    avatar: AiAvatar,
-    dark: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val labelColor = if (dark) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (dark) Color(0xFF1B1B1E) else Color.White)
-            .border(
-                1.dp,
-                if (dark) Color(0xFF2C2C2E) else Color(0x0F000000),
-                RoundedCornerShape(18.dp),
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(avatar.colors)),
-            contentAlignment = Alignment.Center,
-        ) {
-            BasicText(
-                text = avatar.monogram,
-                style = TextStyle(
-                    color = Color.White,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                maxLines = 1,
-            )
-        }
-        Spacer(Modifier.width(6.dp))
-        BasicText(
-            text = avatar.title,
-            style = TextStyle(
-                color = labelColor,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            maxLines = 1,
-        )
     }
 }
 

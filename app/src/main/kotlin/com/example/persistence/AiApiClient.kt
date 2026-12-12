@@ -78,6 +78,13 @@ internal enum class AiProvider(
         baseUrl = "https://api.x.ai/v1",
         defaultModel = "grok-2-latest",
         models = listOf("grok-2-latest", "grok-2-1212"),
+    ),
+    INTERNLM(
+        id = "internlm",
+        label = "InternLM",
+        baseUrl = "https://internlm.intern-ai.org.cn/api/v1",
+        defaultModel = "internlm2_5-20b-chat",
+        models = listOf("internlm2_5-20b-chat", "internlm2_5-7b-chat"),
     );
 
     val endpoint: String get() = "$baseUrl/chat/completions"

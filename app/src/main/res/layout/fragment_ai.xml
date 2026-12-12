@@ -6,16 +6,10 @@
     android:layout_height="match_parent"
     android:background="?attr/colorSurface">
 
-    <com.example.persistence.ClusterGestureLayout
-        android:id="@+id/homeContainer"
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/homeCompose"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <androidx.compose.ui.platform.ComposeView
-            android:id="@+id/homeCompose"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-    </com.example.persistence.ClusterGestureLayout>
+        android:layout_height="match_parent" />
 
     <LinearLayout
         android:id="@+id/chatView"

@@ -132,6 +132,18 @@
     <item name="android:focusable">true</item>
   </style>
 
+  <!-- 记录页日历的星期标题 -->
+  <style name="Widget.App.CalendarWeekLabel" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:gravity">center</item>
+    <item name="android:paddingTop">2dp</item>
+    <item name="android:paddingBottom">6dp</item>
+    <item name="android:textAppearance">?attr/textAppearanceLabelMedium</item>
+    <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+  </style>
+
   <!-- 悬浮胶囊底栏 -->
   <style name="Widget.App.NavItem" parent="">
     <item name="android:layout_width">0dp</item>

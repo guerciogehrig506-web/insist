@@ -1,14 +1,18 @@
 package com.example.persistence
 
 import android.app.Dialog
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.InputType
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -17,9 +21,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -28,37 +36,34 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.DialogMemoBinding
 import com.example.persistence.databinding.FragmentRecordsBinding
-import com.example.persistence.databinding.ViewHistoryItemBinding
 import com.example.persistence.databinding.ViewMemoItemBinding
-import com.example.persistence.databinding.ViewSummaryItemBinding
 import com.google.android.material.color.MaterialColors
-import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 import java.util.UUID
 
 /**
- * 记录页：密码本 + 每日总结 + 历史记录。
- * 密码本只保留最核心的「名称 / 账号 / 密码 / 备注」，去掉富文本、图片、标签、
- * 文件夹、关联等复杂格式，降低使用与维护成本。
+ * 记录页：密码本 + 日历（日程与倒数日）。
+ * 密码本只保留最核心的「名称 / 账号 / 密码 / 备注」；日历支持按天查看日程、
+ * 新建 / 编辑 / 删除日程，以及维护带剩余天数的倒数日。
  */
 class RecordFragment : Fragment() {
     private var _binding: FragmentRecordsBinding? = null
     private val binding get() = _binding!!
 
     private lateinit var recordStore: RecordStore
-    private lateinit var taskStore: TaskStore
+    private lateinit var calendarStore: CalendarStore
     private var memos = mutableListOf<MemoItem>()
-    private var tasks = mutableListOf<TaskItem>()
+    private var schedules = mutableListOf<ScheduleItem>()
+    private var countdowns = mutableListOf<CountdownItem>()
 
     private var memoQuery = ""
-    private var historyQuery = ""
-    private var historyFilterDate: String? = null
 
     private var memoEditorDialog: Dialog? = null
     private var memoEditorExistingId: String? = null
@@ -67,12 +72,19 @@ class RecordFragment : Fragment() {
     private var openMemoWhenReady = false
     private val revealedPasswords = mutableSetOf<String>()
 
-    private val moodEmojis = listOf("😄", "🙂", "😐", "😔", "🔥")
-    private var selectedMood: String? = null
-
     private val dateKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     private val dayFormat = SimpleDateFormat("M月d日 EEEE", Locale.getDefault())
+    private val fullDateFormat = SimpleDateFormat("yyyy年M月d日", Locale.getDefault())
     private val timeFormat = SimpleDateFormat("M月d日 HH:mm", Locale.getDefault())
+
+    private val calendarMonth = Calendar.getInstance().apply {
+        set(Calendar.DAY_OF_MONTH, 1)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    private var selectedDateKey = dateKeyFormat.format(Date())
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -86,18 +98,18 @@ class RecordFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         recordStore = RecordStore(requireContext())
-        taskStore = TaskStore(requireContext())
+        calendarStore = CalendarStore(requireContext())
         memos = recordStore.loadMemos()
-        tasks = taskStore.load()
+        schedules = calendarStore.loadSchedules()
+        countdowns = calendarStore.loadCountdowns()
 
-        binding.summaryDate.text = dayFormat.format(Date())
         setupSegments()
         setupMemos()
-        setupSummary()
-        setupHistory()
+        setupCalendar()
         renderMemos()
-        renderSummaries()
-        renderHistory()
+        renderCalendar()
+        renderSchedules()
+        renderCountdowns()
 
         val restoreEditor = savedInstanceState?.getBoolean(STATE_MEMO_EDITOR_OPEN) == true
         val editorId = savedInstanceState?.getString(STATE_MEMO_EDITOR_ID)
@@ -118,11 +130,13 @@ class RecordFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (_binding == null) return
-        tasks = taskStore.load()
         memos = recordStore.loadMemos()
-        updateSummaryHint()
+        schedules = calendarStore.loadSchedules()
+        countdowns = calendarStore.loadCountdowns()
         renderMemos()
-        renderHistory()
+        renderCalendar()
+        renderSchedules()
+        renderCountdowns()
     }
 
     private fun setupSegments() {
@@ -130,8 +144,7 @@ class RecordFragment : Fragment() {
             if (!isChecked) return@addOnButtonCheckedListener
             val target = when (checkedId) {
                 R.id.segmentMemos -> binding.memoSection
-                R.id.segmentSummary -> binding.summarySection
-                else -> binding.historySection
+                else -> binding.calendarSection
             }
             showSection(target)
         }
@@ -139,7 +152,7 @@ class RecordFragment : Fragment() {
 
     /** 分段切换时淡入淡出，避免生硬跳转。 */
     private fun showSection(target: View) {
-        val sections = listOf(binding.memoSection, binding.summarySection, binding.historySection)
+        val sections = listOf(binding.memoSection, binding.calendarSection)
         sections.forEach { section ->
             section.animate().cancel()
             if (section === target) {
@@ -183,115 +196,653 @@ class RecordFragment : Fragment() {
         showMemoDialog(null)
     }
 
-    // ---------- 每日总结 ----------
+    // ---------- 日历 ----------
 
-    private fun setupSummary() {
-        val todayKey = dateKeyFormat.format(Date())
-        val existing = recordStore.findSummary(todayKey)
-        binding.summaryInput.setText(existing?.content.orEmpty())
-        selectedMood = existing?.mood
-        renderMoodChips()
-        val moodChips = listOf(binding.mood1, binding.mood2, binding.mood3, binding.mood4, binding.mood5)
-        moodChips.forEachIndexed { index, chip ->
-            chip.setOnClickListener {
-                selectedMood = if (selectedMood == moodEmojis[index]) null else moodEmojis[index]
-                renderMoodChips()
-            }
+    private fun setupCalendar() {
+        binding.calendarPrevMonth.setOnClickListener {
+            calendarMonth.add(Calendar.MONTH, -1)
+            moveSelectionIntoMonth()
+            renderCalendar()
+            renderSchedules()
         }
-        binding.summaryInput.doAfterTextChanged {
-            binding.summaryLayout.error = null
+        binding.calendarNextMonth.setOnClickListener {
+            calendarMonth.add(Calendar.MONTH, 1)
+            moveSelectionIntoMonth()
+            renderCalendar()
+            renderSchedules()
         }
-        binding.saveSummaryButton.setOnClickListener { saveSummary() }
-        binding.draftSummaryWithAiButton.setOnClickListener { draftSummaryWithAi() }
-        updateSummaryHint()
+        binding.calendarTodayButton.setOnClickListener {
+            val now = Calendar.getInstance()
+            calendarMonth.time = now.time
+            calendarMonth.set(Calendar.DAY_OF_MONTH, 1)
+            selectedDateKey = dateKeyFormat.format(Date())
+            renderCalendar()
+            renderSchedules()
+        }
+        binding.addScheduleButton.setOnClickListener { showScheduleDialog(null) }
+        binding.addCountdownButton.setOnClickListener { showCountdownDialog(null) }
     }
 
-    private fun renderMoodChips() {
-        val chips = listOf(binding.mood1, binding.mood2, binding.mood3, binding.mood4, binding.mood5)
-        val primary = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
-        val muted = MaterialColors.getColor(
-            binding.root, com.google.android.material.R.attr.colorOnSurfaceVariant,
-        )
-        chips.forEachIndexed { index, chip ->
-            val selected = selectedMood == moodEmojis[index]
-            chip.alpha = if (selected) 1f else 0.45f
-            chip.setTextColor(if (selected) primary else muted)
-            chip.setBackgroundResource(if (selected) R.drawable.bg_mood_selected else 0)
-        }
-    }
-
-    private fun setupHistory() {
-        binding.historySearchInput.doAfterTextChanged {
-            historyQuery = it?.toString().orEmpty()
-            renderHistory()
-        }
-        binding.historyDateFilter.setOnClickListener { showHistoryDateFilter() }
-        binding.exportHistoryButton.setOnClickListener { exportHistory() }
-    }
-
-    private fun updateSummaryHint() {
-        val todayKey = dateKeyFormat.format(Date())
-        val completedToday = tasks.count { task ->
-            task.isCompleted && task.completedAt?.let {
-                dateKeyFormat.format(Date(it)) == todayKey
-            } == true
-        }
-        binding.summaryHint.text = getString(R.string.summary_completed_hint, completedToday)
-    }
-
-    private fun saveSummary() {
-        val content = binding.summaryInput.text.toString().trim()
-        if (content.isEmpty()) {
-            binding.summaryLayout.error = getString(R.string.summary_required)
-            return
-        }
-        recordStore.saveSummary(dateKeyFormat.format(Date()), content, selectedMood)
-        binding.summaryLayout.error = null
-        hideKeyboard()
-        AppAlert.show(binding.root, R.string.summary_saved)
-        renderSummaries()
-        renderHistory()
-        // 保存后清空输入与心情，避免内容一直残留缓存
-        binding.summaryInput.text?.clear()
-        selectedMood = null
-        renderMoodChips()
-    }
-
-    private fun draftSummaryWithAi() {
-        val mainActivity = activity as? MainActivity ?: return
-        val todayKey = dateKeyFormat.format(Date())
-        val completedToday = tasks.filter { task ->
-            task.isCompleted && task.completedAt?.let {
-                dateKeyFormat.format(Date(it)) == todayKey
-            } == true
-        }
-        val contextText = buildString {
-            append(getString(R.string.summary_ai_instruction))
-            append('\n').append(formatDateKey(todayKey))
-            append('\n').append(
-                getString(R.string.summary_completed_hint, completedToday.size),
+    /** 切换月份后，若选中日期不在当前月，则自动定位到当月 1 号。 */
+    private fun moveSelectionIntoMonth() {
+        val selected = parseDate(selectedDateKey)
+        val sameMonth = selected != null &&
+            selected.year == calendarMonth.get(Calendar.YEAR) &&
+            selected.monthValue == calendarMonth.get(Calendar.MONTH) + 1
+        if (!sameMonth) {
+            selectedDateKey = String.format(
+                Locale.getDefault(),
+                "%04d-%02d-01",
+                calendarMonth.get(Calendar.YEAR),
+                calendarMonth.get(Calendar.MONTH) + 1,
             )
-            append('\n')
-            if (completedToday.isEmpty()) {
-                append(getString(R.string.summary_ai_no_tasks))
-            } else {
-                append(
-                    getString(
-                        R.string.summary_ai_tasks,
-                        completedToday.joinToString("、") { it.title },
-                    ),
+        }
+    }
+
+    private fun renderCalendar() {
+        binding.calendarMonthTitle.text = String.format(
+            Locale.getDefault(),
+            "%d年%d月",
+            calendarMonth.get(Calendar.YEAR),
+            calendarMonth.get(Calendar.MONTH) + 1,
+        )
+        val grid = binding.calendarGrid
+        grid.removeAllViews()
+
+        val monthStart = calendarMonth.clone() as Calendar
+        // 以周一为一周起点：Calendar.SUNDAY = 1，转换后周日为 6。
+        val offset = (monthStart.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val daysInMonth = monthStart.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val scheduleKeys = schedules.mapTo(HashSet()) { it.dateKey }
+        val countdownKeys = countdowns.mapTo(HashSet()) { it.dateKey }
+        val todayKey = dateKeyFormat.format(Date())
+        val totalCells = offset + daysInMonth
+        val rows = (totalCells + 6) / 7
+
+        val primary = themeColor(androidx.appcompat.R.attr.colorPrimary)
+        val onPrimary = themeColor(com.google.android.material.R.attr.colorOnPrimary)
+        val onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface)
+        val accent = ContextCompat.getColor(requireContext(), R.color.status_warning)
+
+        for (row in 0 until rows) {
+            val rowView = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(46),
                 )
             }
-            selectedMood?.let {
-                append('\n').append(getString(R.string.summary_ai_mood, it))
+            for (column in 0 until 7) {
+                val cellIndex = row * 7 + column
+                val dayNumber = cellIndex - offset + 1
+                if (dayNumber !in 1..daysInMonth) {
+                    rowView.addView(LinearLayout(requireContext()).apply {
+                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+                    })
+                } else {
+                    val key = String.format(
+                        Locale.getDefault(),
+                        "%04d-%02d-%02d",
+                        monthStart.get(Calendar.YEAR),
+                        monthStart.get(Calendar.MONTH) + 1,
+                        dayNumber,
+                    )
+                    rowView.addView(
+                        calendarDayCell(
+                            key = key,
+                            day = dayNumber,
+                            selected = key == selectedDateKey,
+                            today = key == todayKey,
+                            hasSchedule = key in scheduleKeys,
+                            hasCountdown = key in countdownKeys,
+                            primary = primary,
+                            onPrimary = onPrimary,
+                            onSurface = onSurface,
+                            accent = accent,
+                        ),
+                    )
+                }
+            }
+            grid.addView(rowView)
+        }
+    }
+
+    private fun calendarDayCell(
+        key: String,
+        day: Int,
+        selected: Boolean,
+        today: Boolean,
+        hasSchedule: Boolean,
+        hasCountdown: Boolean,
+        primary: Int,
+        onPrimary: Int,
+        onSurface: Int,
+        accent: Int,
+    ): View {
+        val context = requireContext()
+        val cell = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            isClickable = true
+            isFocusable = true
+            setBackgroundResource(R.drawable.bg_row_ripple)
+        }
+        val number = TextView(context).apply {
+            text = day.toString()
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+            when {
+                selected -> {
+                    background = circleDrawable(primary)
+                    setTextColor(onPrimary)
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                }
+                today -> {
+                    background = circleDrawable(primary, strokeWidth = 1)
+                    setTextColor(primary)
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                }
+                else -> setTextColor(onSurface)
             }
         }
-        mainActivity.openAi(
-            AiScene.REVIEW,
-            binding.summaryInput.text.toString(),
-            contextText,
-        )
+        cell.addView(number)
+
+        val dots = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(8),
+            )
+        }
+        if (hasSchedule) dots.addView(calendarDot(primary))
+        if (hasCountdown) {
+            if (hasSchedule) {
+                dots.addView(LinearLayout(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(3), 0)
+                })
+            }
+            dots.addView(calendarDot(accent))
+        }
+        cell.addView(dots)
+
+        cell.contentDescription = getString(R.string.calendar_day_schedules, formatDateKey(key))
+        cell.setOnClickListener {
+            selectedDateKey = key
+            renderCalendar()
+            renderSchedules()
+        }
+        return cell
     }
+
+    private fun calendarDot(color: Int): View = View(requireContext()).apply {
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(color)
+        }
+        layoutParams = LinearLayout.LayoutParams(dp(4), dp(4))
+    }
+
+    private fun circleDrawable(color: Int, strokeWidth: Int = 0): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            if (strokeWidth > 0) {
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(strokeWidth), color)
+            } else {
+                setColor(color)
+            }
+        }
+
+    private fun renderSchedules() {
+        val items = schedules.filter { it.dateKey == selectedDateKey }
+            .sortedWith(compareBy<ScheduleItem> { it.timeMinutes ?: -1 }.thenBy { it.title })
+        binding.scheduleDayLabel.text = getString(
+            R.string.calendar_day_schedules,
+            formatDateKey(selectedDateKey),
+        )
+        binding.scheduleEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        binding.scheduleCard.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+        binding.scheduleContainer.removeAllViews()
+        items.forEach { binding.scheduleContainer.addView(scheduleRow(it)) }
+    }
+
+    private fun scheduleRow(item: ScheduleItem): View {
+        val context = requireContext()
+        val primary = themeColor(androidx.appcompat.R.attr.colorPrimary)
+        val onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface)
+        val onSurfaceVariant = themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
+
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            isClickable = true
+            isFocusable = true
+            setBackgroundResource(R.drawable.bg_row_ripple)
+        }
+        row.addView(TextView(context).apply {
+            text = item.timeMinutes?.let(::formatMinutes)
+                ?: getString(R.string.schedule_all_day)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(primary)
+            minWidth = dp(52)
+        })
+        val texts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding(dp(10), 0, 0, 0)
+        }
+        texts.addView(TextView(context).apply {
+            text = item.title
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(onSurface)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        if (item.note.isNotBlank()) {
+            texts.addView(TextView(context).apply {
+                text = item.note
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(onSurfaceVariant)
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(0, dp(3), 0, 0)
+            })
+        }
+        row.addView(texts)
+        row.contentDescription = item.title
+        row.setOnClickListener { showScheduleDialog(item) }
+        row.setOnLongClickListener {
+            confirmDeleteSchedule(item)
+            true
+        }
+        return row
+    }
+
+    private fun renderCountdowns() {
+        val today = LocalDate.now()
+        val items = countdowns.sortedWith(
+            compareBy<CountdownItem> { parseDate(it.dateKey) ?: LocalDate.MAX }
+                .thenBy { it.title },
+        )
+        binding.countdownEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        binding.countdownCard.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+        binding.countdownContainer.removeAllViews()
+        items.forEach { binding.countdownContainer.addView(countdownRow(it, today)) }
+    }
+
+    private fun countdownRow(item: CountdownItem, today: LocalDate): View {
+        val context = requireContext()
+        val onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface)
+        val onSurfaceVariant = themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
+        val primary = themeColor(androidx.appcompat.R.attr.colorPrimary)
+        val warning = ContextCompat.getColor(requireContext(), R.color.status_warning)
+
+        val target = parseDate(item.dateKey)
+        val days = target?.let { ChronoUnit.DAYS.between(today, it).toInt() }
+
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            isClickable = true
+            isFocusable = true
+            setBackgroundResource(R.drawable.bg_row_ripple)
+        }
+        val texts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        texts.addView(TextView(context).apply {
+            text = item.title
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(onSurface)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        val sub = buildString {
+            append(getString(R.string.countdown_target, formatDateKey(item.dateKey)))
+            if (item.note.isNotBlank()) append(" · ").append(item.note)
+        }
+        texts.addView(TextView(context).apply {
+            text = sub
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(onSurfaceVariant)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(3), 0, 0)
+        })
+        row.addView(texts)
+
+        val daysText = when {
+            days == null -> ""
+            days > 0 -> getString(R.string.countdown_days_left, days)
+            days < 0 -> getString(R.string.countdown_days_passed, -days)
+            else -> getString(R.string.countdown_is_today)
+        }
+        val remaining = days ?: 0
+        row.addView(TextView(context).apply {
+            text = daysText
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(
+                when {
+                    days == null -> onSurfaceVariant
+                    remaining in 0..3 -> warning
+                    remaining > 0 -> primary
+                    else -> onSurfaceVariant
+                },
+            )
+            setPadding(dp(10), 0, 0, 0)
+        })
+
+        row.contentDescription = "${item.title}，$daysText"
+        row.setOnClickListener { showCountdownDialog(item) }
+        row.setOnLongClickListener {
+            confirmDeleteCountdown(item)
+            true
+        }
+        return row
+    }
+
+    private fun showScheduleDialog(existing: ScheduleItem?) {
+        val context = requireContext()
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(8), dp(22), dp(4))
+        }
+        val titleInput = EditText(context).apply {
+            hint = getString(R.string.schedule_title_hint)
+            setText(existing?.title.orEmpty())
+            maxLines = 1
+            setPadding(0, dp(12), 0, dp(12))
+        }
+        val dateField = EditText(context).apply {
+            hint = getString(R.string.countdown_target_date)
+            inputType = InputType.TYPE_NULL
+            isFocusable = false
+            setText(existing?.dateKey ?: selectedDateKey)
+            setPadding(0, dp(12), 0, dp(12))
+            setOnClickListener {
+                pickDate(text.toString()) { picked -> setText(picked) }
+            }
+        }
+        var timeMinutes = existing?.timeMinutes
+        val allDay = CheckBox(context).apply {
+            text = getString(R.string.schedule_all_day)
+            isChecked = timeMinutes == null
+        }
+        val timeField = EditText(context).apply {
+            hint = getString(R.string.schedule_time_hint)
+            inputType = InputType.TYPE_NULL
+            isFocusable = false
+            setText(timeMinutes?.let(::formatMinutes).orEmpty())
+            isEnabled = timeMinutes != null
+            setPadding(0, dp(12), 0, dp(12))
+            setOnClickListener {
+                pickTime(timeMinutes) { picked ->
+                    timeMinutes = picked
+                    setText(formatMinutes(picked))
+                }
+            }
+        }
+        allDay.setOnCheckedChangeListener { _, checked ->
+            if (checked) {
+                timeMinutes = null
+                timeField.setText("")
+                timeField.isEnabled = false
+            } else {
+                val next = timeMinutes ?: (9 * 60)
+                timeMinutes = next
+                timeField.setText(formatMinutes(next))
+                timeField.isEnabled = true
+            }
+        }
+        val noteInput = EditText(context).apply {
+            hint = getString(R.string.schedule_note_hint)
+            setText(existing?.note.orEmpty())
+            maxLines = 3
+            setPadding(0, dp(12), 0, dp(12))
+        }
+        container.addView(titleInput)
+        container.addView(dateField)
+        container.addView(allDay)
+        container.addView(timeField)
+        container.addView(noteInput)
+
+        val dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(
+                if (existing == null) R.string.schedule_new_title else R.string.schedule_edit_title,
+            )
+            .setView(container)
+            .setNegativeButton(R.string.cancel, null)
+            .apply {
+                if (existing != null) {
+                    setNeutralButton(R.string.calendar_remove, null)
+                }
+            }
+            .setPositiveButton(R.string.save, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
+                confirmDeleteSchedule(existing)
+                dialog.dismiss()
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val title = titleInput.text.toString().trim()
+                if (title.isEmpty()) {
+                    titleInput.error = getString(R.string.schedule_required)
+                    return@setOnClickListener
+                }
+                val dateKey = dateField.text.toString().trim()
+                if (parseDate(dateKey) == null) {
+                    dateField.error = getString(R.string.countdown_target_date)
+                    return@setOnClickListener
+                }
+                val note = noteInput.text.toString().trim()
+                if (existing == null) {
+                    schedules.add(
+                        ScheduleItem(
+                            id = UUID.randomUUID().toString(),
+                            title = title,
+                            dateKey = dateKey,
+                            timeMinutes = if (allDay.isChecked) null else timeMinutes,
+                            note = note,
+                        ),
+                    )
+                } else {
+                    existing.title = title
+                    existing.dateKey = dateKey
+                    existing.timeMinutes = if (allDay.isChecked) null else timeMinutes
+                    existing.note = note
+                }
+                calendarStore.saveSchedules(schedules)
+                selectedDateKey = dateKey
+                moveCalendarTo(dateKey)
+                renderCalendar()
+                renderSchedules()
+                renderCountdowns()
+                AppAlert.show(binding.root, R.string.schedule_saved)
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showCountdownDialog(existing: CountdownItem?) {
+        val context = requireContext()
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(8), dp(22), dp(4))
+        }
+        val titleInput = EditText(context).apply {
+            hint = getString(R.string.countdown_title_hint)
+            setText(existing?.title.orEmpty())
+            maxLines = 1
+            setPadding(0, dp(12), 0, dp(12))
+        }
+        val dateField = EditText(context).apply {
+            hint = getString(R.string.countdown_target_date)
+            inputType = InputType.TYPE_NULL
+            isFocusable = false
+            setText(existing?.dateKey ?: selectedDateKey)
+            setPadding(0, dp(12), 0, dp(12))
+            setOnClickListener {
+                pickDate(text.toString()) { picked -> setText(picked) }
+            }
+        }
+        val noteInput = EditText(context).apply {
+            hint = getString(R.string.countdown_note_hint)
+            setText(existing?.note.orEmpty())
+            maxLines = 3
+            setPadding(0, dp(12), 0, dp(12))
+        }
+        container.addView(titleInput)
+        container.addView(dateField)
+        container.addView(noteInput)
+
+        val dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(
+                if (existing == null) R.string.countdown_new_title else R.string.countdown_edit_title,
+            )
+            .setView(container)
+            .setNegativeButton(R.string.cancel, null)
+            .apply {
+                if (existing != null) {
+                    setNeutralButton(R.string.calendar_remove, null)
+                }
+            }
+            .setPositiveButton(R.string.save, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
+                confirmDeleteCountdown(existing)
+                dialog.dismiss()
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val title = titleInput.text.toString().trim()
+                if (title.isEmpty()) {
+                    titleInput.error = getString(R.string.countdown_required)
+                    return@setOnClickListener
+                }
+                val dateKey = dateField.text.toString().trim()
+                if (parseDate(dateKey) == null) {
+                    dateField.error = getString(R.string.countdown_target_date)
+                    return@setOnClickListener
+                }
+                val note = noteInput.text.toString().trim()
+                if (existing == null) {
+                    countdowns.add(
+                        CountdownItem(
+                            id = UUID.randomUUID().toString(),
+                            title = title,
+                            dateKey = dateKey,
+                            note = note,
+                        ),
+                    )
+                } else {
+                    existing.title = title
+                    existing.dateKey = dateKey
+                    existing.note = note
+                }
+                calendarStore.saveCountdowns(countdowns)
+                renderCalendar()
+                renderCountdowns()
+                AppAlert.show(binding.root, R.string.countdown_saved)
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun confirmDeleteSchedule(item: ScheduleItem?) {
+        if (item == null) return
+        MaterialAlertDialogBuilder(requireContext())
+            .setMessage(getString(R.string.schedule_delete) + "？")
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.calendar_remove) { _, _ ->
+                schedules.removeAll { it.id == item.id }
+                calendarStore.saveSchedules(schedules)
+                renderCalendar()
+                renderSchedules()
+                AppAlert.show(binding.root, R.string.schedule_deleted)
+            }
+            .show()
+    }
+
+    private fun confirmDeleteCountdown(item: CountdownItem?) {
+        if (item == null) return
+        MaterialAlertDialogBuilder(requireContext())
+            .setMessage(getString(R.string.countdown_delete) + "？")
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.calendar_remove) { _, _ ->
+                countdowns.removeAll { it.id == item.id }
+                calendarStore.saveCountdowns(countdowns)
+                renderCalendar()
+                renderCountdowns()
+                AppAlert.show(binding.root, R.string.countdown_deleted)
+            }
+            .show()
+    }
+
+    private fun pickDate(current: String, onPicked: (String) -> Unit) {
+        val date = parseDate(current) ?: LocalDate.now()
+        DatePickerDialog(
+            requireContext(),
+            { _, year, month, day ->
+                onPicked(LocalDate.of(year, month + 1, day).toString())
+            },
+            date.year,
+            date.monthValue - 1,
+            date.dayOfMonth,
+        ).show()
+    }
+
+    private fun pickTime(current: Int?, onPicked: (Int) -> Unit) {
+        val value = current ?: (9 * 60)
+        TimePickerDialog(
+            requireContext(),
+            { _, hour, minute -> onPicked(hour * 60 + minute) },
+            value / 60,
+            value % 60,
+            true,
+        ).show()
+    }
+
+    private fun moveCalendarTo(dateKey: String) {
+        val date = parseDate(dateKey) ?: return
+        calendarMonth.set(date.year, date.monthValue - 1, 1, 0, 0, 0)
+        calendarMonth.set(Calendar.MILLISECOND, 0)
+    }
+
+    private fun parseDate(dateKey: String): LocalDate? =
+        runCatching { LocalDate.parse(dateKey) }.getOrNull()
+
+    private fun formatMinutes(minutes: Int): String =
+        String.format(Locale.getDefault(), "%02d:%02d", minutes / 60, minutes % 60)
+
+    private fun formatDateKey(key: String): String {
+        val date = parseDate(key) ?: return key
+        val calendar = Calendar.getInstance().apply {
+            set(date.year, date.monthValue - 1, date.dayOfMonth, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return if (calendar.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)) {
+            dayFormat.format(calendar.time)
+        } else {
+            fullDateFormat.format(calendar.time)
+        }
+    }
+
+    private fun themeColor(attr: Int): Int = MaterialColors.getColor(binding.root, attr)
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     // ---------- 密码本编辑器 ----------
 
@@ -781,163 +1332,6 @@ class RecordFragment : Fragment() {
             .setView(scroll)
             .setPositiveButton(R.string.close, null)
             .show()
-    }
-
-    // ---------- 每日总结 / 历史 ----------
-
-    private fun renderSummaries() {
-        val summaries = recordStore.loadSummaries().filter { it.content.isNotBlank() }
-        binding.summaryEmpty.visibility = if (summaries.isEmpty()) View.VISIBLE else View.GONE
-        binding.summaryListCard.visibility = if (summaries.isEmpty()) View.GONE else View.VISIBLE
-        binding.summaryListContainer.removeAllViews()
-
-        summaries.take(10).forEach { summary ->
-            val row = ViewSummaryItemBinding.inflate(
-                layoutInflater,
-                binding.summaryListContainer,
-                false,
-            )
-            row.summaryItemDate.text = formatDateKey(summary.dateKey)
-            row.summaryItemContent.text = summary.content
-            if (!summary.mood.isNullOrBlank()) {
-                row.summaryItemMood.text = summary.mood
-                row.summaryItemMood.visibility = View.VISIBLE
-            } else {
-                row.summaryItemMood.visibility = View.GONE
-            }
-            binding.summaryListContainer.addView(row.root)
-        }
-    }
-
-    private fun renderHistory() {
-        val counts = mutableMapOf<String, Int>()
-        tasks.filter { it.isCompleted && it.completedAt != null }.forEach { task ->
-            val key = dateKeyFormat.format(Date(task.completedAt!!))
-            counts[key] = (counts[key] ?: 0) + 1
-        }
-        val summaries = recordStore.loadSummaries()
-            .filter { it.content.isNotBlank() }
-            .associateBy { it.dateKey }
-        val keys = filteredHistoryKeys(counts.keys + summaries.keys, summaries)
-
-        binding.historyEmpty.visibility = if (keys.isEmpty()) View.VISIBLE else View.GONE
-        binding.historyCard.visibility = if (keys.isEmpty()) View.GONE else View.VISIBLE
-        binding.historyContainer.removeAllViews()
-
-        keys.forEach { key ->
-            val row = ViewHistoryItemBinding.inflate(
-                layoutInflater,
-                binding.historyContainer,
-                false,
-            )
-            row.historyDate.text = formatDateKey(key)
-            row.historyCount.text = getString(R.string.history_completed, counts[key] ?: 0)
-            val summary = summaries[key]?.content?.trim()
-            row.historySummary.text = if (summary.isNullOrEmpty()) {
-                getString(R.string.history_no_summary)
-            } else {
-                getString(R.string.history_summary_prefix, summary)
-            }
-            binding.historyContainer.addView(row.root)
-        }
-    }
-
-    private fun filteredHistoryKeys(
-        allKeys: Set<String>,
-        summaries: Map<String, SummaryItem>,
-    ): List<String> {
-        val query = historyQuery.trim()
-        return allKeys
-            .asSequence()
-            .filter { historyFilterDate == null || it == historyFilterDate }
-            .filter { key ->
-                if (query.isEmpty()) {
-                    true
-                } else {
-                    val summary = summaries[key]?.content.orEmpty()
-                    formatDateKey(key).contains(query, true) ||
-                        summary.contains(query, true)
-                }
-            }
-            .sortedDescending()
-            .take(30)
-            .toList()
-    }
-
-    private fun showHistoryDateFilter() {
-        val options = arrayOf(
-            getString(R.string.history_filter_all),
-            getString(R.string.history_filter_pick),
-        )
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.history_filter_title)
-            .setItems(options) { _, which ->
-                if (which == 0) {
-                    historyFilterDate = null
-                    binding.historyDateFilter.setText(R.string.history_filter_all)
-                    renderHistory()
-                } else {
-                    val picker = MaterialDatePicker.Builder.datePicker()
-                        .setTitleText(R.string.history_filter_title)
-                        .build()
-                    picker.addOnPositiveButtonClickListener { selection ->
-                        val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-                            timeInMillis = selection
-                        }
-                        historyFilterDate = String.format(
-                            Locale.getDefault(),
-                            "%04d-%02d-%02d",
-                            calendar.get(Calendar.YEAR),
-                            calendar.get(Calendar.MONTH) + 1,
-                            calendar.get(Calendar.DAY_OF_MONTH),
-                        )
-                        binding.historyDateFilter.text = formatDateKey(historyFilterDate!!)
-                        renderHistory()
-                    }
-                    picker.show(childFragmentManager, "history_filter_date")
-                }
-            }
-            .show()
-    }
-
-    private fun exportHistory() {
-        val counts = mutableMapOf<String, Int>()
-        tasks.filter { it.isCompleted && it.completedAt != null }.forEach { task ->
-            val key = dateKeyFormat.format(Date(task.completedAt!!))
-            counts[key] = (counts[key] ?: 0) + 1
-        }
-        val summaries = recordStore.loadSummaries()
-            .filter { it.content.isNotBlank() }
-            .associateBy { it.dateKey }
-        val keys = filteredHistoryKeys(counts.keys + summaries.keys, summaries)
-        if (keys.isEmpty()) {
-            AppAlert.show(binding.root, R.string.history_export_empty)
-            return
-        }
-        val text = buildString {
-            keys.forEach { key ->
-                append(formatDateKey(key)).append('\n')
-                append(getString(R.string.history_completed, counts[key] ?: 0)).append('\n')
-                val summary = summaries[key]?.content?.trim()
-                if (!summary.isNullOrEmpty()) {
-                    append(summary).append('\n')
-                }
-                append('\n')
-            }
-        }
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.history_export_subject))
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        runCatching {
-            startActivity(Intent.createChooser(intent, getString(R.string.history_export)))
-        }
-    }
-
-    private fun formatDateKey(key: String): String {
-        val date = runCatching { dateKeyFormat.parse(key) }.getOrNull() ?: return key
-        return dayFormat.format(date)
     }
 
     private fun hideKeyboard() {

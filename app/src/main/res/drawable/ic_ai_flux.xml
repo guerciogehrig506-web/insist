@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 流动的折线闪电，代表 Flux 的生成式流动感 -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M13.6,1.8L4.2,13.4L10.2,13.4L8.8,22.2L19.8,9.8L13.2,9.8Z" />
+</vector>
