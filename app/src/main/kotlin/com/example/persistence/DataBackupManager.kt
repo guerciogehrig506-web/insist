@@ -529,7 +529,7 @@ class DataBackupManager(private val context: Context) {
 
     private fun exportSettings(): JSONObject = JSONObject().apply {
         put(KEY_THEME, AppSettings.currentTheme(appContext).key)
-        put(KEY_DARK_MODE, AppSettings.darkMode(appContext))
+        put(KEY_DARK_MODE, AppSettings.darkModePreference(appContext))
         put(KEY_STORAGE_THRESHOLD, AppSettings.STORAGE_THRESHOLD)
         put(KEY_FONT_SCALE, AppSettings.fontScale(appContext).toDouble())
         put(KEY_NOTIFY_TASKS, AppSettings.notifyTasks(appContext))

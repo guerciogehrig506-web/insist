@@ -175,6 +175,15 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun setupDarkMode() {
+        // 深色主题固定深色外观，禁用明暗切换避免出现无效操作
+        if (AppSettings.currentTheme(this).darkOnly) {
+            binding.darkDark.isChecked = true
+            listOf(binding.darkLight, binding.darkDark, binding.darkFollow).forEach {
+                it.isEnabled = false
+                it.alpha = 0.5f
+            }
+            return
+        }
         when (AppSettings.darkMode(this)) {
             AppCompatDelegate.MODE_NIGHT_NO -> binding.darkLight.isChecked = true
             AppCompatDelegate.MODE_NIGHT_YES -> binding.darkDark.isChecked = true

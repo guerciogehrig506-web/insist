@@ -37,18 +37,18 @@ class FluidProgressView @JvmOverloads constructor(
     private val hintView = metaText()
     private val titleView = TextView(context).apply {
         setTextColor(Color.WHITE)
-        textSize = 17f
+        textSize = 15f
         typeface = Typeface.DEFAULT_BOLD
         includeFontPadding = false
     }
     private val subtitleView = TextView(context).apply {
         setTextColor(Color.parseColor("#B0B0B6"))
-        textSize = 10f
+        textSize = 9f
         includeFontPadding = false
     }
     private val percentView = TextView(context).apply {
         setTextColor(Color.WHITE)
-        textSize = 23f
+        textSize = 20f
         typeface = Typeface.DEFAULT_BOLD
         includeFontPadding = false
     }
@@ -63,7 +63,7 @@ class FluidProgressView @JvmOverloads constructor(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(22), dp(12), dp(22), 0)
+            setPadding(dp(20), dp(8), dp(20), 0)
         }
         row.addView(tagView)
         val spacer = TextView(context)
@@ -79,7 +79,7 @@ class FluidProgressView @JvmOverloads constructor(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(22), 0, dp(22), dp(12))
+            setPadding(dp(20), 0, dp(20), dp(8))
         }
         val left = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -96,7 +96,7 @@ class FluidProgressView @JvmOverloads constructor(
 
     private fun metaText() = TextView(context).apply {
         setTextColor(Color.parseColor("#9A9AA0"))
-        textSize = 9f
+        textSize = 8f
         includeFontPadding = false
         letterSpacing = 0.08f
     }

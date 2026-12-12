@@ -19,9 +19,17 @@ enum class AppTheme(
     val styleRes: Int,
     val labelRes: Int,
     @param:ColorRes val swatchRes: Int,
+    /** 深色主题：固定使用深色资源，不随浅色模式变亮。 */
+    val darkOnly: Boolean = false,
 ) {
-    MINT("mint", R.style.AppTheme, R.string.theme_mint, R.color.swatch_mint_a),
-    SUNSET("sunset", R.style.AppTheme_Sunset, R.string.theme_sunset, R.color.swatch_sunset_a),
+    MINT("mint", R.style.AppTheme, R.string.theme_mint, R.color.swatch_mint_a, darkOnly = true),
+    SUNSET(
+        "sunset",
+        R.style.AppTheme_Sunset,
+        R.string.theme_sunset,
+        R.color.swatch_sunset_a,
+        darkOnly = true,
+    ),
     MACARON("macaron", R.style.AppTheme_Macaron, R.string.theme_macaron, R.color.swatch_macaron_a),
     OCEAN("ocean", R.style.AppTheme_Ocean, R.string.theme_ocean, R.color.swatch_ocean_a),
     NEON_BLUE(
@@ -29,6 +37,7 @@ enum class AppTheme(
         R.style.AppTheme_NeonBlue,
         R.string.theme_neonblue,
         R.color.swatch_neonblue_a,
+        darkOnly = true,
     ),
 }
 
@@ -47,16 +56,28 @@ object AppSettings {
     private fun preferences(context: Context) =
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
-    fun darkMode(context: Context): Int =
+    /** 用户选择的明暗偏好（不含深色主题的强制覆盖）。 */
+    fun darkModePreference(context: Context): Int =
         preferences(context).getInt(KEY_DARK_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+
+    /** 深色主题强制深色外观，其余主题尊重用户选择。 */
+    fun darkMode(context: Context): Int =
+        if (currentTheme(context).darkOnly) {
+            AppCompatDelegate.MODE_NIGHT_YES
+        } else {
+            darkModePreference(context)
+        }
 
     fun setDarkMode(context: Context, mode: Int) {
         preferences(context).edit { putInt(KEY_DARK_MODE, mode) }
-        AppCompatDelegate.setDefaultNightMode(mode)
+        AppCompatDelegate.setDefaultNightMode(darkMode(context))
     }
 
     fun applyDarkMode(context: Context) {
-        AppCompatDelegate.setDefaultNightMode(darkMode(context))
+        val mode = darkMode(context)
+        if (AppCompatDelegate.getDefaultNightMode() != mode) {
+            AppCompatDelegate.setDefaultNightMode(mode)
+        }
     }
 
     /** 全局字体缩放：0.85 / 1.0 / 1.15 / 1.3，默认 1.0。 */
