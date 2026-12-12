@@ -6,6 +6,11 @@
     android:layout_height="match_parent"
     android:background="?attr/colorSurface">
 
+    <com.example.persistence.AiRainBackgroundView
+        android:id="@+id/aiRainBackground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/homeCompose"
         android:layout_width="match_parent"
@@ -15,6 +20,7 @@
         android:id="@+id/chatView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="?attr/colorSurface"
         android:orientation="vertical"
         android:visibility="gone"
         tools:visibility="visible">
