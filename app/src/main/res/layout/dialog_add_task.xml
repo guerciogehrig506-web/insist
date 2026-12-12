@@ -25,57 +25,12 @@
             android:textSize="20sp"
             android:textStyle="bold" />
 
-        <FrameLayout
+        <include
+            android:id="@+id/planTitleInput"
+            layout="@layout/view_plan_title_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp">
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/dialogTaskTitleLayout"
-                style="@style/Widget.App.TextInputLayout.Plan"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/quick_add_hint"
-                app:errorEnabled="true"
-                app:startIconDrawable="@drawable/ic_add"
-                app:startIconTint="#FF8A8F99">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/dialogTaskTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="top"
-                    android:imeOptions="actionDone"
-                    android:inputType="textCapSentences"
-                    android:maxLength="80"
-                    android:maxLines="2"
-                    android:minHeight="84dp"
-                    android:paddingTop="18dp"
-                    android:paddingEnd="92dp"
-                    android:paddingBottom="40dp" />
-
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/dialogAiBreakdownButton"
-                android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:layout_gravity="bottom|end"
-                android:layout_margin="10dp"
-                android:minWidth="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="✨ AI 拆解"
-                android:textAllCaps="false"
-                android:textColor="#FF4F46E5"
-                android:textSize="12sp"
-                app:backgroundTint="#FFE9EBFF"
-                app:cornerRadius="16dp"
-                app:elevation="0dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp" />
-
-        </FrameLayout>
+            android:layout_marginTop="20dp" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/dialogSubtaskLayout"

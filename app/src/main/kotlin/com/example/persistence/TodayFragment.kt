@@ -15,8 +15,10 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -25,7 +27,6 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.DialogAddTaskBinding
 import com.example.persistence.databinding.DialogSubtaskBinding
-import com.example.persistence.databinding.DialogTemplateEditBinding
 import com.example.persistence.databinding.FragmentTodayBinding
 import com.example.persistence.databinding.ViewHabitItemBinding
 import com.example.persistence.databinding.ViewTaskItemBinding
@@ -48,7 +49,6 @@ class TodayFragment : Fragment() {
     private var _binding: FragmentTodayBinding? = null
     private val binding get() = _binding!!
     private lateinit var taskStore: TaskStore
-    private lateinit var templateStore: TemplateStore
     private var tasks = mutableListOf<TaskItem>()
     private var completedCollapsed = false
     private var batchMode = false
@@ -82,7 +82,6 @@ class TodayFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         taskStore = TaskStore(requireContext())
-        templateStore = TemplateStore(requireContext())
         tasks = taskStore.load()
 
         AppSettings.applyHeaderGradient(binding.todayHeader)
@@ -290,9 +289,6 @@ class TodayFragment : Fragment() {
         binding.addTaskButton.setOnClickListener {
             showAddTaskDialog()
         }
-        binding.templateButton.setOnClickListener {
-            showTemplateDialog()
-        }
         binding.taskInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 showAddTaskDialog()
@@ -392,100 +388,40 @@ class TodayFragment : Fragment() {
             if (filters.isEmpty()) View.GONE else View.VISIBLE
     }
 
-    /** 任务模板：一键按预设快速新建一组待办，并支持编辑模板内容。 */
-    private fun showTemplateDialog() {
-        val templates = templateStore.load()
-        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_App_PlanDialog)
-            .setTitle(R.string.template_title)
-            .setItems(templates.map { it.name }.toTypedArray()) { _, which ->
-                applyTemplate(templates[which])
-            }
-            .setNeutralButton(R.string.template_edit) { _, _ ->
-                showTemplateEditPicker()
-            }
-            .create()
-        dialog.show()
-        dialog.applyPlanWindowStyle()
-    }
-
-    private fun applyTemplate(template: TaskTemplate) {
-        val now = System.currentTimeMillis()
-        template.tasks.forEachIndexed { index, item ->
-            tasks.add(
-                TaskItem(
-                    id = UUID.randomUUID().toString(),
-                    title = item.title,
-                    createdAt = now + index,
-                    category = item.category,
-                ),
-            )
-        }
-        taskStore.save(tasks)
-        renderTasks()
-        AppAlert.show(
-            binding.root,
-            getString(R.string.template_applied, template.tasks.size),
-        )
-    }
-
-    private fun showTemplateEditPicker() {
-        val templates = templateStore.load()
-        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_App_PlanDialog)
-            .setTitle(R.string.template_edit_pick)
-            .setItems(templates.map { it.name }.toTypedArray()) { _, which ->
-                showTemplateEditor(templates, which)
-            }
-            .create()
-        dialog.show()
-        dialog.applyPlanWindowStyle()
-    }
-
-    private fun showTemplateEditor(templates: MutableList<TaskTemplate>, index: Int) {
-        val template = templates[index]
-        val dialogBinding = DialogTemplateEditBinding.inflate(layoutInflater)
-        dialogBinding.templateNameInput.setText(template.name)
-        dialogBinding.templateTasksInput.setText(
-            template.tasks.joinToString("\n") { it.title },
-        )
-        dialogBinding.templateNameInput.doAfterTextChanged {
-            dialogBinding.templateNameLayout.error = null
-        }
-        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_App_PlanDialog)
-            .setTitle(R.string.template_edit_title)
-            .setView(dialogBinding.root)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.save, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val name = dialogBinding.templateNameInput.text.toString().trim()
-                if (name.isEmpty()) {
-                    dialogBinding.templateNameLayout.error =
-                        getString(R.string.template_name_required)
-                    return@setOnClickListener
-                }
-                val categoryByTitle = template.tasks.associate { it.title to it.category }
-                val fallback = template.tasks.firstOrNull()?.category ?: TaskCategory.LIFE
-                val newTasks = dialogBinding.templateTasksInput.text.toString()
-                    .split("\n")
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .map { title ->
-                        TemplateTask(title, categoryByTitle[title] ?: fallback)
-                    }
-                if (newTasks.isEmpty()) {
-                    dialogBinding.templateTasksInput.error =
-                        getString(R.string.template_tasks_required)
-                    return@setOnClickListener
-                }
-                templates[index] = TaskTemplate(name, newTasks)
-                templateStore.save(templates)
-                dialog.dismiss()
-                AppAlert.show(binding.root, R.string.template_saved)
+    /*
+     * From Uiverse.io by MetaBlue2000 - https://uiverse.io/MetaBlue2000/black-dragonfly-70
+     * MIT License, Copyright (c) bedirhan-arslan, MetaBlue2000 (MetaBlue)
+     *
+     * 对应 CSS：input:focus + span / input:valid + span，
+     * 标签上移 12dp、左移 5dp 并缩放到 0.95，过渡 300ms ease-in-out。
+     */
+    private fun attachFloatingLabel(input: EditText, label: TextView) {
+        val density = resources.displayMetrics.density
+        fun applyState(animate: Boolean) {
+            val raised = input.isFocused || !input.text.isNullOrEmpty()
+            val translationY = if (raised) -12f * density else 0f
+            val translationX = if (raised) -5f * density else 0f
+            val scale = if (raised) 0.95f else 1f
+            label.animate().cancel()
+            if (animate) {
+                label.animate()
+                    .translationY(translationY)
+                    .translationX(translationX)
+                    .scaleX(scale)
+                    .scaleY(scale)
+                    .setDuration(300L)
+                    .setInterpolator(AccelerateDecelerateInterpolator())
+                    .start()
+            } else {
+                label.translationY = translationY
+                label.translationX = translationX
+                label.scaleX = scale
+                label.scaleY = scale
             }
         }
-        dialog.show()
-        dialog.applyPlanWindowStyle()
+        input.setOnFocusChangeListener { _, _ -> applyState(true) }
+        input.doAfterTextChanged { applyState(true) }
+        applyState(false)
     }
 
     private fun showAddTaskDialog(existingTask: TaskItem? = null) {
@@ -498,8 +434,9 @@ class TodayFragment : Fragment() {
             if (existingTask == null) R.string.add_task else R.string.save,
         )
         val initialTitle = existingTask?.title ?: binding.taskInput.text.toString().trim()
-        dialogBinding.dialogTaskTitle.setText(initialTitle)
-        dialogBinding.dialogTaskTitle.setSelection(initialTitle.length)
+        dialogBinding.planTitleInput.dialogTaskTitle.setText(initialTitle)
+        dialogBinding.planTitleInput.dialogTaskTitle.setSelection(initialTitle.length)
+        attachFloatingLabel(dialogBinding.planTitleInput.dialogTaskTitle, dialogBinding.planTitleInput.dialogTaskTitleLabel)
         dialogBinding.dialogSubtaskInput.setText(
             existingTask?.subtasks?.joinToString("\n") { it.title }.orEmpty(),
         )
@@ -560,8 +497,8 @@ class TodayFragment : Fragment() {
                 dialogBinding.dueInput.setText(dateTimeFormat.format(Date(picked)))
             }
         }
-        dialogBinding.dialogTaskTitle.doAfterTextChanged {
-            dialogBinding.dialogTaskTitleLayout.error = null
+        dialogBinding.planTitleInput.dialogTaskTitle.doAfterTextChanged {
+            dialogBinding.planTitleInput.dialogTaskTitleError.visibility = View.GONE
         }
         dialogBinding.reminderInput.doAfterTextChanged {
             if (it.isNullOrEmpty()) reminderAt = null
@@ -598,23 +535,11 @@ class TodayFragment : Fragment() {
         dialogBinding.cancelButton.setOnClickListener {
             dialog.dismiss()
         }
-        dialogBinding.dialogAiBreakdownButton.setOnClickListener {
-            val title = dialogBinding.dialogTaskTitle.text.toString().trim()
-            if (title.isEmpty()) {
-                dialogBinding.dialogTaskTitleLayout.error = getString(R.string.task_title_required)
-                return@setOnClickListener
-            }
-            val contextText = dueAt?.let {
-                getString(R.string.task_due_at, dateTimeFormat.format(Date(it)))
-            }.orEmpty()
-            dialog.dismiss()
-            (activity as? MainActivity)?.openAi(AiScene.TASK_BREAKDOWN, title, contextText)
-        }
         dialogBinding.addButton.setOnClickListener {
-            val title = dialogBinding.dialogTaskTitle.text.toString().trim()
+            val title = dialogBinding.planTitleInput.dialogTaskTitle.text.toString().trim()
             if (title.isEmpty()) {
-                dialogBinding.dialogTaskTitleLayout.error =
-                    getString(R.string.task_title_required)
+                dialogBinding.planTitleInput.dialogTaskTitleError.text = getString(R.string.task_title_required)
+                dialogBinding.planTitleInput.dialogTaskTitleError.visibility = View.VISIBLE
                 return@setOnClickListener
             }
 

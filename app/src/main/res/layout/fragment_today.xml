@@ -207,16 +207,6 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/templateButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:text="@string/template_button"
-                app:icon="@drawable/ic_add"
-                app:iconSize="16dp" />
-
         </LinearLayout>
 
         <com.google.android.material.card.MaterialCardView
