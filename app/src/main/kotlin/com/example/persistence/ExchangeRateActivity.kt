@@ -1,7 +1,6 @@
 package com.example.persistence
 
 import android.content.Context
-import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
@@ -83,10 +82,9 @@ class ExchangeRateActivity : AppCompatActivity() {
 
     private fun applySystemBars() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
-        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        controller.isAppearanceLightStatusBars = !isNight
-        controller.isAppearanceLightNavigationBars = !isNight
+        val light = AppSettings.hasLightSurface(this)
+        controller.isAppearanceLightStatusBars = light
+        controller.isAppearanceLightNavigationBars = light
 
         val topBarPadding = (8 * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(binding.exchangeRateRoot) { _, insets ->

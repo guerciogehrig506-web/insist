@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -77,7 +76,9 @@ class MainActivity : AppCompatActivity() {
                     .withEndAction {
                         if (isFinishing || isDestroyed) return@withEndAction
                         binding.splashOverlay.visibility = View.GONE
-                        setSystemBarIconAppearance(light = !isNightMode())
+                        setSystemBarIconAppearance(
+                            light = AppSettings.hasLightSurface(this@MainActivity),
+                        )
                         requestNotificationPermission()
                         handleShortcutIntent(intent)
                     }
@@ -150,7 +151,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applySystemBars() {
-        setSystemBarIconAppearance(light = !isNightMode())
+        setSystemBarIconAppearance(light = AppSettings.hasLightSurface(this))
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -175,11 +176,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun isNightMode(): Boolean =
-        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-
-    /** 浅色背景用深色图标，深色背景（如开屏）用浅色图标。 */
+    /** 浅色背景用深色图标，深色背景（含深色主题与开屏）用浅色图标。 */
     private fun setSystemBarIconAppearance(light: Boolean) {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.isAppearanceLightStatusBars = light
@@ -274,7 +271,7 @@ class MainActivity : AppCompatActivity() {
     private fun renderSelection(selectedId: Int) {
         val primary = MaterialColors.getColor(
             binding.navBar,
-            androidx.appcompat.R.attr.colorPrimary,
+            com.google.android.material.R.attr.colorOnPrimaryContainer,
         )
         val normal = MaterialColors.getColor(
             binding.navBar,

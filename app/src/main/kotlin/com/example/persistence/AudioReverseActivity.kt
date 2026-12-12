@@ -1,7 +1,6 @@
 package com.example.persistence
 
 import android.content.Context
-import android.content.res.Configuration
 import android.media.AudioFormat
 import android.net.Uri
 import android.os.Bundle
@@ -85,10 +84,9 @@ class AudioReverseActivity : AppCompatActivity() {
 
     private fun applySystemBars() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
-        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        controller.isAppearanceLightStatusBars = !isNight
-        controller.isAppearanceLightNavigationBars = !isNight
+        val light = AppSettings.hasLightSurface(this)
+        controller.isAppearanceLightStatusBars = light
+        controller.isAppearanceLightNavigationBars = light
         ViewCompat.setOnApplyWindowInsetsListener(binding.audioReverseRoot) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),

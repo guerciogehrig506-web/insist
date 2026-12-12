@@ -5,9 +5,11 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
 import android.view.View
 import androidx.annotation.ColorRes
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
@@ -32,6 +34,7 @@ enum class AppTheme(
 
 object AppSettings {
     const val STORAGE_THRESHOLD = 90
+    private const val HEADER_MAX_LUMINANCE = 0.18
 
     private const val PREFERENCES_NAME = "app_settings"
     private const val KEY_THEME = "app_theme"
@@ -107,7 +110,7 @@ object AppSettings {
             "orange" -> AppTheme.SUNSET
             "indigo" -> AppTheme.OCEAN
             "cream" -> AppTheme.MACARON
-            // 旧的“高级灰 × 荧光粉”主题已被移除，回落到当前默认薄荷主题
+            // 旧的“高级灰 × 荧光粉”主题已被移除，回落到当前默认主题
             "gray", "neonpink" -> AppTheme.MINT
             else -> null
         }
@@ -122,11 +125,31 @@ object AppSettings {
         activity.setTheme(currentTheme(activity).styleRes)
     }
 
+    /** 当前主题背景是否偏亮，用于决定状态栏 / 导航栏图标使用深色还是浅色。 */
+    fun hasLightSurface(context: Context): Boolean {
+        val value = TypedValue()
+        if (!context.theme.resolveAttribute(android.R.attr.colorBackground, value, true)) {
+            return true
+        }
+        val color = if (value.resourceId != 0) {
+            ContextCompat.getColor(context, value.resourceId)
+        } else {
+            value.data
+        }
+        return ColorUtils.calculateLuminance(color) > 0.5
+    }
+
     fun applyHeaderGradient(view: View) {
-        val startColor = MaterialColors.getColor(
+        var startColor = MaterialColors.getColor(
             view,
             androidx.appcompat.R.attr.colorPrimary,
         )
+        // 深色主题的强调色偏亮：压暗到能承载白色标题的亮度，避免白字糊在浅色头部上
+        val luminance = ColorUtils.calculateLuminance(startColor)
+        if (luminance > HEADER_MAX_LUMINANCE) {
+            val amount = ((luminance - HEADER_MAX_LUMINANCE) / luminance).coerceIn(0.0, 0.82)
+            startColor = ColorUtils.blendARGB(startColor, Color.BLACK, amount.toFloat())
+        }
         val endColor = ColorUtils.blendARGB(startColor, Color.BLACK, 0.22f)
         view.background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,

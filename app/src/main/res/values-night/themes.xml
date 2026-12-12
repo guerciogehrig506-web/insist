@@ -20,7 +20,9 @@
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowLightStatusBar">false</item>
+    <item name="colorControlHighlight">@color/ripple_highlight</item>
     <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
+    <item name="dialogSurface">@color/dialog_surface_mint</item>
   </style>
 
   <style name="AppTheme" parent="Base.AppTheme" />

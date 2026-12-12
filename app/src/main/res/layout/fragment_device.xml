@@ -246,18 +246,18 @@
                         <com.example.persistence.FluidProgressView
                             android:id="@+id/batteryProgress"
                             android:layout_width="match_parent"
-                            android:layout_height="76dp" />
+                            android:layout_height="68dp" />
 
                         <com.example.persistence.FluidProgressView
                             android:id="@+id/memoryProgress"
                             android:layout_width="match_parent"
-                            android:layout_height="76dp"
+                            android:layout_height="68dp"
                             android:layout_marginTop="14dp" />
 
                         <com.example.persistence.FluidProgressView
                             android:id="@+id/storageProgress"
                             android:layout_width="match_parent"
-                            android:layout_height="76dp"
+                            android:layout_height="68dp"
                             android:layout_marginTop="14dp" />
 
                     </LinearLayout>
@@ -512,7 +512,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_gravity="bottom"
-            android:background="@color/divider" />
+            android:background="?attr/colorOutlineVariant" />
 
     </FrameLayout>
 

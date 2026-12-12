@@ -20,6 +20,7 @@
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowLightStatusBar">true</item>
+    <item name="colorControlHighlight">@color/ripple_highlight</item>
     <item name="dialogSurface">@color/dialog_surface_mint</item>
     <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
   </style>
@@ -207,10 +208,14 @@
     <item name="cornerRadius">22dp</item>
   </style>
 
-  <!-- 默认：薄荷 × 绯樱 -->
-  <style name="AppTheme" parent="Base.AppTheme" />
+  <!-- 默认：雾蓝深青 -->
+  <style name="AppTheme" parent="Base.AppTheme">
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+    <item name="colorControlHighlight">#1FFFFFFF</item>
+  </style>
 
-  <!-- 赤霞 × 深海 -->
+  <!-- 中性炭灰 -->
   <style name="AppTheme.Sunset" parent="Base.AppTheme">
     <item name="colorPrimary">@color/sunset_primary</item>
     <item name="colorOnPrimary">@color/sunset_on_primary</item>
@@ -230,6 +235,9 @@
     <item name="colorOnSurfaceVariant">@color/sunset_on_surface_variant</item>
     <item name="colorOutlineVariant">@color/sunset_outline_variant</item>
     <item name="dialogSurface">@color/dialog_surface_sunset</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+    <item name="colorControlHighlight">#1FFFFFFF</item>
   </style>
 
   <!-- 马卡龙粉 × 马卡龙蓝 -->
@@ -276,7 +284,7 @@
     <item name="dialogSurface">@color/dialog_surface_ocean</item>
   </style>
 
-  <!-- 霓虹蓝 × 电光紫 -->
+  <!-- 松石雾绿 -->
   <style name="AppTheme.NeonBlue" parent="Base.AppTheme">
     <item name="colorPrimary">@color/neonblue_primary</item>
     <item name="colorOnPrimary">@color/neonblue_on_primary</item>
@@ -296,6 +304,9 @@
     <item name="colorOnSurfaceVariant">@color/neonblue_on_surface_variant</item>
     <item name="colorOutlineVariant">@color/neonblue_outline_variant</item>
     <item name="dialogSurface">@color/dialog_surface_neonblue</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+    <item name="colorControlHighlight">#1FFFFFFF</item>
   </style>
 
 </resources>

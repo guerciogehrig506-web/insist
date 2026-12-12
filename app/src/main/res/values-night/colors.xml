@@ -1,15 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 默认主题：薄荷 × 绯樱（深色，浅柔薄荷） -->
-    <color name="brand_primary">#79CDA9</color>
-    <color name="brand_on_primary">#04231A</color>
-    <color name="brand_primary_container">#174536</color>
-    <color name="brand_on_primary_container">#C6F1DC</color>
-    <color name="brand_surface">#0A0F0C</color>
-    <color name="brand_surface_container">#141B17</color>
-    <color name="brand_on_surface">#E4EAE6</color>
-    <color name="brand_on_surface_variant">#A9B5AE</color>
-    <color name="brand_outline_variant">#26322C</color>
+    <!-- 雾蓝深青 / 中性炭灰 / 松石雾绿本身即深色主题，昼夜共用 values/colors.xml 中的同一套配色 -->
+
     <color name="ripple_highlight">#1FFFFFFF</color>
 
     <color name="header_gradient_start">#0E543C</color>
@@ -29,17 +21,6 @@
     <color name="status_success">#4ADE80</color>
     <color name="status_warning">#FBBF24</color>
     <color name="status_danger">#F87171</color>
-
-    <!-- 藕粉 × 雾灰（深色） -->
-    <color name="sunset_primary">#D9AFBF</color>
-    <color name="sunset_on_primary">#3A2030</color>
-    <color name="sunset_primary_container">#4A2C3A</color>
-    <color name="sunset_on_primary_container">#F6DFE8</color>
-    <color name="sunset_surface">#120D0F</color>
-    <color name="sunset_surface_container">#1D1518</color>
-    <color name="sunset_on_surface">#EFE4E7</color>
-    <color name="sunset_on_surface_variant">#C4ADB5</color>
-    <color name="sunset_outline_variant">#382830</color>
 
     <!-- 马卡龙粉 × 马卡龙蓝（深色，更通透） -->
     <color name="macaron_primary">#F2B7C9</color>
@@ -63,21 +44,7 @@
     <color name="ocean_on_surface_variant">#A9ACC4</color>
     <color name="ocean_outline_variant">#262A3C</color>
 
-    <!-- 霓虹蓝 × 电光紫（深色） -->
-    <color name="neonblue_primary">#4FE3EC</color>
-    <color name="neonblue_on_primary">#003338</color>
-    <color name="neonblue_primary_container">#00565C</color>
-    <color name="neonblue_on_primary_container">#B8FBFF</color>
-    <color name="neonblue_surface">#081012</color>
-    <color name="neonblue_surface_container">#12191C</color>
-    <color name="neonblue_on_surface">#E2ECEE</color>
-    <color name="neonblue_on_surface_variant">#A5B4B7</color>
-    <color name="neonblue_outline_variant">#253236</color>
-
-    <!-- 弹窗透感底（深色） -->
-    <color name="dialog_surface_mint">#F2141B17</color>
-    <color name="dialog_surface_sunset">#F21D1518</color>
+    <!-- 弹窗透感底（深色）：仅马卡龙与深海蓝需要夜间变体 -->
     <color name="dialog_surface_macaron">#F21E1418</color>
     <color name="dialog_surface_ocean">#F2141724</color>
-    <color name="dialog_surface_neonblue">#F212191C</color>
 </resources>

@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -114,10 +113,9 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun applySystemBars() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
-        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        controller.isAppearanceLightStatusBars = !isNight
-        controller.isAppearanceLightNavigationBars = !isNight
+        val light = AppSettings.hasLightSurface(this)
+        controller.isAppearanceLightStatusBars = light
+        controller.isAppearanceLightNavigationBars = light
         ViewCompat.setOnApplyWindowInsetsListener(binding.settingsRoot) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             binding.settingsTopBar.updatePadding(top = bars.top + 8)
@@ -262,7 +260,10 @@ class SettingsActivity : AppCompatActivity() {
             binding.root,
             androidx.appcompat.R.attr.colorPrimary,
         )
-        val normalColor = ContextCompat.getColor(this, R.color.divider)
+        val normalColor = MaterialColors.getColor(
+            binding.root,
+            com.google.android.material.R.attr.colorOutlineVariant,
+        )
         val density = resources.displayMetrics.density
         val options = listOf(
             binding.themeMint to AppTheme.MINT,

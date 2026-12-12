@@ -1,7 +1,6 @@
 package com.example.persistence
 
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -85,10 +84,9 @@ class MarqueeActivity : AppCompatActivity() {
 
     private fun applySystemBarAppearance() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
-        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        controller.isAppearanceLightStatusBars = !isNight
-        controller.isAppearanceLightNavigationBars = !isNight
+        val light = AppSettings.hasLightSurface(this)
+        controller.isAppearanceLightStatusBars = light
+        controller.isAppearanceLightNavigationBars = light
     }
 
     private fun loadSavedSettings() {
