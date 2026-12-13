@@ -264,8 +264,22 @@
 
     <!-- v1.4 记录 -->
     <string name="records_title">记录</string>
-    <string name="records_subtitle">密码本、日程与倒数日</string>
+    <string name="records_subtitle">密码本、日程、倒数日与清单</string>
     <string name="segment_memos">密码本</string>
+    <string name="segment_checklist">清单</string>
+    <string name="checklist_section_title">购物清单</string>
+    <string name="checklist_add_hint">添加清单项，回车快速添加</string>
+    <string name="checklist_empty">清单还是空的\n在上方输入要买的东西吧</string>
+    <string name="checklist_clear_done">清除已勾选</string>
+    <string name="checklist_clear_confirm">确定清除所有已勾选项？</string>
+    <string name="checklist_cleared">已清除勾选项</string>
+    <string name="checklist_added">已添加到清单</string>
+    <string name="checklist_title_required">请输入内容</string>
+    <string name="checklist_edit_title">编辑清单项</string>
+    <string name="checklist_actions_title">清单项操作</string>
+    <string name="checklist_edit">编辑</string>
+    <string name="checklist_delete">删除</string>
+    <string name="checklist_deleted">已删除</string>
     <string name="segment_summary">每日总结</string>
     <string name="segment_history">历史记录</string>
     <string name="memo_add">新建密码</string>

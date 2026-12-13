@@ -23,6 +23,7 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -62,9 +63,11 @@ class RecordFragment : Fragment() {
 
     private lateinit var recordStore: RecordStore
     private lateinit var calendarStore: CalendarStore
+    private lateinit var checklistStore: ChecklistStore
     private var memos = mutableListOf<MemoItem>()
     private var schedules = mutableListOf<ScheduleItem>()
     private var countdowns = mutableListOf<CountdownItem>()
+    private var checklists = mutableListOf<ChecklistItem>()
 
     private var memoQuery = ""
 
@@ -102,17 +105,21 @@ class RecordFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         recordStore = RecordStore(requireContext())
         calendarStore = CalendarStore(requireContext())
+        checklistStore = ChecklistStore(requireContext())
         memos = recordStore.loadMemos()
         schedules = calendarStore.loadSchedules()
         countdowns = calendarStore.loadCountdowns()
+        checklists = checklistStore.loadChecklists()
 
         setupSegments()
         setupMemos()
         setupCalendar()
+        setupChecklist()
         renderMemos()
         renderCalendar()
         renderSchedules()
         renderCountdowns()
+        renderChecklists()
 
         val restoreEditor = savedInstanceState?.getBoolean(STATE_MEMO_EDITOR_OPEN) == true
         val editorId = savedInstanceState?.getString(STATE_MEMO_EDITOR_ID)
@@ -136,10 +143,12 @@ class RecordFragment : Fragment() {
         memos = recordStore.loadMemos()
         schedules = calendarStore.loadSchedules()
         countdowns = calendarStore.loadCountdowns()
+        checklists = checklistStore.loadChecklists()
         renderMemos()
         renderCalendar()
         renderSchedules()
         renderCountdowns()
+        renderChecklists()
     }
 
     private fun setupSegments() {
@@ -147,6 +156,7 @@ class RecordFragment : Fragment() {
             if (!isChecked) return@addOnButtonCheckedListener
             val target = when (checkedId) {
                 R.id.segmentMemos -> binding.memoSection
+                R.id.segmentChecklist -> binding.checklistSection
                 else -> binding.calendarSection
             }
             showSection(target)
@@ -155,7 +165,7 @@ class RecordFragment : Fragment() {
 
     /** 分段切换时淡入淡出，避免生硬跳转。 */
     private fun showSection(target: View) {
-        val sections = listOf(binding.memoSection, binding.calendarSection)
+        val sections = listOf(binding.memoSection, binding.calendarSection, binding.checklistSection)
         sections.forEach { section ->
             section.animate().cancel()
             if (section === target) {
@@ -808,6 +818,170 @@ class RecordFragment : Fragment() {
     private fun themeColor(attr: Int): Int = MaterialColors.getColor(binding.root, attr)
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    // ---------- 清单（购物清单） ----------
+
+    private fun setupChecklist() {
+        binding.checklistAddButton.setOnClickListener { addChecklistFromInput() }
+        binding.checklistAddInput.setOnEditorActionListener { _, actionId, event ->
+            val isDone = actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+            val isEnter = event?.keyCode == KeyEvent.KEYCODE_ENTER &&
+                event.action == KeyEvent.ACTION_UP
+            if (isDone || isEnter) {
+                addChecklistFromInput()
+                true
+            } else {
+                false
+            }
+        }
+        binding.checklistAddInput.doAfterTextChanged {
+            binding.checklistAddLayout.error = null
+        }
+        binding.checklistClearButton.setOnClickListener { clearCheckedItems() }
+    }
+
+    private fun addChecklistFromInput() {
+        val title = binding.checklistAddInput.text?.toString()?.trim().orEmpty()
+        if (title.isEmpty()) {
+            binding.checklistAddLayout.error = getString(R.string.checklist_title_required)
+            return
+        }
+        checklists.add(
+            ChecklistItem(
+                id = UUID.randomUUID().toString(),
+                title = title,
+                checked = false,
+                createdAt = System.currentTimeMillis(),
+            ),
+        )
+        checklistStore.saveChecklists(checklists)
+        binding.checklistAddInput.setText("")
+        renderChecklists()
+        AppAlert.show(binding.root, R.string.checklist_added)
+    }
+
+    private fun renderChecklists() {
+        binding.checklistEmpty.visibility = if (checklists.isEmpty()) View.VISIBLE else View.GONE
+        binding.checklistCard.visibility = if (checklists.isEmpty()) View.GONE else View.VISIBLE
+        binding.checklistClearButton.isEnabled = checklists.any { it.checked }
+        binding.checklistContainer.removeAllViews()
+        checklists.forEach { item ->
+            binding.checklistContainer.addView(checklistRow(item))
+        }
+    }
+
+    private fun checklistRow(item: ChecklistItem): View {
+        val context = requireContext()
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(6), dp(8), dp(6))
+            isClickable = true
+            isFocusable = true
+            setBackgroundResource(R.drawable.bg_row_ripple)
+        }
+        val checkView = ChecklistCheckView(context).apply {
+            setText(item.title)
+            setChecked(item.checked, animate = false)
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f,
+            )
+            setPadding(dp(12), dp(10), dp(6), dp(10))
+        }
+        row.addView(checkView)
+
+        val delete = ImageButton(context).apply {
+            setImageResource(R.drawable.ic_delete)
+            background = null
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant),
+            )
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            contentDescription = getString(R.string.checklist_delete)
+        }
+        row.addView(delete)
+
+        row.setOnClickListener {
+            item.checked = !item.checked
+            checkView.setChecked(item.checked, animate = true)
+            checklistStore.saveChecklists(checklists)
+            binding.checklistClearButton.isEnabled = checklists.any { it.checked }
+        }
+        row.setOnLongClickListener {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.checklist_actions_title)
+                .setItems(
+                    arrayOf(
+                        getString(R.string.checklist_edit),
+                        getString(R.string.checklist_delete),
+                    ),
+                ) { _, which ->
+                    if (which == 0) showChecklistEditDialog(item) else deleteChecklistItem(item)
+                }
+                .show()
+            true
+        }
+        delete.setOnClickListener { deleteChecklistItem(item) }
+        return row
+    }
+
+    private fun showChecklistEditDialog(item: ChecklistItem) {
+        val input = EditText(requireContext()).apply {
+            setText(item.title)
+            setSelection(text.length)
+            inputType = InputType.TYPE_CLASS_TEXT
+            hint = getString(R.string.checklist_add_hint)
+            val pad = dp(16)
+            setPadding(pad, pad, pad, pad)
+        }
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.checklist_edit_title)
+            .setView(input)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val title = input.text?.toString()?.trim().orEmpty()
+                if (title.isEmpty()) {
+                    AppAlert.show(binding.root, R.string.checklist_title_required)
+                    return@setPositiveButton
+                }
+                item.title = title
+                checklistStore.saveChecklists(checklists)
+                renderChecklists()
+            }
+            .create()
+        dialog.show()
+        dialog.applyPlanWindowStyle()
+        input.post {
+            input.requestFocus()
+            val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE)
+                as InputMethodManager
+            manager.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    private fun deleteChecklistItem(item: ChecklistItem) {
+        checklists.removeAll { it.id == item.id }
+        checklistStore.saveChecklists(checklists)
+        renderChecklists()
+        AppAlert.show(binding.root, R.string.checklist_deleted)
+    }
+
+    private fun clearCheckedItems() {
+        if (!checklists.any { it.checked }) return
+        MaterialAlertDialogBuilder(requireContext())
+            .setMessage(R.string.checklist_clear_confirm)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.checklist_clear_done) { _, _ ->
+                checklists.removeAll { it.checked }
+                checklistStore.saveChecklists(checklists)
+                renderChecklists()
+                AppAlert.show(binding.root, R.string.checklist_cleared)
+            }
+            .show()
+    }
 
     // ---------- 密码本编辑器 ----------
 
