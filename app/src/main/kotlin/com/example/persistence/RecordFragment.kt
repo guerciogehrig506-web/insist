@@ -24,7 +24,6 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -36,6 +35,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.DialogCountdownBinding
 import com.example.persistence.databinding.DialogMemoBinding
+import com.example.persistence.databinding.DialogMemoTrashBinding
 import com.example.persistence.databinding.DialogScheduleBinding
 import com.example.persistence.databinding.FragmentRecordsBinding
 import com.example.persistence.databinding.ViewMemoItemBinding
@@ -1196,43 +1196,53 @@ class RecordFragment : Fragment() {
         }
     }
 
-    /** 回收站：列出已删除条目，支持恢复、彻底删除与清空。 */
+    /** 回收站：与其余弹窗一致的卡片式外观，支持恢复、彻底删除与清空。 */
     private fun showTrashDialog() {
+        val dialogBinding = DialogMemoTrashBinding.inflate(layoutInflater)
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        val primary = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
         val danger = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorError)
-        val onSurfaceVariant = MaterialColors.getColor(
+        val primary = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
+        val onSurface = MaterialColors.getColor(
             binding.root,
-            com.google.android.material.R.attr.colorOnSurfaceVariant,
+            com.google.android.material.R.attr.colorOnSurface,
         )
+        dialogBinding.trashEmptyButton.setTextColor(danger)
 
-        val container = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        val scroll = ScrollView(requireContext()).apply { addView(container) }
+        val dialog = Dialog(requireContext())
+        dialog.setContentView(dialogBinding.root)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
 
-        fun actionButton(text: String, color: Int, onClick: () -> Unit): TextView =
-            TextView(requireContext()).apply {
-                this.text = text
-                setTextColor(color)
-                textSize = 14f
-                setPadding(dp(12), dp(10), dp(12), dp(10))
-                setOnClickListener { onClick() }
+        fun trashCount(): Int = memos.count { it.deletedAt != null }
+
+        fun confirmForeverDelete(memo: MemoItem) {
+            val confirm = MaterialAlertDialogBuilder(requireContext())
+                .setMessage(R.string.memo_delete_forever_confirm)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.memo_delete_forever) { _, _ ->
+                    memos.removeAll { it.id == memo.id }
+                    recordStore.saveMemos(memos)
+                    renderMemos()
+                    populate()
+                    AppAlert.show(binding.root, R.string.memo_deleted_forever)
+                }
+                .create()
+            confirm.setOnShowListener {
+                confirm.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(danger)
             }
+            confirm.show()
+            confirm.applyPlanWindowStyle()
+        }
 
         fun populate() {
-            container.removeAllViews()
             val trashed = memos.filter { it.deletedAt != null }
                 .sortedByDescending { it.deletedAt ?: 0L }
-            if (trashed.isEmpty()) {
-                container.addView(TextView(requireContext()).apply {
-                    text = getString(R.string.memo_trash_empty)
-                    setTextColor(onSurfaceVariant)
-                    setPadding(dp(4), dp(20), dp(4), dp(20))
-                })
-                return
-            }
+            dialogBinding.trashCountLabel.text = getString(R.string.memo_trash_count, trashed.size)
+            dialogBinding.trashListContainer.removeAllViews()
+            dialogBinding.trashEmptyHint.visibility =
+                if (trashed.isEmpty()) View.VISIBLE else View.GONE
+            dialogBinding.trashEmptyButton.isEnabled = trashed.isNotEmpty()
+
             trashed.forEach { memo ->
                 val row = LinearLayout(requireContext()).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -1242,60 +1252,70 @@ class RecordFragment : Fragment() {
                     text = memo.title.ifBlank { memo.content }
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(
-                        MaterialColors.getColor(
-                            binding.root,
-                            com.google.android.material.R.attr.colorOnSurface,
-                        ),
-                    )
-                    layoutParams = LinearLayout.LayoutParams(
-                        0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        1f,
-                    )
+                    setTextColor(onSurface)
+                    textSize = 15f
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
-                row.addView(actionButton(getString(R.string.memo_restore), primary) {
-                    memo.deletedAt = null
-                    recordStore.saveMemos(memos)
-                    renderMemos()
-                    populate()
-                    AppAlert.show(binding.root, R.string.memo_restored)
-                })
-                row.addView(actionButton(getString(R.string.memo_delete_forever), danger) {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setMessage(R.string.memo_empty_trash_confirm)
-                        .setNegativeButton(R.string.cancel, null)
-                        .setPositiveButton(R.string.memo_delete_forever) { _, _ ->
-                            memos.removeAll { it.id == memo.id }
-                            recordStore.saveMemos(memos)
-                            renderMemos()
-                            populate()
-                            AppAlert.show(binding.root, R.string.memo_deleted_forever)
-                        }
-                        .show()
-                })
-                container.addView(row)
-            }
-            container.addView(actionButton(getString(R.string.memo_empty_trash), danger) {
-                MaterialAlertDialogBuilder(requireContext())
-                    .setMessage(R.string.memo_empty_trash_confirm)
-                    .setNegativeButton(R.string.cancel, null)
-                    .setPositiveButton(R.string.memo_empty_trash) { _, _ ->
-                        memos.removeAll { it.deletedAt != null }
+                row.addView(TextView(requireContext()).apply {
+                    text = getString(R.string.memo_restore)
+                    setTextColor(primary)
+                    textSize = 14f
+                    setPadding(dp(10), dp(6), dp(10), dp(6))
+                    setOnClickListener {
+                        memo.deletedAt = null
                         recordStore.saveMemos(memos)
                         renderMemos()
                         populate()
+                        AppAlert.show(binding.root, R.string.memo_restored)
                     }
-                    .show()
-            }.apply { setPadding(dp(4), dp(16), dp(4), dp(8)) })
+                })
+                row.addView(TextView(requireContext()).apply {
+                    text = getString(R.string.memo_delete_forever)
+                    setTextColor(danger)
+                    textSize = 14f
+                    setPadding(dp(10), dp(6), dp(10), dp(6))
+                    setOnClickListener {
+                        confirmForeverDelete(memo)
+                    }
+                })
+                dialogBinding.trashListContainer.addView(
+                    row,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { bottomMargin = dp(4) },
+                )
+            }
         }
 
         populate()
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.memo_trash_title)
-            .setView(scroll)
-            .setPositiveButton(R.string.close, null)
-            .show()
+
+        dialogBinding.trashCloseButton.setOnClickListener { dialog.dismiss() }
+        dialogBinding.trashEmptyButton.setOnClickListener {
+            if (trashCount() == 0) return@setOnClickListener
+            val confirm = MaterialAlertDialogBuilder(requireContext())
+                .setMessage(R.string.memo_empty_trash_confirm)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.memo_empty_trash) { _, _ ->
+                    memos.removeAll { it.deletedAt != null }
+                    recordStore.saveMemos(memos)
+                    renderMemos()
+                    populate()
+                }
+                .create()
+            confirm.setOnShowListener {
+                confirm.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(danger)
+            }
+            confirm.show()
+            confirm.applyPlanWindowStyle()
+        }
+
+        dialog.show()
+        dialog.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+        dialog.applyPlanWindowStyle(whiteBackground = false)
     }
 
     private fun hideKeyboard() {

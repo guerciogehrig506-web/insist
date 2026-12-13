@@ -17,6 +17,12 @@
     <string name="marquee_color_white">白色</string>
     <string name="marquee_color_yellow">黄色</string>
     <string name="marquee_color_theme">主题色</string>
+    <string name="marquee_color_custom">自定义</string>
+    <string name="marquee_color_picker_title">文字颜色</string>
+    <string name="marquee_color_picker_preview">弹幕文字预览</string>
+    <string name="marquee_color_picker_hue">色相</string>
+    <string name="marquee_color_picker_saturation">饱和度</string>
+    <string name="marquee_color_picker_brightness">明度</string>
     <string name="marquee_play">播放</string>
     <string name="marquee_pause">暂停</string>
     <string name="marquee_fullscreen_description">全屏弹幕，点击退出全屏</string>

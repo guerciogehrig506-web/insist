@@ -3,9 +3,11 @@ package com.example.persistence
 import android.content.Context
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.location.LocationManager
 import android.os.Bundle
@@ -15,6 +17,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -26,6 +29,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.example.persistence.databinding.DialogAddTaskBinding
 import com.example.persistence.databinding.DialogSubtaskBinding
+import com.example.persistence.databinding.DialogTaskFilterBinding
 import com.example.persistence.databinding.FragmentTodayBinding
 import com.example.persistence.databinding.ViewHabitItemBinding
 import com.example.persistence.databinding.ViewTaskItemBinding
@@ -341,24 +345,34 @@ class TodayFragment : Fragment() {
 
     private fun showCategoryFilterDialog() {
         val categories = listOf(
-            null to getString(R.string.task_category_all),
-            TaskCategory.STUDY to getString(R.string.category_study),
-            TaskCategory.WORK to getString(R.string.category_work),
-            TaskCategory.LIFE to getString(R.string.category_life),
+            null to R.id.filterAll,
+            TaskCategory.STUDY to R.id.filterStudy,
+            TaskCategory.WORK to R.id.filterWork,
+            TaskCategory.LIFE to R.id.filterLife,
         )
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.task_filter_title)
-            .setSingleChoiceItems(
-                categories.map { it.second }.toTypedArray(),
-                categories.indexOfFirst { it.first == selectedCategory },
-            ) { dialog, which ->
-                selectedCategory = categories[which].first
-                updateTaskFilterUi()
-                renderTasks()
-                dialog.dismiss()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        val dialogBinding = DialogTaskFilterBinding.inflate(layoutInflater)
+        dialogBinding.filterGroup.check(
+            categories.firstOrNull { it.first == selectedCategory }?.second ?: R.id.filterAll,
+        )
+
+        val dialog = Dialog(requireContext())
+        dialog.setContentView(dialogBinding.root)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.show()
+        dialog.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+        )
+        dialog.applyPlanWindowStyle(whiteBackground = false)
+
+        dialogBinding.filterCancelButton.setOnClickListener { dialog.dismiss() }
+        dialogBinding.filterApplyButton.setOnClickListener {
+            val checkedId = dialogBinding.filterGroup.checkedRadioButtonId
+            selectedCategory = categories.firstOrNull { it.second == checkedId }?.first
+            updateTaskFilterUi()
+            renderTasks()
+            dialog.dismiss()
+        }
     }
 
     private fun updateTaskFilterUi() {
@@ -930,6 +944,22 @@ class TodayFragment : Fragment() {
     }
 
     private fun deleteHabit(habitId: String) {
+        val habit = tasks.firstOrNull { it.id == habitId && it.isHabit } ?: return
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.habit_delete_confirm_title)
+            .setMessage(getString(R.string.habit_delete_confirm_message, habit.title))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete_habit) { _, _ -> performDeleteHabit(habitId) }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+                ?.setTextColor(MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorError))
+        }
+        dialog.show()
+        dialog.applyPlanWindowStyle()
+    }
+
+    private fun performDeleteHabit(habitId: String) {
         val index = tasks.indexOfFirst { it.id == habitId && it.isHabit }
         if (index < 0) return
         val removed = tasks.removeAt(index)

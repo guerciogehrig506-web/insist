@@ -32,7 +32,6 @@ class TimeScreenActivity : AppCompatActivity() {
 
     private var currentEffect = ClockEffect.FLIP
     private var currentPalette = ClockPalette.MIDNIGHT
-    private var currentFont = ClockFont.DEFAULT
     private var isFullscreen = false
 
     private val fullscreenBackCallback = object : OnBackPressedCallback(false) {
@@ -74,16 +73,12 @@ class TimeScreenActivity : AppCompatActivity() {
         currentPalette = ClockPalette.entries.firstOrNull {
             it.key == preferences.getString(KEY_PALETTE, null)
         } ?: ClockPalette.MIDNIGHT
-        currentFont = ClockFont.entries.firstOrNull {
-            it.key == preferences.getString(KEY_FONT, null)
-        } ?: ClockFont.DEFAULT
 
         binding.fullscreenClock.setFullscreenMode(true)
         applySystemBars()
         setupOptions()
         applyEffect(currentEffect, animate = false)
         applyPalette(currentPalette)
-        applyFont(currentFont)
 
         binding.timeScreenBack.setOnClickListener { finish() }
         binding.enterFullscreen.setOnClickListener { enterFullscreen() }
@@ -145,15 +140,6 @@ class TimeScreenActivity : AppCompatActivity() {
                 applyPalette(palette)
             }
         }
-
-        binding.fontGroup.check(buttonForFont(currentFont))
-        binding.fontGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val font = fontForButton(checkedId) ?: return@addOnButtonCheckedListener
-            currentFont = font
-            preferences.edit { putString(KEY_FONT, font.key) }
-            applyFont(font)
-        }
     }
 
     private fun applyEffect(effect: ClockEffect, animate: Boolean) {
@@ -178,11 +164,6 @@ class TimeScreenActivity : AppCompatActivity() {
             card.strokeColor = if (selected) palette.accentColor else outlineColor
             card.strokeWidth = dp(if (selected) 2f else 1f)
         }
-    }
-
-    private fun applyFont(font: ClockFont) {
-        binding.previewClock.setFont(font)
-        binding.fullscreenClock.setFont(font)
     }
 
     private fun applySystemBars() {
@@ -279,26 +260,12 @@ class TimeScreenActivity : AppCompatActivity() {
         ClockEffect.TURN_OVER -> R.id.effectTurnOverButton
     }
 
-    private fun fontForButton(id: Int): ClockFont? = when (id) {
-        R.id.fontDefaultButton -> ClockFont.DEFAULT
-        R.id.fontMonospaceButton -> ClockFont.MONOSPACE
-        R.id.fontSerifButton -> ClockFont.SERIF
-        else -> null
-    }
-
-    private fun buttonForFont(font: ClockFont): Int = when (font) {
-        ClockFont.DEFAULT -> R.id.fontDefaultButton
-        ClockFont.MONOSPACE -> R.id.fontMonospaceButton
-        ClockFont.SERIF -> R.id.fontSerifButton
-    }
-
     private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         private const val PREFERENCES_NAME = "time_screen_preferences"
         private const val KEY_EFFECT = "effect"
         private const val KEY_PALETTE = "palette"
-        private const val KEY_FONT = "font"
         private const val STATE_FULLSCREEN = "fullscreen"
     }
 }

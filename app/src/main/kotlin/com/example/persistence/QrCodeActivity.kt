@@ -3,6 +3,7 @@ package com.example.persistence
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -18,7 +19,10 @@ import android.widget.Spinner
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import com.example.persistence.databinding.ActivityQrCodeBinding
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -46,12 +50,19 @@ class QrCodeActivity : AppCompatActivity() {
         getSharedPreferences(PREF_NAME, MODE_PRIVATE)
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppSettings.wrapWithFontScale(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppSettings.applyTheme(this)
+        AppSettings.applyDarkMode(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityQrCodeBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        applySystemBars()
         setupContentType()
         setupTextInput()
         setupWifiInputs()
@@ -66,6 +77,30 @@ class QrCodeActivity : AppCompatActivity() {
     }
 
     // ---------- 初始化 ----------
+
+    /** 与其余工具一致：内容避开状态栏 / 导航栏与输入法。 */
+    private fun applySystemBars() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        val light = AppSettings.hasLightSurface(this)
+        controller.isAppearanceLightStatusBars = light
+        controller.isAppearanceLightNavigationBars = light
+
+        val topPadding = binding.qrTopBar.paddingTop
+        val bottomPadding = binding.qrBottomBar.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.qrRoot) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            binding.qrTopBar.updatePadding(top = bars.top + topPadding)
+            binding.qrBottomBar.updatePadding(
+                left = bars.left + dp(14),
+                right = bars.right + dp(14),
+                bottom = bars.bottom + bottomPadding,
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.qrRoot)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun setupTopBar() {
         binding.qrBack.setOnClickListener { finish() }

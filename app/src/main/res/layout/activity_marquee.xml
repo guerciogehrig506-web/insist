@@ -279,6 +279,22 @@
                         android:minWidth="0dp"
                         android:text="@string/marquee_color_theme" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/colorCustom"
+                        style="@style/Widget.App.Button.Segment"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:text="@string/marquee_color_custom"
+                        app:icon="@drawable/ic_dot_ink"
+                        app:iconGravity="textStart"
+                        app:iconPadding="4dp"
+                        app:iconSize="12dp"
+                        app:iconTint="#FFFFFFFF" />
+
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
                 <com.google.android.material.button.MaterialButton

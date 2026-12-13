@@ -515,58 +515,6 @@
 
                 </LinearLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="2dp"
-                    android:layout_marginTop="20dp"
-                    android:layout_marginBottom="10dp"
-                    android:text="@string/time_screen_font_label"
-                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textStyle="bold" />
-
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/fontGroup"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_segmented_track"
-                    android:padding="3dp"
-                    app:checkedButton="@id/fontDefaultButton"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/fontDefaultButton"
-                        style="@style/Widget.App.Button.Segment"
-                        android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_weight="1"
-                        android:text="@string/time_screen_font_default"
-                        android:textAllCaps="false" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/fontMonospaceButton"
-                        style="@style/Widget.App.Button.Segment"
-                        android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_weight="1"
-                        android:text="@string/time_screen_font_monospace"
-                        android:textAllCaps="false"
-                        android:typeface="monospace" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/fontSerifButton"
-                        style="@style/Widget.App.Button.Segment"
-                        android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_weight="1"
-                        android:text="@string/time_screen_font_serif"
-                        android:textAllCaps="false"
-                        android:typeface="serif" />
-
-                </com.google.android.material.button.MaterialButtonToggleGroup>
-
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/enterFullscreen"
                     android:layout_width="match_parent"
