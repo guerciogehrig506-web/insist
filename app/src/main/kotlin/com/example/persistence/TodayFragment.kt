@@ -953,7 +953,7 @@ class TodayFragment : Fragment() {
             .create()
         dialog.setOnShowListener {
             dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
-                ?.setTextColor(MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorError))
+                ?.setTextColor(MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorError))
         }
         dialog.show()
         dialog.applyPlanWindowStyle()

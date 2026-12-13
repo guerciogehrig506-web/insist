@@ -1215,6 +1215,8 @@ class RecordFragment : Fragment() {
 
         fun trashCount(): Int = memos.count { it.deletedAt != null }
 
+        lateinit var populate: () -> Unit
+
         fun confirmForeverDelete(memo: MemoItem) {
             val confirm = MaterialAlertDialogBuilder(requireContext())
                 .setMessage(R.string.memo_delete_forever_confirm)
@@ -1234,7 +1236,7 @@ class RecordFragment : Fragment() {
             confirm.applyPlanWindowStyle()
         }
 
-        fun populate() {
+        populate = {
             val trashed = memos.filter { it.deletedAt != null }
                 .sortedByDescending { it.deletedAt ?: 0L }
             dialogBinding.trashCountLabel.text = getString(R.string.memo_trash_count, trashed.size)
