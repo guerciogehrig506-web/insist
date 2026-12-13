@@ -363,7 +363,6 @@
     <string name="memo_trash">回收站</string>
     <string name="memo_trash_title">密码本回收站</string>
     <string name="memo_trash_empty">回收站是空的</string>
-    <string name="memo_trash_count">共 %1$d 条已删除记录</string>
     <string name="memo_delete_forever_confirm">彻底删除后不可恢复，确定继续？</string>
     <string name="memo_moved_to_trash">已移入回收站</string>
     <string name="memo_restore">恢复</string>
