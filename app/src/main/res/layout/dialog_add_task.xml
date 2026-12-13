@@ -25,12 +25,24 @@
             android:textSize="20sp"
             android:textStyle="bold" />
 
-        <include
-            android:id="@+id/planTitleInput"
-            layout="@layout/view_plan_title_input"
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/dialogTaskTitleLayout"
+            style="@style/Widget.App.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp" />
+            android:layout_marginTop="20dp"
+            android:hint="@string/quick_add_hint"
+            app:errorEnabled="true">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/dialogTaskTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapSentences"
+                android:maxLength="80"
+                android:maxLines="2" />
+
+        </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/dialogSubtaskLayout"

@@ -550,215 +550,209 @@ class RecordFragment : Fragment() {
     }
 
     private fun showScheduleDialog(existing: ScheduleItem?) {
-        val context = requireContext()
-        val container = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(8), dp(22), dp(4))
-        }
-        val titleInput = EditText(context).apply {
-            hint = getString(R.string.schedule_title_hint)
-            setText(existing?.title.orEmpty())
-            maxLines = 1
-            setPadding(0, dp(12), 0, dp(12))
-        }
-        val dateField = EditText(context).apply {
-            hint = getString(R.string.countdown_target_date)
-            inputType = InputType.TYPE_NULL
-            isFocusable = false
-            setText(existing?.dateKey ?: selectedDateKey)
-            setPadding(0, dp(12), 0, dp(12))
-            setOnClickListener {
-                pickDate(text.toString()) { picked -> setText(picked) }
-            }
-        }
+        if (_binding == null) return
+        val b = DialogCalendarEditorBinding.inflate(layoutInflater)
+        b.calendarDialogTitle.setText(
+            if (existing == null) R.string.schedule_new_title else R.string.schedule_edit_title,
+        )
+        b.calendarSaveStatus.setText(R.string.memo_status_editing)
+        b.calendarTitleLayout.hint = getString(R.string.schedule_title_hint)
+        b.calendarNoteLayout.hint = getString(R.string.schedule_note_hint)
+        b.calendarTitleInput.setText(existing?.title.orEmpty())
+        b.calendarDateInput.setText(existing?.dateKey ?: selectedDateKey)
+        b.calendarNoteInput.setText(existing?.note.orEmpty())
+        b.calendarAllDayRow.visibility = View.VISIBLE
+        b.calendarTimeLayout.visibility = View.VISIBLE
         var timeMinutes = existing?.timeMinutes
-        val allDay = CheckBox(context).apply {
-            text = getString(R.string.schedule_all_day)
-            isChecked = timeMinutes == null
-        }
-        val timeField = EditText(context).apply {
-            hint = getString(R.string.schedule_time_hint)
-            inputType = InputType.TYPE_NULL
-            isFocusable = false
-            setText(timeMinutes?.let(::formatMinutes).orEmpty())
-            isEnabled = timeMinutes != null
-            setPadding(0, dp(12), 0, dp(12))
-            setOnClickListener {
-                pickTime(timeMinutes) { picked ->
-                    timeMinutes = picked
-                    setText(formatMinutes(picked))
-                }
-            }
-        }
-        allDay.setOnCheckedChangeListener { _, checked ->
+        b.calendarAllDay.isChecked = timeMinutes == null
+        b.calendarTimeInput.setText(timeMinutes?.let(::formatMinutes).orEmpty())
+        b.calendarTimeInput.isEnabled = timeMinutes != null
+        b.calendarAllDay.setOnCheckedChangeListener { _, checked ->
             if (checked) {
                 timeMinutes = null
-                timeField.setText("")
-                timeField.isEnabled = false
+                b.calendarTimeInput.setText("")
+                b.calendarTimeInput.isEnabled = false
             } else {
                 val next = timeMinutes ?: (9 * 60)
                 timeMinutes = next
-                timeField.setText(formatMinutes(next))
-                timeField.isEnabled = true
+                b.calendarTimeInput.setText(formatMinutes(next))
+                b.calendarTimeInput.isEnabled = true
             }
         }
-        val noteInput = EditText(context).apply {
-            hint = getString(R.string.schedule_note_hint)
-            setText(existing?.note.orEmpty())
-            maxLines = 3
-            setPadding(0, dp(12), 0, dp(12))
+        b.calendarDateInput.setOnClickListener {
+            pickDate(b.calendarDateInput.text.toString()) { picked ->
+                b.calendarDateInput.setText(picked)
+            }
         }
-        container.addView(titleInput)
-        container.addView(dateField)
-        container.addView(allDay)
-        container.addView(timeField)
-        container.addView(noteInput)
-
-        val dialog = MaterialAlertDialogBuilder(context)
-            .setTitle(
-                if (existing == null) R.string.schedule_new_title else R.string.schedule_edit_title,
-            )
-            .setView(container)
-            .setNegativeButton(R.string.cancel, null)
-            .apply {
-                if (existing != null) {
-                    setNeutralButton(R.string.calendar_remove, null)
-                }
+        b.calendarTimeInput.setOnClickListener {
+            pickTime(timeMinutes) { picked ->
+                timeMinutes = picked
+                b.calendarTimeInput.setText(formatMinutes(picked))
             }
-            .setPositiveButton(R.string.save, null)
-            .create()
-
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
-                confirmDeleteSchedule(existing)
-                dialog.dismiss()
+        }
+        b.calendarTitleInput.doAfterTextChanged { b.calendarTitleLayout.error = null }
+        lateinit var dialog: Dialog
+        dialog = buildCalendarEditorDialog(b) {
+            val title = b.calendarTitleInput.text.toString().trim()
+            if (title.isEmpty()) {
+                b.calendarTitleLayout.error = getString(R.string.schedule_required)
+                return@buildCalendarEditorDialog
             }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val title = titleInput.text.toString().trim()
-                if (title.isEmpty()) {
-                    titleInput.error = getString(R.string.schedule_required)
-                    return@setOnClickListener
-                }
-                val dateKey = dateField.text.toString().trim()
-                if (parseDate(dateKey) == null) {
-                    dateField.error = getString(R.string.countdown_target_date)
-                    return@setOnClickListener
-                }
-                val note = noteInput.text.toString().trim()
-                if (existing == null) {
-                    schedules.add(
-                        ScheduleItem(
-                            id = UUID.randomUUID().toString(),
-                            title = title,
-                            dateKey = dateKey,
-                            timeMinutes = if (allDay.isChecked) null else timeMinutes,
-                            note = note,
-                        ),
-                    )
-                } else {
-                    existing.title = title
-                    existing.dateKey = dateKey
-                    existing.timeMinutes = if (allDay.isChecked) null else timeMinutes
-                    existing.note = note
-                }
-                calendarStore.saveSchedules(schedules)
-                selectedDateKey = dateKey
-                moveCalendarTo(dateKey)
-                renderCalendar()
-                renderSchedules()
-                renderCountdowns()
-                AppAlert.show(binding.root, R.string.schedule_saved)
-                dialog.dismiss()
+            val dateKey = b.calendarDateInput.text.toString().trim()
+            if (parseDate(dateKey) == null) {
+                b.calendarDateLayout.error = getString(R.string.countdown_target_date)
+                return@buildCalendarEditorDialog
             }
+            val note = b.calendarNoteInput.text.toString().trim()
+            val resolvedTime = if (b.calendarAllDay.isChecked) null else timeMinutes
+            if (existing == null) {
+                schedules.add(
+                    ScheduleItem(
+                        id = UUID.randomUUID().toString(),
+                        title = title,
+                        dateKey = dateKey,
+                        timeMinutes = resolvedTime,
+                        note = note,
+                    ),
+                )
+            } else {
+                existing.title = title
+                existing.dateKey = dateKey
+                existing.timeMinutes = resolvedTime
+                existing.note = note
+            }
+            calendarStore.saveSchedules(schedules)
+            selectedDateKey = dateKey
+            moveCalendarTo(dateKey)
+            renderCalendar()
+            renderSchedules()
+            renderCountdowns()
+            AppAlert.show(binding.root, R.string.schedule_saved)
+            dialog.dismiss()
         }
         dialog.show()
+        b.calendarTitleInput.post {
+            b.calendarTitleInput.requestFocus()
+            val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE)
+                as InputMethodManager
+            manager.showSoftInput(b.calendarTitleInput, InputMethodManager.SHOW_IMPLICIT)
+        }
     }
 
     private fun showCountdownDialog(existing: CountdownItem?) {
-        val context = requireContext()
-        val container = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(8), dp(22), dp(4))
-        }
-        val titleInput = EditText(context).apply {
-            hint = getString(R.string.countdown_title_hint)
-            setText(existing?.title.orEmpty())
-            maxLines = 1
-            setPadding(0, dp(12), 0, dp(12))
-        }
-        val dateField = EditText(context).apply {
-            hint = getString(R.string.countdown_target_date)
-            inputType = InputType.TYPE_NULL
-            isFocusable = false
-            setText(existing?.dateKey ?: selectedDateKey)
-            setPadding(0, dp(12), 0, dp(12))
-            setOnClickListener {
-                pickDate(text.toString()) { picked -> setText(picked) }
+        if (_binding == null) return
+        val b = DialogCalendarEditorBinding.inflate(layoutInflater)
+        b.calendarDialogTitle.setText(
+            if (existing == null) R.string.countdown_new_title else R.string.countdown_edit_title,
+        )
+        b.calendarSaveStatus.setText(R.string.memo_status_editing)
+        b.calendarTitleLayout.hint = getString(R.string.countdown_title_hint)
+        b.calendarNoteLayout.hint = getString(R.string.countdown_note_hint)
+        b.calendarTitleInput.setText(existing?.title.orEmpty())
+        b.calendarDateInput.setText(existing?.dateKey ?: selectedDateKey)
+        b.calendarNoteInput.setText(existing?.note.orEmpty())
+        b.calendarAllDayRow.visibility = View.GONE
+        b.calendarTimeLayout.visibility = View.GONE
+        b.calendarDateInput.setOnClickListener {
+            pickDate(b.calendarDateInput.text.toString()) { picked ->
+                b.calendarDateInput.setText(picked)
             }
         }
-        val noteInput = EditText(context).apply {
-            hint = getString(R.string.countdown_note_hint)
-            setText(existing?.note.orEmpty())
-            maxLines = 3
-            setPadding(0, dp(12), 0, dp(12))
-        }
-        container.addView(titleInput)
-        container.addView(dateField)
-        container.addView(noteInput)
-
-        val dialog = MaterialAlertDialogBuilder(context)
-            .setTitle(
-                if (existing == null) R.string.countdown_new_title else R.string.countdown_edit_title,
-            )
-            .setView(container)
-            .setNegativeButton(R.string.cancel, null)
-            .apply {
-                if (existing != null) {
-                    setNeutralButton(R.string.calendar_remove, null)
-                }
+        b.calendarTitleInput.doAfterTextChanged { b.calendarTitleLayout.error = null }
+        lateinit var dialog: Dialog
+        dialog = buildCalendarEditorDialog(b) {
+            val title = b.calendarTitleInput.text.toString().trim()
+            if (title.isEmpty()) {
+                b.calendarTitleLayout.error = getString(R.string.countdown_required)
+                return@buildCalendarEditorDialog
             }
-            .setPositiveButton(R.string.save, null)
-            .create()
-
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
-                confirmDeleteCountdown(existing)
-                dialog.dismiss()
+            val dateKey = b.calendarDateInput.text.toString().trim()
+            if (parseDate(dateKey) == null) {
+                b.calendarDateLayout.error = getString(R.string.countdown_target_date)
+                return@buildCalendarEditorDialog
             }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val title = titleInput.text.toString().trim()
-                if (title.isEmpty()) {
-                    titleInput.error = getString(R.string.countdown_required)
-                    return@setOnClickListener
-                }
-                val dateKey = dateField.text.toString().trim()
-                if (parseDate(dateKey) == null) {
-                    dateField.error = getString(R.string.countdown_target_date)
-                    return@setOnClickListener
-                }
-                val note = noteInput.text.toString().trim()
-                if (existing == null) {
-                    countdowns.add(
-                        CountdownItem(
-                            id = UUID.randomUUID().toString(),
-                            title = title,
-                            dateKey = dateKey,
-                            note = note,
-                        ),
-                    )
-                } else {
-                    existing.title = title
-                    existing.dateKey = dateKey
-                    existing.note = note
-                }
-                calendarStore.saveCountdowns(countdowns)
-                renderCalendar()
-                renderCountdowns()
-                AppAlert.show(binding.root, R.string.countdown_saved)
-                dialog.dismiss()
+            val note = b.calendarNoteInput.text.toString().trim()
+            if (existing == null) {
+                countdowns.add(
+                    CountdownItem(
+                        id = UUID.randomUUID().toString(),
+                        title = title,
+                        dateKey = dateKey,
+                        note = note,
+                    ),
+                )
+            } else {
+                existing.title = title
+                existing.dateKey = dateKey
+                existing.note = note
             }
+            calendarStore.saveCountdowns(countdowns)
+            renderCalendar()
+            renderCountdowns()
+            AppAlert.show(binding.root, R.string.countdown_saved)
+            dialog.dismiss()
         }
         dialog.show()
+        b.calendarTitleInput.post {
+            b.calendarTitleInput.requestFocus()
+            val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE)
+                as InputMethodManager
+            manager.showSoftInput(b.calendarTitleInput, InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    private fun buildCalendarEditorDialog(
+        binding: DialogCalendarEditorBinding,
+        onSave: () -> Unit,
+    ): Dialog {
+        val dialog = Dialog(requireContext())
+        dialog.setContentView(binding.root)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.let { window ->
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        setupCalendarEditorInsets(binding)
+        binding.calendarCloseButton.setOnClickListener { dialog.dismiss() }
+        binding.calendarCancelButton.setOnClickListener { dialog.dismiss() }
+        binding.calendarSaveButton.setOnClickListener { onSave() }
+        dialog.setOnShowListener {
+            dialog.window?.setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+            dialog.applyPlanWindowStyle(whiteBackground = false)
+            ViewCompat.requestApplyInsets(binding.root)
+        }
+        return dialog
+    }
+
+    private fun setupCalendarEditorInsets(binding: DialogCalendarEditorBinding) {
+        val rootPaddingLeft = binding.root.paddingLeft
+        val rootPaddingRight = binding.root.paddingRight
+        val topPadding = binding.calendarTopBar.paddingTop
+        val bottomPadding = binding.calendarBottomBar.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            binding.root.updatePadding(
+                left = rootPaddingLeft + bars.left,
+                right = rootPaddingRight + bars.right,
+            )
+            binding.calendarTopBar.updatePadding(top = topPadding + bars.top)
+            binding.calendarBottomBar.updatePadding(
+                bottom = bottomPadding + maxOf(bars.bottom, ime.bottom),
+            )
+            val metrics = binding.root.resources.displayMetrics
+            val minScroll = (140 * metrics.density).toInt()
+            binding.calendarScrollView.layoutParams =
+                binding.calendarScrollView.layoutParams.apply {
+                    height = ((metrics.heightPixels * 0.62f) - maxOf(bars.bottom, ime.bottom))
+                        .toInt()
+                        .coerceAtLeast(minScroll)
+                }
+            insets
+        }
     }
 
     private fun confirmDeleteSchedule(item: ScheduleItem?) {
