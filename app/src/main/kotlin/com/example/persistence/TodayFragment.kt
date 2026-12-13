@@ -15,7 +15,6 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -388,42 +387,6 @@ class TodayFragment : Fragment() {
             if (filters.isEmpty()) View.GONE else View.VISIBLE
     }
 
-    /*
-     * From Uiverse.io by MetaBlue2000 - https://uiverse.io/MetaBlue2000/black-dragonfly-70
-     * MIT License, Copyright (c) bedirhan-arslan, MetaBlue2000 (MetaBlue)
-     *
-     * 对应 CSS：input:focus + span / input:valid + span，
-     * 标签上移 12dp、左移 5dp 并缩放到 0.95，过渡 300ms ease-in-out。
-     */
-    private fun attachFloatingLabel(input: EditText, label: TextView) {
-        val density = resources.displayMetrics.density
-        fun applyState(animate: Boolean) {
-            val raised = input.isFocused || !input.text.isNullOrEmpty()
-            val translationY = if (raised) -12f * density else 0f
-            val translationX = if (raised) -5f * density else 0f
-            val scale = if (raised) 0.95f else 1f
-            label.animate().cancel()
-            if (animate) {
-                label.animate()
-                    .translationY(translationY)
-                    .translationX(translationX)
-                    .scaleX(scale)
-                    .scaleY(scale)
-                    .setDuration(300L)
-                    .setInterpolator(AccelerateDecelerateInterpolator())
-                    .start()
-            } else {
-                label.translationY = translationY
-                label.translationX = translationX
-                label.scaleX = scale
-                label.scaleY = scale
-            }
-        }
-        input.setOnFocusChangeListener { _, _ -> applyState(true) }
-        input.doAfterTextChanged { applyState(true) }
-        applyState(false)
-    }
-
     private fun showAddTaskDialog(existingTask: TaskItem? = null) {
         hideKeyboard()
         val dialogBinding = DialogAddTaskBinding.inflate(layoutInflater)
@@ -436,7 +399,6 @@ class TodayFragment : Fragment() {
         val initialTitle = existingTask?.title ?: binding.taskInput.text.toString().trim()
         dialogBinding.planTitleInput.dialogTaskTitle.setText(initialTitle)
         dialogBinding.planTitleInput.dialogTaskTitle.setSelection(initialTitle.length)
-        attachFloatingLabel(dialogBinding.planTitleInput.dialogTaskTitle, dialogBinding.planTitleInput.dialogTaskTitleLabel)
         dialogBinding.dialogSubtaskInput.setText(
             existingTask?.subtasks?.joinToString("\n") { it.title }.orEmpty(),
         )
@@ -498,7 +460,7 @@ class TodayFragment : Fragment() {
             }
         }
         dialogBinding.planTitleInput.dialogTaskTitle.doAfterTextChanged {
-            dialogBinding.planTitleInput.dialogTaskTitleError.visibility = View.GONE
+            dialogBinding.planTitleInput.dialogTaskTitleLayout.error = null
         }
         dialogBinding.reminderInput.doAfterTextChanged {
             if (it.isNullOrEmpty()) reminderAt = null
@@ -538,8 +500,8 @@ class TodayFragment : Fragment() {
         dialogBinding.addButton.setOnClickListener {
             val title = dialogBinding.planTitleInput.dialogTaskTitle.text.toString().trim()
             if (title.isEmpty()) {
-                dialogBinding.planTitleInput.dialogTaskTitleError.text = getString(R.string.task_title_required)
-                dialogBinding.planTitleInput.dialogTaskTitleError.visibility = View.VISIBLE
+                dialogBinding.planTitleInput.dialogTaskTitleLayout.error =
+                    getString(R.string.task_title_required)
                 return@setOnClickListener
             }
 

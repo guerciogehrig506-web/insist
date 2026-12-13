@@ -115,6 +115,7 @@ internal object AiAvatarCatalog {
             monogram = "GLM",
             colors = listOf(Color(0xFF0EA5E9), Color(0xFF1E40AF)),
             isProviderEntry = true,
+            iconRes = R.drawable.ic_ai_glm,
         ),
         AiAvatar(
             id = "provider-internlm",
@@ -173,6 +174,7 @@ internal object AiAvatarCatalog {
             monogram = "GROK",
             colors = listOf(Color(0xFF52525B), Color(0xFF18181B)),
             isProviderEntry = true,
+            iconRes = R.drawable.ic_ai_grok,
         ),
         AiAvatar(
             id = "ds-chat",
@@ -183,6 +185,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.FREE,
             monogram = "DS",
             colors = listOf(Color(0xFFFF6E9C), Color(0xFF8A5CFF)),
+            iconRes = R.drawable.ic_ai_deepseek,
         ),
         AiAvatar(
             id = "ds-reasoner",
@@ -193,6 +196,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.FREE,
             monogram = "R1",
             colors = listOf(Color(0xFF4F7CFF), Color(0xFF8E5BFF)),
+            iconRes = R.drawable.ic_ai_deepseek,
         ),
         AiAvatar(
             id = "ds-plan",
@@ -203,6 +207,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.TODAY_PLAN,
             monogram = "今",
             colors = listOf(Color(0xFFFFA24C), Color(0xFFFF5E7E)),
+            iconRes = R.drawable.ic_ai_deepseek,
         ),
         AiAvatar(
             id = "ds-breakdown",
@@ -213,6 +218,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.TASK_BREAKDOWN,
             monogram = "拆",
             colors = listOf(Color(0xFF2BD9C5), Color(0xFF1E88E5)),
+            iconRes = R.drawable.ic_ai_deepseek,
         ),
         AiAvatar(
             id = "ds-polish",
@@ -223,6 +229,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.MEMO_POLISH,
             monogram = "润",
             colors = listOf(Color(0xFFC471ED), Color(0xFFF64F8D)),
+            iconRes = R.drawable.ic_ai_deepseek,
         ),
         AiAvatar(
             id = "ds-review",
@@ -233,6 +240,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.REVIEW,
             monogram = "复",
             colors = listOf(Color(0xFF5AC8FA), Color(0xFF4A6CF7)),
+            iconRes = R.drawable.ic_ai_deepseek,
         ),
         AiAvatar(
             id = "ds-weekly",
@@ -243,6 +251,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.WEEKLY_REPORT,
             monogram = "报",
             colors = listOf(Color(0xFF34C759), Color(0xFF0FA3A3)),
+            iconRes = R.drawable.ic_ai_deepseek,
         ),
         AiAvatar(
             id = "gpt-mini-chat",
@@ -253,6 +262,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.FREE,
             monogram = "4o",
             colors = listOf(Color(0xFF6EE7B7), Color(0xFF059669)),
+            iconRes = R.drawable.ic_ai_openai,
         ),
         AiAvatar(
             id = "gpt-4o-chat",
@@ -263,6 +273,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.FREE,
             monogram = "G4",
             colors = listOf(Color(0xFF60A5FA), Color(0xFF3730A3)),
+            iconRes = R.drawable.ic_ai_openai,
         ),
         AiAvatar(
             id = "gpt-41-chat",
@@ -273,6 +284,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.FREE,
             monogram = "41",
             colors = listOf(Color(0xFFFFB86B), Color(0xFFEF4444)),
+            iconRes = R.drawable.ic_ai_openai,
         ),
         AiAvatar(
             id = "gpt-plan",
@@ -283,6 +295,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.TODAY_PLAN,
             monogram = "G今",
             colors = listOf(Color(0xFFA3E635), Color(0xFF16A34A)),
+            iconRes = R.drawable.ic_ai_openai,
         ),
         AiAvatar(
             id = "gpt-breakdown",
@@ -293,6 +306,7 @@ internal object AiAvatarCatalog {
             scene = AiScene.TASK_BREAKDOWN,
             monogram = "G拆",
             colors = listOf(Color(0xFFE879F9), Color(0xFF7C3AED)),
+            iconRes = R.drawable.ic_ai_openai,
         ),
     )
 }
