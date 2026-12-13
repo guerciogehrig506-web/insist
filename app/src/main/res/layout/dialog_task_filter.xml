@@ -16,9 +16,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="20dp"
-        android:paddingTop="18dp"
+        android:paddingTop="14dp"
         android:paddingEnd="20dp"
-        android:paddingBottom="6dp"
+        android:paddingBottom="2dp"
         android:text="@string/task_filter_title"
         android:textAppearance="?attr/textAppearanceHeadlineSmall"
         android:textColor="?attr/colorOnSurface"
@@ -29,7 +29,7 @@
         android:layout_height="wrap_content"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingBottom="10dp"
+        android:paddingBottom="4dp"
         android:text="@string/task_filter_category_hint"
         android:textAppearance="?attr/textAppearanceBodySmall"
         android:textColor="?attr/colorOnSurfaceVariant" />
@@ -45,7 +45,7 @@
         <com.google.android.material.radiobutton.MaterialRadioButton
             android:id="@+id/filterAll"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="42dp"
             android:text="@string/task_category_all"
             android:textColor="?attr/colorOnSurface"
             android:textSize="15sp" />
@@ -53,7 +53,7 @@
         <com.google.android.material.radiobutton.MaterialRadioButton
             android:id="@+id/filterStudy"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="42dp"
             android:text="@string/category_study"
             android:textColor="?attr/colorOnSurface"
             android:textSize="15sp" />
@@ -61,7 +61,7 @@
         <com.google.android.material.radiobutton.MaterialRadioButton
             android:id="@+id/filterWork"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="42dp"
             android:text="@string/category_work"
             android:textColor="?attr/colorOnSurface"
             android:textSize="15sp" />
@@ -69,7 +69,7 @@
         <com.google.android.material.radiobutton.MaterialRadioButton
             android:id="@+id/filterLife"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="42dp"
             android:text="@string/category_life"
             android:textColor="?attr/colorOnSurface"
             android:textSize="15sp" />
@@ -82,9 +82,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="20dp"
-        android:paddingTop="10dp"
+        android:paddingTop="4dp"
         android:paddingEnd="20dp"
-        android:paddingBottom="14dp">
+        android:paddingBottom="12dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/filterCancelButton"
@@ -93,7 +93,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:minWidth="0dp"
-            android:minHeight="52dp"
+            android:minHeight="46dp"
             android:text="@android:string/cancel"
             app:cornerRadius="24dp" />
 
@@ -104,7 +104,7 @@
             android:layout_marginStart="12dp"
             android:layout_weight="2"
             android:minWidth="0dp"
-            android:minHeight="52dp"
+            android:minHeight="46dp"
             android:text="@string/confirm"
             app:cornerRadius="24dp" />
 

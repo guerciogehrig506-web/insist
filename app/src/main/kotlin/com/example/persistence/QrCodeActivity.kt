@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -24,6 +23,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.example.persistence.databinding.ActivityQrCodeBinding
+import com.google.android.material.color.MaterialColors
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
@@ -155,23 +155,40 @@ class QrCodeActivity : AppCompatActivity() {
     }
 
     private fun setupColorScheme() {
-        binding.qrColorGroup.check(buttonIdForScheme(colorScheme))
-        binding.qrColorGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            colorScheme = when (checkedId) {
+        renderColorSelection()
+        val listener = View.OnClickListener { v ->
+            val scheme = when (v.id) {
                 R.id.qrColorIndigo -> ColorScheme.INDIGO
                 R.id.qrColorPine -> ColorScheme.PINE
                 else -> ColorScheme.INK
             }
+            if (scheme == colorScheme) return@OnClickListener
+            colorScheme = scheme
             saveState()
+            renderColorSelection()
             render()
         }
+        binding.qrColorInk.setOnClickListener(listener)
+        binding.qrColorIndigo.setOnClickListener(listener)
+        binding.qrColorPine.setOnClickListener(listener)
     }
 
-    private fun buttonIdForScheme(scheme: ColorScheme): Int = when (scheme) {
-        ColorScheme.INDIGO -> R.id.qrColorIndigo
-        ColorScheme.PINE -> R.id.qrColorPine
-        else -> R.id.qrColorInk
+    private fun renderColorSelection() {
+        val selected = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
+        val normal = MaterialColors.getColor(
+            binding.root,
+            com.google.android.material.R.attr.colorOutlineVariant,
+        )
+        val density = resources.displayMetrics.density
+        listOf(
+            binding.qrColorInk to ColorScheme.INK,
+            binding.qrColorIndigo to ColorScheme.INDIGO,
+            binding.qrColorPine to ColorScheme.PINE,
+        ).forEach { (card, scheme) ->
+            val isSel = scheme == colorScheme
+            card.setStrokeColor(if (isSel) selected else normal)
+            card.strokeWidth = ((if (isSel) 2.5f else 1f) * density).toInt()
+        }
     }
 
     private fun setupGradientToggle() {
@@ -188,7 +205,6 @@ class QrCodeActivity : AppCompatActivity() {
 
     private fun setupBottomBar() {
         binding.qrCopyBtn.setOnClickListener { copyContent() }
-        binding.qrShareBtn.setOnClickListener { shareContent() }
         binding.qrSaveBtn.setOnClickListener { saveToGallery() }
     }
 
@@ -325,22 +341,6 @@ class QrCodeActivity : AppCompatActivity() {
         Toast.makeText(this, R.string.qr_copy_success, Toast.LENGTH_SHORT).show()
     }
 
-    /** 分享生成的内容文本，方便直接发到聊天工具。 */
-    private fun shareContent() {
-        val content = currentContent
-        if (content.isBlank()) {
-            Toast.makeText(this, R.string.qr_empty_input, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, content)
-        }
-        runCatching {
-            startActivity(Intent.createChooser(intent, getString(R.string.qr_share)))
-        }
-    }
-
     private fun saveToGallery() {
         val bitmap = currentBitmap ?: run {
             Toast.makeText(this, R.string.qr_empty_input, Toast.LENGTH_SHORT).show()
@@ -397,7 +397,7 @@ class QrCodeActivity : AppCompatActivity() {
         binding.qrContentTypeGroup.check(buttonIdForQrType(qrType))
         syncContentTypeVisibility()
 
-        binding.qrColorGroup.check(buttonIdForScheme(colorScheme))
+        renderColorSelection()
         binding.qrGradientGroup.check(
             if (gradientEnabled) R.id.qrModeGradient else R.id.qrModeSolid,
         )

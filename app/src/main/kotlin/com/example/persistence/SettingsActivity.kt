@@ -247,11 +247,8 @@ class SettingsActivity : AppCompatActivity() {
         binding.themePreview.backgroundTintList =
             ColorStateList.valueOf(ContextCompat.getColor(this, current.swatchRes))
         renderThemeSelection(current)
-        binding.themeMint.setOnClickListener { selectTheme(AppTheme.MINT) }
-        binding.themeSunset.setOnClickListener { selectTheme(AppTheme.SUNSET) }
         binding.themeMacaron.setOnClickListener { selectTheme(AppTheme.MACARON) }
         binding.themeOcean.setOnClickListener { selectTheme(AppTheme.OCEAN) }
-        binding.themeNeonBlue.setOnClickListener { selectTheme(AppTheme.NEON_BLUE) }
     }
 
     private fun selectTheme(theme: AppTheme) {
@@ -275,11 +272,8 @@ class SettingsActivity : AppCompatActivity() {
         )
         val density = resources.displayMetrics.density
         val options = listOf(
-            binding.themeMint to AppTheme.MINT,
-            binding.themeSunset to AppTheme.SUNSET,
             binding.themeMacaron to AppTheme.MACARON,
             binding.themeOcean to AppTheme.OCEAN,
-            binding.themeNeonBlue to AppTheme.NEON_BLUE,
         )
         options.forEach { (card, value) ->
             val selected = value == theme

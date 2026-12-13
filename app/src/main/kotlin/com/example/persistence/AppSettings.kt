@@ -22,23 +22,8 @@ enum class AppTheme(
     /** 深色主题：固定使用深色资源，不随浅色模式变亮。 */
     val darkOnly: Boolean = false,
 ) {
-    MINT("mint", R.style.AppTheme, R.string.theme_mint, R.color.swatch_mint_a, darkOnly = true),
-    SUNSET(
-        "sunset",
-        R.style.AppTheme_Sunset,
-        R.string.theme_sunset,
-        R.color.swatch_sunset_a,
-        darkOnly = true,
-    ),
     MACARON("macaron", R.style.AppTheme_Macaron, R.string.theme_macaron, R.color.swatch_macaron_a),
     OCEAN("ocean", R.style.AppTheme_Ocean, R.string.theme_ocean, R.color.swatch_ocean_a),
-    NEON_BLUE(
-        "neonblue",
-        R.style.AppTheme_NeonBlue,
-        R.string.theme_neonblue,
-        R.color.swatch_neonblue_a,
-        darkOnly = true,
-    ),
 }
 
 object AppSettings {
@@ -121,18 +106,15 @@ object AppSettings {
 
     fun currentTheme(context: Context): AppTheme {
         val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-        return themeForKey(preferences.getString(KEY_THEME, null)) ?: AppTheme.MINT
+        return themeForKey(preferences.getString(KEY_THEME, null)) ?: AppTheme.OCEAN
     }
 
-    /** 兼容 v2.2.0 之前的旧主题键，未知键返回 null。 */
+    /** 兼容旧主题键，已移除的主题统一回落到默认主题，未知键返回 null。 */
     fun themeForKey(key: String?): AppTheme? =
         AppTheme.entries.firstOrNull { it.key == key } ?: when (key) {
-            "teal" -> AppTheme.MINT
-            "orange" -> AppTheme.SUNSET
             "indigo" -> AppTheme.OCEAN
             "cream" -> AppTheme.MACARON
-            // 旧的“高级灰 × 荧光粉”主题已被移除，回落到当前默认主题
-            "gray", "neonpink" -> AppTheme.MINT
+            "mint", "sunset", "neonblue", "teal", "orange", "gray", "neonpink" -> AppTheme.OCEAN
             else -> null
         }
 

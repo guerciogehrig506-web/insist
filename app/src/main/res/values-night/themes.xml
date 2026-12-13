@@ -1,28 +1,28 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
   <style name="Base.AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
-    <item name="colorPrimary">@color/brand_primary</item>
-    <item name="colorOnPrimary">@color/brand_on_primary</item>
-    <item name="colorPrimaryContainer">@color/brand_primary_container</item>
-    <item name="colorOnPrimaryContainer">@color/brand_on_primary_container</item>
-    <item name="colorSecondary">@color/brand_primary</item>
-    <item name="colorOnSecondary">@color/brand_on_primary</item>
-    <item name="colorSecondaryContainer">@color/brand_primary_container</item>
-    <item name="colorOnSecondaryContainer">@color/brand_on_primary_container</item>
-    <item name="android:colorBackground">@color/brand_surface</item>
-    <item name="colorSurface">@color/brand_surface</item>
-    <item name="colorSurfaceContainerLow">@color/brand_surface_container</item>
-    <item name="colorSurfaceContainer">@color/brand_surface_container</item>
-    <item name="colorSurfaceContainerHigh">@color/brand_surface_container</item>
-    <item name="colorSurfaceContainerHighest">@color/brand_surface_container</item>
-    <item name="colorOnSurface">@color/brand_on_surface</item>
-    <item name="colorOnSurfaceVariant">@color/brand_on_surface_variant</item>
-    <item name="colorOutlineVariant">@color/brand_outline_variant</item>
+    <item name="colorPrimary">@color/ocean_primary</item>
+    <item name="colorOnPrimary">@color/ocean_on_primary</item>
+    <item name="colorPrimaryContainer">@color/ocean_primary_container</item>
+    <item name="colorOnPrimaryContainer">@color/ocean_on_primary_container</item>
+    <item name="colorSecondary">@color/ocean_primary</item>
+    <item name="colorOnSecondary">@color/ocean_on_primary</item>
+    <item name="colorSecondaryContainer">@color/ocean_primary_container</item>
+    <item name="colorOnSecondaryContainer">@color/ocean_on_primary_container</item>
+    <item name="android:colorBackground">@color/ocean_surface</item>
+    <item name="colorSurface">@color/ocean_surface</item>
+    <item name="colorSurfaceContainerLow">@color/ocean_surface_container</item>
+    <item name="colorSurfaceContainer">@color/ocean_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/ocean_surface_container</item>
+    <item name="colorSurfaceContainerHighest">@color/ocean_surface_container</item>
+    <item name="colorOnSurface">@color/ocean_on_surface</item>
+    <item name="colorOnSurfaceVariant">@color/ocean_on_surface_variant</item>
+    <item name="colorOutlineVariant">@color/ocean_outline_variant</item>
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowLightStatusBar">false</item>
     <item name="colorControlHighlight">@color/ripple_highlight</item>
     <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
-    <item name="dialogSurface">@color/dialog_surface_mint</item>
+    <item name="dialogSurface">@color/dialog_surface_ocean</item>
   </style>
 
   <style name="AppTheme" parent="Base.AppTheme" />

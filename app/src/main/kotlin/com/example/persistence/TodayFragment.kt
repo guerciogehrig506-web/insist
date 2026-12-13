@@ -413,9 +413,6 @@ class TodayFragment : Fragment() {
         val initialTitle = existingTask?.title ?: binding.taskInput.text.toString().trim()
         dialogBinding.planTitleInput.dialogTaskTitle.setText(initialTitle)
         dialogBinding.planTitleInput.dialogTaskTitle.setSelection(initialTitle.length)
-        dialogBinding.dialogSubtaskInput.setText(
-            existingTask?.subtasks?.joinToString("\n") { it.title }.orEmpty(),
-        )
         dialogBinding.habitGoalInput.setText(
             existingTask
                 ?.takeIf { it.isHabit && it.habitGoal > 0 }
@@ -543,19 +540,8 @@ class TodayFragment : Fragment() {
             } else {
                 0 to ""
             }
-            val remainingSubtasks = existingTask?.subtasks?.toMutableList() ?: mutableListOf()
-            val subtasks = dialogBinding.dialogSubtaskInput.text.toString()
-                .split("\n")
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .map { subtaskTitle ->
-                    val matchIndex = remainingSubtasks.indexOfFirst { it.title == subtaskTitle }
-                    if (matchIndex >= 0) {
-                        remainingSubtasks.removeAt(matchIndex)
-                    } else {
-                        SubTask(UUID.randomUUID().toString(), subtaskTitle)
-                    }
-                }
+            // 子任务入口已从添加/编辑弹窗移除：编辑时保留已有子任务，新建时为空。
+            val subtasks = existingTask?.subtasks ?: emptyList()
             val task = existingTask?.copy(
                 title = title,
                 reminderAt = reminderAt,

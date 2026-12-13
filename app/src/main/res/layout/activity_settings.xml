@@ -81,7 +81,7 @@
                         android:layout_height="20dp"
                         android:layout_gravity="center"
                         android:background="@drawable/bg_dot"
-                        android:backgroundTint="@color/swatch_mint_a" />
+                        android:backgroundTint="@color/swatch_ocean_a" />
 
                 </com.google.android.material.card.MaterialCardView>
 
@@ -143,121 +143,9 @@
                         android:padding="14dp">
 
                         <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/themeMint"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:clickable="true"
-                            android:focusable="true"
-                            app:cardBackgroundColor="?attr/colorSurface"
-                            app:cardCornerRadius="18dp"
-                            app:cardElevation="0dp"
-                            app:strokeColor="?attr/colorOutlineVariant"
-                            app:strokeWidth="1dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center"
-                                android:orientation="vertical"
-                                android:paddingTop="14dp"
-                                android:paddingBottom="12dp">
-
-                                <LinearLayout
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="horizontal">
-
-                                    <View
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:background="@drawable/bg_dot"
-                                        android:backgroundTint="@color/swatch_mint_a" />
-
-                                    <View
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:layout_marginStart="6dp"
-                                        android:background="@drawable/bg_dot"
-                                        android:backgroundTint="@color/swatch_mint_b" />
-
-                                </LinearLayout>
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:gravity="center"
-                                    android:minLines="2"
-                                    android:text="@string/theme_mint"
-                                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                                    android:textColor="?attr/colorOnSurface" />
-
-                            </LinearLayout>
-
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/themeSunset"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:clickable="true"
-                            android:focusable="true"
-                            app:cardBackgroundColor="?attr/colorSurface"
-                            app:cardCornerRadius="18dp"
-                            app:cardElevation="0dp"
-                            app:strokeColor="?attr/colorOutlineVariant"
-                            app:strokeWidth="1dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center"
-                                android:orientation="vertical"
-                                android:paddingTop="14dp"
-                                android:paddingBottom="12dp">
-
-                                <LinearLayout
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="horizontal">
-
-                                    <View
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:background="@drawable/bg_dot"
-                                        android:backgroundTint="@color/swatch_sunset_a" />
-
-                                    <View
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:layout_marginStart="6dp"
-                                        android:background="@drawable/bg_dot"
-                                        android:backgroundTint="@color/swatch_sunset_b" />
-
-                                </LinearLayout>
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:gravity="center"
-                                    android:minLines="2"
-                                    android:text="@string/theme_sunset"
-                                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                                    android:textColor="?attr/colorOnSurface" />
-
-                            </LinearLayout>
-
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/themeMacaron"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:clickable="true"
                             android:focusable="true"
@@ -309,30 +197,11 @@
 
                         </com.google.android.material.card.MaterialCardView>
 
-                    </LinearLayout>
-
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:padding="14dp">
-
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/themeOcean"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:clickable="true"
                             android:focusable="true"
@@ -377,62 +246,6 @@
                                     android:gravity="center"
                                     android:minLines="2"
                                     android:text="@string/theme_ocean"
-                                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                                    android:textColor="?attr/colorOnSurface" />
-
-                            </LinearLayout>
-
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/themeNeonBlue"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:clickable="true"
-                            android:focusable="true"
-                            app:cardBackgroundColor="?attr/colorSurface"
-                            app:cardCornerRadius="18dp"
-                            app:cardElevation="0dp"
-                            app:strokeColor="?attr/colorOutlineVariant"
-                            app:strokeWidth="1dp">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center"
-                                android:orientation="vertical"
-                                android:paddingTop="14dp"
-                                android:paddingBottom="12dp">
-
-                                <LinearLayout
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="horizontal">
-
-                                    <View
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:background="@drawable/bg_dot"
-                                        android:backgroundTint="@color/swatch_neonblue_a" />
-
-                                    <View
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:layout_marginStart="6dp"
-                                        android:background="@drawable/bg_dot"
-                                        android:backgroundTint="@color/swatch_neonblue_b" />
-
-                                </LinearLayout>
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:gravity="center"
-                                    android:minLines="2"
-                                    android:text="@string/theme_neonblue"
                                     android:textAppearance="?attr/textAppearanceLabelMedium"
                                     android:textColor="?attr/colorOnSurface" />
 

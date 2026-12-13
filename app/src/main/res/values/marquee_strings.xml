@@ -19,6 +19,7 @@
     <string name="marquee_color_theme">主题色</string>
     <string name="marquee_color_custom">自定义</string>
     <string name="marquee_color_picker_title">文字颜色</string>
+    <string name="marquee_color_picker_hint">拖动左侧色块与右侧色条选择颜色</string>
     <string name="marquee_color_picker_preview">弹幕文字预览</string>
     <string name="marquee_color_picker_hue">色相</string>
     <string name="marquee_color_picker_saturation">饱和度</string>

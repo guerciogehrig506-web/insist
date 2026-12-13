@@ -39,6 +39,7 @@ import com.example.persistence.databinding.DialogMemoTrashBinding
 import com.example.persistence.databinding.DialogScheduleBinding
 import com.example.persistence.databinding.FragmentRecordsBinding
 import com.example.persistence.databinding.ViewMemoItemBinding
+import com.example.persistence.databinding.ViewTrashItemBinding
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.security.SecureRandom
@@ -1199,14 +1200,8 @@ class RecordFragment : Fragment() {
     /** 回收站：与其余弹窗一致的卡片式外观，支持恢复、彻底删除与清空。 */
     private fun showTrashDialog() {
         val dialogBinding = DialogMemoTrashBinding.inflate(layoutInflater)
-        val density = resources.displayMetrics.density
-        fun dp(value: Int) = (value * density).toInt()
         val danger = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorError)
         val primary = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
-        val onSurface = MaterialColors.getColor(
-            binding.root,
-            com.google.android.material.R.attr.colorOnSurface,
-        )
         dialogBinding.trashEmptyButton.setTextColor(danger)
 
         val dialog = Dialog(requireContext())
@@ -1246,47 +1241,19 @@ class RecordFragment : Fragment() {
             dialogBinding.trashEmptyButton.isEnabled = trashed.isNotEmpty()
 
             trashed.forEach { memo ->
-                val row = LinearLayout(requireContext()).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
+                val item = ViewTrashItemBinding.inflate(layoutInflater)
+                item.trashItemTitle.text = memo.title.ifBlank { memo.content }
+                item.trashRestoreBtn.setTextColor(primary)
+                item.trashDeleteBtn.setTextColor(danger)
+                item.trashRestoreBtn.setOnClickListener {
+                    memo.deletedAt = null
+                    recordStore.saveMemos(memos)
+                    renderMemos()
+                    populate()
+                    AppAlert.show(binding.root, R.string.memo_restored)
                 }
-                row.addView(TextView(requireContext()).apply {
-                    text = memo.title.ifBlank { memo.content }
-                    maxLines = 2
-                    ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(onSurface)
-                    textSize = 15f
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                })
-                row.addView(TextView(requireContext()).apply {
-                    text = getString(R.string.memo_restore)
-                    setTextColor(primary)
-                    textSize = 14f
-                    setPadding(dp(10), dp(6), dp(10), dp(6))
-                    setOnClickListener {
-                        memo.deletedAt = null
-                        recordStore.saveMemos(memos)
-                        renderMemos()
-                        populate()
-                        AppAlert.show(binding.root, R.string.memo_restored)
-                    }
-                })
-                row.addView(TextView(requireContext()).apply {
-                    text = getString(R.string.memo_delete_forever)
-                    setTextColor(danger)
-                    textSize = 14f
-                    setPadding(dp(10), dp(6), dp(10), dp(6))
-                    setOnClickListener {
-                        confirmForeverDelete(memo)
-                    }
-                })
-                dialogBinding.trashListContainer.addView(
-                    row,
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                    ).apply { bottomMargin = dp(4) },
-                )
+                item.trashDeleteBtn.setOnClickListener { confirmForeverDelete(memo) }
+                dialogBinding.trashListContainer.addView(item.root)
             }
         }
 

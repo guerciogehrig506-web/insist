@@ -326,51 +326,58 @@
                         android:textAppearance="?attr/textAppearanceTitleSmall"
                         android:textColor="?attr/colorOnSurface" />
 
-                    <com.google.android.material.button.MaterialButtonToggleGroup
+                    <LinearLayout
                         android:id="@+id/qrColorGroup"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_segmented_track"
-                        android:padding="3dp"
-                        app:checkedButton="@id/qrColorInk"
-                        app:selectionRequired="true"
-                        app:singleSelection="true">
+                        android:orientation="horizontal">
 
-                        <com.google.android.material.button.MaterialButton
+                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/qrColorInk"
-                            style="@style/Widget.App.Button.Segment"
                             android:layout_width="0dp"
-                            android:layout_height="48dp"
+                            android:layout_height="52dp"
                             android:layout_weight="1"
-                            android:text="@string/qr_color_ink"
-                            android:textAllCaps="false"
-                            app:icon="@drawable/ic_dot_ink"
-                            app:iconTint="@color/qr_color_ink" />
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            app:cardBackgroundColor="@color/qr_color_ink"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="?attr/colorOutlineVariant"
+                            app:strokeWidth="1dp" />
 
-                        <com.google.android.material.button.MaterialButton
+                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/qrColorIndigo"
-                            style="@style/Widget.App.Button.Segment"
                             android:layout_width="0dp"
-                            android:layout_height="48dp"
+                            android:layout_height="52dp"
                             android:layout_weight="1"
-                            android:text="@string/qr_color_indigo"
-                            android:textAllCaps="false"
-                            app:icon="@drawable/ic_dot_ink"
-                            app:iconTint="@color/qr_color_indigo" />
+                            android:layout_marginStart="10dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            app:cardBackgroundColor="@color/qr_color_indigo"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="?attr/colorOutlineVariant"
+                            app:strokeWidth="1dp" />
 
-                        <com.google.android.material.button.MaterialButton
+                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/qrColorPine"
-                            style="@style/Widget.App.Button.Segment"
                             android:layout_width="0dp"
-                            android:layout_height="48dp"
+                            android:layout_height="52dp"
                             android:layout_weight="1"
-                            android:text="@string/qr_color_pine"
-                            android:textAllCaps="false"
-                            app:icon="@drawable/ic_dot_ink"
-                            app:iconTint="@color/qr_color_pine" />
+                            android:layout_marginStart="10dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            app:cardBackgroundColor="@color/qr_color_pine"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="?attr/colorOutlineVariant"
+                            app:strokeWidth="1dp" />
 
-                    </com.google.android.material.button.MaterialButtonToggleGroup>
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -447,17 +454,6 @@
             android:layout_height="52dp"
             android:layout_weight="1"
             android:text="@string/qr_copy_content"
-            android:textAllCaps="false"
-            android:textSize="14sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/qrShareBtn"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:text="@string/qr_share"
             android:textAllCaps="false"
             android:textSize="14sp" />
 

@@ -1,27 +1,27 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
   <style name="Base.AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
-    <item name="colorPrimary">@color/brand_primary</item>
-    <item name="colorOnPrimary">@color/brand_on_primary</item>
-    <item name="colorPrimaryContainer">@color/brand_primary_container</item>
-    <item name="colorOnPrimaryContainer">@color/brand_on_primary_container</item>
-    <item name="colorSecondary">@color/brand_primary</item>
-    <item name="colorOnSecondary">@color/brand_on_primary</item>
-    <item name="colorSecondaryContainer">@color/brand_primary_container</item>
-    <item name="colorOnSecondaryContainer">@color/brand_on_primary_container</item>
-    <item name="android:colorBackground">@color/brand_surface</item>
-    <item name="colorSurface">@color/brand_surface</item>
-    <item name="colorSurfaceContainerLow">@color/brand_surface_container</item>
-    <item name="colorSurfaceContainer">@color/brand_surface_container</item>
-    <item name="colorSurfaceContainerHigh">@color/brand_surface_container</item>
-    <item name="colorSurfaceContainerHighest">@color/brand_surface_container</item>
-    <item name="colorOnSurface">@color/brand_on_surface</item>
-    <item name="colorOnSurfaceVariant">@color/brand_on_surface_variant</item>
-    <item name="colorOutlineVariant">@color/brand_outline_variant</item>
+    <item name="colorPrimary">@color/ocean_primary</item>
+    <item name="colorOnPrimary">@color/ocean_on_primary</item>
+    <item name="colorPrimaryContainer">@color/ocean_primary_container</item>
+    <item name="colorOnPrimaryContainer">@color/ocean_on_primary_container</item>
+    <item name="colorSecondary">@color/ocean_primary</item>
+    <item name="colorOnSecondary">@color/ocean_on_primary</item>
+    <item name="colorSecondaryContainer">@color/ocean_primary_container</item>
+    <item name="colorOnSecondaryContainer">@color/ocean_on_primary_container</item>
+    <item name="android:colorBackground">@color/ocean_surface</item>
+    <item name="colorSurface">@color/ocean_surface</item>
+    <item name="colorSurfaceContainerLow">@color/ocean_surface_container</item>
+    <item name="colorSurfaceContainer">@color/ocean_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/ocean_surface_container</item>
+    <item name="colorSurfaceContainerHighest">@color/ocean_surface_container</item>
+    <item name="colorOnSurface">@color/ocean_on_surface</item>
+    <item name="colorOnSurfaceVariant">@color/ocean_on_surface_variant</item>
+    <item name="colorOutlineVariant">@color/ocean_outline_variant</item>
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowLightStatusBar">true</item>
     <item name="colorControlHighlight">@color/ripple_highlight</item>
-    <item name="dialogSurface">@color/dialog_surface_mint</item>
+    <item name="dialogSurface">@color/dialog_surface_ocean</item>
     <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
   </style>
 
@@ -208,36 +208,11 @@
     <item name="cornerRadius">22dp</item>
   </style>
 
-  <!-- 默认：雾蓝深青 -->
+  <!-- 默认：深海蓝 -->
   <style name="AppTheme" parent="Base.AppTheme">
-    <item name="android:windowLightStatusBar">false</item>
-    <item name="android:windowLightNavigationBar">false</item>
-    <item name="colorControlHighlight">#1FFFFFFF</item>
-  </style>
-
-  <!-- 中性炭灰 -->
-  <style name="AppTheme.Sunset" parent="Base.AppTheme">
-    <item name="colorPrimary">@color/sunset_primary</item>
-    <item name="colorOnPrimary">@color/sunset_on_primary</item>
-    <item name="colorPrimaryContainer">@color/sunset_primary_container</item>
-    <item name="colorOnPrimaryContainer">@color/sunset_on_primary_container</item>
-    <item name="colorSecondary">@color/sunset_primary</item>
-    <item name="colorOnSecondary">@color/sunset_on_primary</item>
-    <item name="colorSecondaryContainer">@color/sunset_primary_container</item>
-    <item name="colorOnSecondaryContainer">@color/sunset_on_primary_container</item>
-    <item name="android:colorBackground">@color/sunset_surface</item>
-    <item name="colorSurface">@color/sunset_surface</item>
-    <item name="colorSurfaceContainerLow">@color/sunset_surface_container</item>
-    <item name="colorSurfaceContainer">@color/sunset_surface_container</item>
-    <item name="colorSurfaceContainerHigh">@color/sunset_surface_container</item>
-    <item name="colorSurfaceContainerHighest">@color/sunset_surface_container</item>
-    <item name="colorOnSurface">@color/sunset_on_surface</item>
-    <item name="colorOnSurfaceVariant">@color/sunset_on_surface_variant</item>
-    <item name="colorOutlineVariant">@color/sunset_outline_variant</item>
-    <item name="dialogSurface">@color/dialog_surface_sunset</item>
-    <item name="android:windowLightStatusBar">false</item>
-    <item name="android:windowLightNavigationBar">false</item>
-    <item name="colorControlHighlight">#1FFFFFFF</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="colorControlHighlight">#14000000</item>
   </style>
 
   <!-- 马卡龙粉 × 马卡龙蓝 -->
@@ -282,31 +257,6 @@
     <item name="colorOnSurfaceVariant">@color/ocean_on_surface_variant</item>
     <item name="colorOutlineVariant">@color/ocean_outline_variant</item>
     <item name="dialogSurface">@color/dialog_surface_ocean</item>
-  </style>
-
-  <!-- 松石雾绿 -->
-  <style name="AppTheme.NeonBlue" parent="Base.AppTheme">
-    <item name="colorPrimary">@color/neonblue_primary</item>
-    <item name="colorOnPrimary">@color/neonblue_on_primary</item>
-    <item name="colorPrimaryContainer">@color/neonblue_primary_container</item>
-    <item name="colorOnPrimaryContainer">@color/neonblue_on_primary_container</item>
-    <item name="colorSecondary">@color/neonblue_primary</item>
-    <item name="colorOnSecondary">@color/neonblue_on_primary</item>
-    <item name="colorSecondaryContainer">@color/neonblue_primary_container</item>
-    <item name="colorOnSecondaryContainer">@color/neonblue_on_primary_container</item>
-    <item name="android:colorBackground">@color/neonblue_surface</item>
-    <item name="colorSurface">@color/neonblue_surface</item>
-    <item name="colorSurfaceContainerLow">@color/neonblue_surface_container</item>
-    <item name="colorSurfaceContainer">@color/neonblue_surface_container</item>
-    <item name="colorSurfaceContainerHigh">@color/neonblue_surface_container</item>
-    <item name="colorSurfaceContainerHighest">@color/neonblue_surface_container</item>
-    <item name="colorOnSurface">@color/neonblue_on_surface</item>
-    <item name="colorOnSurfaceVariant">@color/neonblue_on_surface_variant</item>
-    <item name="colorOutlineVariant">@color/neonblue_outline_variant</item>
-    <item name="dialogSurface">@color/dialog_surface_neonblue</item>
-    <item name="android:windowLightStatusBar">false</item>
-    <item name="android:windowLightNavigationBar">false</item>
-    <item name="colorControlHighlight">#1FFFFFFF</item>
   </style>
 
 </resources>

@@ -223,44 +223,18 @@ class MarqueeActivity : AppCompatActivity() {
         else -> Color.WHITE
     }
 
-    /** 自定义颜色选择器：色相 / 饱和度 / 明度三条滑杆 + 实时预览。 */
+    /** 自定义颜色选择器：Photoshop 风格（SV 方块 + 色相竖条），实时预览。 */
     private fun openCustomColorPicker() {
         val dialogBinding = DialogColorPickerBinding.inflate(layoutInflater)
         val base = if (selectedColorKey == COLOR_CUSTOM) customColor else selectedColor()
-        val hsv = FloatArray(3)
-        Color.colorToHSV(base, hsv)
-        var hue = hsv[0].coerceIn(0f, 360f)
-        var saturation = (hsv[1] * 100f).coerceIn(0f, 100f)
-        var brightness = (hsv[2] * 100f).coerceIn(10f, 100f)
+        dialogBinding.colorPickerBoard.setColor(base)
+        dialogBinding.colorPreviewCard.setCardBackgroundColor(base)
+        dialogBinding.hexValue.text = hexOf(base)
 
-        dialogBinding.hueSlider.value = hue
-        dialogBinding.saturationSlider.value = saturation
-        dialogBinding.brightnessSlider.value = brightness
-
-        fun currentColor(): Int = Color.HSVToColor(
-            floatArrayOf(hue, saturation / 100f, brightness / 100f),
-        )
-
-        fun refresh() {
-            dialogBinding.hueValue.text = hue.toInt().toString()
-            dialogBinding.saturationValue.text = saturation.toInt().toString()
-            dialogBinding.brightnessValue.text = brightness.toInt().toString()
-            dialogBinding.colorPreviewText.setTextColor(currentColor())
+        dialogBinding.colorPickerBoard.onColorChanged = { color ->
+            dialogBinding.colorPreviewCard.setCardBackgroundColor(color)
+            dialogBinding.hexValue.text = hexOf(color)
         }
-
-        dialogBinding.hueSlider.addOnChangeListener { _, value, _ ->
-            hue = value
-            refresh()
-        }
-        dialogBinding.saturationSlider.addOnChangeListener { _, value, _ ->
-            saturation = value
-            refresh()
-        }
-        dialogBinding.brightnessSlider.addOnChangeListener { _, value, _ ->
-            brightness = value
-            refresh()
-        }
-        refresh()
 
         val dialog = Dialog(this)
         dialog.setContentView(dialogBinding.root)
@@ -277,7 +251,7 @@ class MarqueeActivity : AppCompatActivity() {
 
         dialogBinding.colorPickerCancel.setOnClickListener { closeWithoutChange() }
         dialogBinding.colorPickerSave.setOnClickListener {
-            customColor = currentColor()
+            customColor = dialogBinding.colorPickerBoard.getColor()
             selectedColorKey = COLOR_CUSTOM
             preferences.edit {
                 putInt(KEY_CUSTOM_COLOR, customColor)
@@ -296,6 +270,9 @@ class MarqueeActivity : AppCompatActivity() {
         )
         dialog.applyPlanWindowStyle(whiteBackground = false)
     }
+
+    private fun hexOf(color: Int): String =
+        "#" + Integer.toHexString(color and 0xFFFFFF).uppercase().padStart(6, '0')
 
     private fun updateSliderLabels() {
         binding.textSizeValue.text = getString(
