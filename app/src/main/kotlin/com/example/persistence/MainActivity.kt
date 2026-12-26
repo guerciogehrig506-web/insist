@@ -4,13 +4,12 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
-import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -25,7 +24,6 @@ import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.example.persistence.databinding.ActivityMainBinding
-import com.google.android.material.color.MaterialColors
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -214,18 +212,52 @@ class MainActivity : AppCompatActivity() {
                 override fun onPageSelected(position: Int) {
                     renderSelection(navItems[position].first)
                 }
+
+                override fun onPageScrollStateChanged(state: Int) {
+                    // 滚动压缩：翻页拖拽 / 惯性滚动时导航条轻微收缩下沉，停稳后弹簧回弹
+                    setNavCompressed(state != ViewPager2.SCROLL_STATE_IDLE)
+                }
             })
         }
-        navItems.forEach { (viewId, _) ->
-            binding.root.findViewById<TextView>(viewId).setOnClickListener {
-                selectTab(viewId)
-            }
-        }
+        val capsuleItems = listOf(
+            Triple(R.id.nav_today, R.drawable.ic_today, R.string.nav_today),
+            Triple(R.id.nav_records, R.drawable.ic_notes, R.string.nav_records),
+            Triple(R.id.nav_ai, R.drawable.ic_ai, R.string.nav_ai),
+            Triple(R.id.nav_aggregate, R.drawable.ic_grid, R.string.nav_aggregate),
+            Triple(R.id.nav_device, R.drawable.ic_device, R.string.nav_device),
+            Triple(R.id.nav_profile, R.drawable.ic_person, R.string.nav_profile),
+        )
+        binding.navBar.setItems(
+            capsuleItems.mapNotNull { (id, iconRes, labelRes) ->
+                ContextCompat.getDrawable(this, iconRes)?.let { drawable ->
+                    CapsuleNavView.Item(id, drawable, getString(labelRes))
+                }
+            },
+        )
+        binding.navBar.onItemSelectedListener = { id -> selectTab(id) }
 
         val selectedId = savedInstanceState?.getInt(STATE_SELECTED_NAV, R.id.nav_today)
             ?: R.id.nav_today
         selectTab(selectedId, smoothScroll = false)
-        renderSelection(selectedId)
+        binding.navBar.setSelected(selectedId, animate = false)
+        lastSelectedNav = selectedId
+    }
+
+    /** 滚动压缩：翻页过程中对悬浮胶囊导航做轻微缩放 / 下沉，停稳后回弹。 */
+    private fun setNavCompressed(compressed: Boolean) {
+        binding.navCard.animate().cancel()
+        val density = resources.displayMetrics.density
+        val scale = if (compressed) 0.965f else 1f
+        val dy = if (compressed) 6f * density else 0f
+        binding.navCard.animate()
+            .scaleX(scale)
+            .scaleY(scale)
+            .translationY(dy)
+            .setDuration(if (compressed) 160L else 320L)
+            .setInterpolator(
+                if (compressed) DecelerateInterpolator() else OvershootInterpolator(1.6f),
+            )
+            .start()
     }
 
     private fun requestNotificationPermission() {
@@ -269,34 +301,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderSelection(selectedId: Int) {
-        val primary = MaterialColors.getColor(
-            binding.navBar,
-            com.google.android.material.R.attr.colorOnPrimaryContainer,
-        )
-        val normal = MaterialColors.getColor(
-            binding.navBar,
-            com.google.android.material.R.attr.colorOnSurfaceVariant,
-        )
         val selectionChanged = selectedId != lastSelectedNav
-        navItems.forEach { (viewId, _) ->
-            val view = binding.root.findViewById<TextView>(viewId)
-            val color = if (viewId == selectedId) primary else normal
-            view.setTextColor(color)
-            view.compoundDrawableTintList = ColorStateList.valueOf(color)
-            view.isSelected = viewId == selectedId
-            // 选中项做一次轻微的缩放弹跳，作为切换反馈
-            if (viewId == selectedId && selectionChanged) {
-                view.animate().cancel()
-                view.scaleX = 0.82f
-                view.scaleY = 0.82f
-                view.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(200L)
-                    .setInterpolator(OvershootInterpolator())
-                    .start()
-            }
-        }
+        binding.navBar.setSelected(selectedId, animate = selectionChanged)
         lastSelectedNav = selectedId
     }
 

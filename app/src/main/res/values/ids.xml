@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="nav_today" type="id" />
+    <item name="nav_records" type="id" />
+    <item name="nav_ai" type="id" />
+    <item name="nav_aggregate" type="id" />
+    <item name="nav_device" type="id" />
+    <item name="nav_profile" type="id" />
+</resources>
