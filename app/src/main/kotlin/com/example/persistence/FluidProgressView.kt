@@ -13,8 +13,10 @@ import com.google.android.material.color.MaterialColors
 
 /**
  * 设备页指标进度卡（Underlay 风格）：
- * 浅色卡片上，四条文字信息（编号 / 提示 / 标题+用量 / 百分比）居于上方，
- * 底部一条极细的线性进度轨道作为“底座”。进度以指标色平滑推进，克制、干净、有高级感。
+ * 浅色卡片上，文字信息居于上方，底部一条清晰的细轨道作为“底座”。
+ * 进度以指标色平滑推进，克制、干净。
+ *
+ * 注意：内部强制最小高度，避免宿主布局给的高度过小导致文字被裁切、轨道不可见。
  */
 class FluidProgressView @JvmOverloads constructor(
     context: Context,
@@ -27,15 +29,13 @@ class FluidProgressView @JvmOverloads constructor(
             applyPreset(value)
         }
 
-    private var renderingResumed = false
-
     private val trackView = LinearProgressTrackView(context)
 
     private val tagView = metaText().apply { letterSpacing = 0.12f }
     private val hintView = metaText()
     private val titleView = TextView(context).apply {
         setTextColor(onSurfaceColor())
-        textSize = 15f
+        textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
         includeFontPadding = false
         maxLines = 1
@@ -50,7 +50,7 @@ class FluidProgressView @JvmOverloads constructor(
     }
     private val percentView = TextView(context).apply {
         setTextColor(primaryColor())
-        textSize = 22f
+        textSize = 20f
         typeface = Typeface.DEFAULT_BOLD
         includeFontPadding = false
     }
@@ -58,7 +58,7 @@ class FluidProgressView @JvmOverloads constructor(
     init {
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(12), dp(20), dp(14))
+            setPadding(dp(20), dp(10), dp(20), dp(12))
         }
 
         val metaRow = LinearLayout(context).apply {
@@ -71,7 +71,10 @@ class FluidProgressView @JvmOverloads constructor(
             LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f),
         )
         metaRow.addView(hintView)
-        root.addView(metaRow, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        root.addView(
+            metaRow,
+            LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT),
+        )
 
         val bodyRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -92,16 +95,27 @@ class FluidProgressView @JvmOverloads constructor(
         // 弹性空白，把轨道压到卡片底部
         root.addView(View(context), LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
 
-        trackView.setCornerRadius(dp(3).toFloat())
+        trackView.setCornerRadius(dp(4).toFloat())
         root.addView(
             trackView,
-            LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(6)).apply {
-                topMargin = dp(8)
+            LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(8)).apply {
+                topMargin = dp(6)
             },
         )
 
         addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         applyPreset(preset)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // 强制一个足够的高度，避免宿主给的高度过小导致内容裁切
+        val mode = MeasureSpec.getMode(heightMeasureSpec)
+        val size = MeasureSpec.getSize(heightMeasureSpec)
+        val target = if (mode == MeasureSpec.EXACTLY) maxOf(size, MIN_HEIGHT_DP) else MIN_HEIGHT_DP
+        super.onMeasure(
+            widthMeasureSpec,
+            MeasureSpec.makeMeasureSpec(dp(target), MeasureSpec.EXACTLY),
+        )
     }
 
     private fun applyPreset(value: FluidPreset) {
@@ -132,13 +146,9 @@ class FluidProgressView @JvmOverloads constructor(
         percentView.text = percent
     }
 
-    fun pauseRendering() {
-        renderingResumed = false
-    }
+    fun pauseRendering() = Unit
 
-    fun resumeRendering() {
-        renderingResumed = true
-    }
+    fun resumeRendering() = Unit
 
     private fun onSurfaceColor(): Int =
         MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
@@ -151,4 +161,8 @@ class FluidProgressView @JvmOverloads constructor(
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val MIN_HEIGHT_DP = 84
+    }
 }

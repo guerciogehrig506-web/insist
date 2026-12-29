@@ -99,8 +99,8 @@ class LinearProgressTrackView @JvmOverloads constructor(
         if (w <= 0f || h <= 0f) return
         val r = (cornerRadius).coerceAtMost(h / 2f)
 
-        // 轨道
-        trackPaint.color = withAlpha(colorOnSurface, 20)
+        // 轨道（提高对比度，确保浅色卡片上清晰可见）
+        trackPaint.color = withAlpha(colorOnSurface, 42)
         rect.set(0f, 0f, w, h)
         canvas.drawRoundRect(rect, r, r, trackPaint)
 
@@ -113,21 +113,21 @@ class LinearProgressTrackView @JvmOverloads constructor(
         canvas.clipPath(clipPath)
 
         // 柔和外发光（仅在填充区域内，向下加 1dp）
-        glowPaint.color = withAlpha(accent, 30)
+        glowPaint.color = withAlpha(accent, 44)
         rect.set(0f, -1f * density, fillWidth, h + 1f * density)
         canvas.drawRoundRect(rect, r + density, r + density, glowPaint)
 
         // 填充：单一指标色，向右轻微渐隐，避免双色霓虹
         fillPaint.shader = LinearGradient(
             0f, 0f, fillWidth, 0f,
-            withAlpha(accent, 255), withAlpha(accent, 176), Shader.TileMode.CLAMP,
+            withAlpha(accent, 255), withAlpha(accent, 210), Shader.TileMode.CLAMP,
         )
         rect.set(0f, 0f, fillWidth, h)
         canvas.drawRoundRect(rect, r, r, fillPaint)
         fillPaint.shader = null
 
         // 末端柔和亮端
-        capPaint.color = withAlpha(Color.WHITE, 120)
+        capPaint.color = withAlpha(Color.WHITE, 170)
         val capLeft = (fillWidth - 1.4f * density).coerceAtLeast(0f)
         rect.set(capLeft, 0f, fillWidth, h)
         canvas.drawRoundRect(rect, r, r, capPaint)
