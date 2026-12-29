@@ -3,17 +3,16 @@ package com.example.persistence
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
-import android.opengl.GLSurfaceView
 import android.util.AttributeSet
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.google.android.material.color.MaterialColors
 
 /**
- * 流体进度条（16dp 圆角方框）：内部用 [GLSurfaceView] 渲染 nebula-capsules 的片元着色器，
- * 外层叠加与网页一致的文字层（左上编号 / 右上提示 / 左下标题与副标题 / 右下百分比）。
+ * 设备页进度条：深色圆角胶囊底座，进度以「直线推进」方式由左向右填充，
+ * 填充内有一道光带循环扫描，末端带高亮推进线。
+ * 文字层与网页一致：左上编号 / 右上提示 / 左下标题与副标题 / 右下百分比。
  */
 class FluidProgressView @JvmOverloads constructor(
     context: Context,
@@ -23,14 +22,10 @@ class FluidProgressView @JvmOverloads constructor(
     internal var preset: FluidPreset = FluidPreset.MODEL_TRAINING
         set(value) {
             field = value
-            if (renderer != null) rebuildRenderer()
+            applyPreset(value)
         }
 
-    private val glView = GLSurfaceView(context).apply {
-        setEGLContextClientVersion(3)
-        setPreserveEGLContextOnPause(true)
-    }
-    private var renderer: FluidFlowRenderer? = null
+    private val backgroundView = LinearProgressBackgroundView(context)
     private var renderingResumed = false
 
     private val tagView = metaText()
@@ -54,9 +49,22 @@ class FluidProgressView @JvmOverloads constructor(
     }
 
     init {
-        addView(glView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        backgroundView.setCornerRadius(dp(16).toFloat())
+        addView(
+            backgroundView,
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
+        )
         addTopMetaRow()
         addBottomInfoRow()
+        applyPreset(preset)
+    }
+
+    private fun applyPreset(value: FluidPreset) {
+        backgroundView.setColors(
+            Color.parseColor(value.dark),
+            Color.parseColor(value.accentA),
+            Color.parseColor(value.accentB),
+        )
     }
 
     private fun addTopMetaRow() {
@@ -103,40 +111,18 @@ class FluidProgressView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (renderer == null) {
-            val r = FluidFlowRenderer(preset)
-            r.setCardColor(resolveCardColor())
-            r.setCornerRadius(dp(16).toFloat())
-            renderer = r
-            glView.setRenderer(r)
-            glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-        }
-        // 只有真正可见（Fragment RESUMED）时才恢复渲染，避免预加载时后台空转
-        if (renderingResumed) glView.onResume() else glView.onPause()
+        // 只有真正可见（Fragment RESUMED）时才播放扫描，避免预加载时后台空转
+        if (renderingResumed) backgroundView.resumeAnimation() else backgroundView.pauseAnimation()
     }
 
     override fun onDetachedFromWindow() {
         renderingResumed = false
-        if (renderer != null) glView.onPause()
+        backgroundView.pauseAnimation()
         super.onDetachedFromWindow()
     }
 
-    private fun rebuildRenderer() {
-        glView.onPause()
-        val r = FluidFlowRenderer(preset)
-        r.setCardColor(resolveCardColor())
-        r.setCornerRadius(dp(16).toFloat())
-        renderer = r
-        glView.setRenderer(r)
-        glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-        if (renderingResumed) glView.onResume() else glView.onPause()
-    }
-
-    private fun resolveCardColor(): Int =
-        MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow)
-
     fun setProgress(value: Int) {
-        renderer?.setProgress(value)
+        backgroundView.setProgress(value)
     }
 
     fun setMetric(
@@ -155,12 +141,12 @@ class FluidProgressView @JvmOverloads constructor(
 
     fun pauseRendering() {
         renderingResumed = false
-        if (renderer != null) glView.onPause()
+        backgroundView.pauseAnimation()
     }
 
     fun resumeRendering() {
         renderingResumed = true
-        if (renderer != null) glView.onResume()
+        backgroundView.resumeAnimation()
     }
 
     private fun dp(value: Int): Int =
