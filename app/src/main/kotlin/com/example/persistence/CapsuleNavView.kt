@@ -6,13 +6,19 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Paint.ANTI_ALIAS_FLAG
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.os.Bundle
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import android.view.accessibility.AccessibilityEvent
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.customview.widget.ExploreByTouchHelper
 import com.google.android.material.color.MaterialColors
 
 /**
@@ -77,9 +83,57 @@ class CapsuleNavView @JvmOverloads constructor(
     private var pressAnimator: ValueAnimator? = null
     private var pressedIndex = -1
 
+    /**
+     * 无障碍：把整条导航拆成「每个标签一个虚拟节点」，读屏可逐个聚焦并双击选中，
+     * 而不是把整条导航当作一个无意义的节点。
+     */
+    private val touchHelper: ExploreByTouchHelper = object : ExploreByTouchHelper(this) {
+        override fun getVirtualViewAt(x: Float, y: Float): Int {
+            val index = itemIndexAt(x)
+            return if (index in items.indices) index else ExploreByTouchHelper.INVALID_ID
+        }
+
+        override fun getVisibleVirtualViews(virtualViewIds: MutableList<Int>) {
+            for (i in items.indices) virtualViewIds.add(i)
+        }
+
+        override fun onPopulateNodeForVirtualView(
+            virtualViewId: Int,
+            node: AccessibilityNodeInfoCompat,
+        ) {
+            val item = items.getOrNull(virtualViewId) ?: return
+            node.contentDescription = item.label
+            node.className = "android.widget.Button"
+            node.isClickable = true
+            node.isFocusable = true
+            node.isEnabled = true
+            node.isSelected = item.id == selectedId
+            val left = lefts.getOrNull(virtualViewId)?.toInt() ?: 0
+            val w = widths.getOrNull(virtualViewId)?.toInt() ?: width
+            val right = (left + w).coerceAtLeast(left + 1)
+            node.setBoundsInParent(Rect(left, 0, right, height))
+        }
+
+        override fun onPerformActionForVirtualView(
+            virtualViewId: Int,
+            action: Int,
+            arguments: Bundle?,
+        ): Boolean {
+            if (action == AccessibilityNodeInfoCompat.ACTION_CLICK) {
+                val item = items.getOrNull(virtualViewId) ?: return false
+                performClick()
+                onItemSelectedListener?.invoke(item.id)
+                sendEventForVirtualView(virtualViewId, AccessibilityEvent.TYPE_VIEW_CLICKED)
+                return true
+            }
+            return false
+        }
+    }
+
     init {
         isClickable = true
         isFocusable = true
+        ViewCompat.setAccessibilityDelegate(this, touchHelper)
     }
 
     fun setItems(list: List<Item>) {
@@ -104,9 +158,18 @@ class CapsuleNavView @JvmOverloads constructor(
             fractions = target
             requestLayout()
             invalidate()
+            notifyAccessibilitySelection(idx)
             return
         }
         animateFractions(target)
+        notifyAccessibilitySelection(idx)
+    }
+
+    /** 选中变化后通知无障碍层，更新虚拟节点的选中态并播报。 */
+    private fun notifyAccessibilitySelection(index: Int) {
+        if (items.isEmpty() || lefts.size != items.size) return
+        touchHelper.invalidateVirtualView(index)
+        touchHelper.sendEventForVirtualView(index, AccessibilityEvent.TYPE_VIEW_SELECTED)
     }
 
     private fun animateFractions(target: FloatArray) {
@@ -141,6 +204,12 @@ class CapsuleNavView @JvmOverloads constructor(
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
         computeGeometry()
+        // 位置/宽度变化后刷新虚拟节点的边界，保证读屏点击区域准确
+        touchHelper.invalidateRoot()
+    }
+
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean {
+        return touchHelper.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
     }
 
     private fun computeGeometry() {

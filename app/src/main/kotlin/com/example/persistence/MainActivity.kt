@@ -238,9 +238,11 @@ class MainActivity : AppCompatActivity() {
 
         val selectedId = savedInstanceState?.getInt(STATE_SELECTED_NAV, R.id.nav_today)
             ?: R.id.nav_today
-        selectTab(selectedId, smoothScroll = false)
+        // 先无动画落定选中态并同步 lastSelectedNav，避免 selectTab 触发的首次 renderSelection
+        // 误判为“切换”而多启动一次展开动画。
         binding.navBar.setSelected(selectedId, animate = false)
         lastSelectedNav = selectedId
+        selectTab(selectedId, smoothScroll = false)
     }
 
     /** 滚动压缩：翻页过程中对悬浮胶囊导航做轻微缩放 / 下沉，停稳后回弹。 */
