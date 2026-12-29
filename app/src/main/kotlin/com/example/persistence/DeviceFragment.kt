@@ -403,8 +403,8 @@ class DeviceFragment : Fragment() {
     ) {
         val target = value.coerceIn(0, 100)
         if (!progressRevealed) {
-            // 入场时三条流体胶囊依次回落到 0，再错峰生长，形成更连贯的节奏
-            bar.setProgress(0)
+            // 入场时三条进度依次归零，再错峰以缓动生长，形成连贯节奏
+            bar.setProgress(0, animate = false)
             bar.postDelayed({
                 if (_binding != null) bar.setProgress(target)
             }, startDelay)

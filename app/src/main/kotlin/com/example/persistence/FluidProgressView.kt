@@ -3,7 +3,6 @@ package com.example.persistence
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
-import android.opengl.GLSurfaceView
 import android.util.AttributeSet
 import android.view.Gravity
 import android.widget.FrameLayout
@@ -12,8 +11,11 @@ import android.widget.TextView
 import com.google.android.material.color.MaterialColors
 
 /**
- * 流体进度条（16dp 圆角方框）：内部用 [GLSurfaceView] 渲染 nebula-capsules 的片元着色器，
- * 外层叠加与网页一致的文字层（左上编号 / 右上提示 / 左下标题与副标题 / 右下百分比）。
+ * 设备页指标进度卡：上排「编号 · 提示」，中排「标题 + 用量 + 大号百分比」，下排为可交互的液态进度条。
+ *
+ * 视觉从原来的 GL 流体胶囊改为更克制、层次更细腻的「液态玻璃」风格：
+ * 圆角轨道 + 横向渐变填充 + 内侧高光 + 流动丝带 + 发光滑块，
+ * 并支持在轨道上拖动“探索”任意百分比（松手缓动回到真实数值）。
  */
 class FluidProgressView @JvmOverloads constructor(
     context: Context,
@@ -23,120 +25,94 @@ class FluidProgressView @JvmOverloads constructor(
     internal var preset: FluidPreset = FluidPreset.MODEL_TRAINING
         set(value) {
             field = value
-            if (renderer != null) rebuildRenderer()
+            applyPreset(value)
         }
 
-    private val glView = GLSurfaceView(context).apply {
-        setEGLContextClientVersion(3)
-        setPreserveEGLContextOnPause(true)
-    }
-    private var renderer: FluidFlowRenderer? = null
     private var renderingResumed = false
 
-    private val tagView = metaText()
+    private val tagView = metaText().apply { letterSpacing = 0.12f }
     private val hintView = metaText()
     private val titleView = TextView(context).apply {
-        setTextColor(Color.WHITE)
-        textSize = 15f
+        setTextColor(textColor())
+        textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
         includeFontPadding = false
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
     }
     private val subtitleView = TextView(context).apply {
-        setTextColor(Color.parseColor("#B0B0B6"))
-        textSize = 9f
+        setTextColor(mutedColor())
+        textSize = 11f
         includeFontPadding = false
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
     }
     private val percentView = TextView(context).apply {
-        setTextColor(Color.WHITE)
-        textSize = 20f
+        setTextColor(Color.parseColor(preset.accentA))
+        textSize = 21f
         typeface = Typeface.DEFAULT_BOLD
         includeFontPadding = false
+        gravity = Gravity.END
     }
+    private val barView = LiquidBarView(context)
 
     init {
-        addView(glView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        addTopMetaRow()
-        addBottomInfoRow()
-    }
-
-    private fun addTopMetaRow() {
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(20), dp(8), dp(20), 0)
-        }
-        row.addView(tagView)
-        val spacer = TextView(context)
-        row.addView(spacer, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(hintView)
-        val lp = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.TOP
-        }
-        addView(row, lp)
-    }
-
-    private fun addBottomInfoRow() {
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(20), 0, dp(20), dp(8))
-        }
-        val left = LinearLayout(context).apply {
+        val hPad = dp(14)
+        val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            setPadding(hPad, dp(10), hPad, dp(6))
         }
-        left.addView(titleView)
-        left.addView(subtitleView)
-        row.addView(left, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(percentView)
-        val lp = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.BOTTOM
+
+        val metaRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        addView(row, lp)
-    }
+        metaRow.addView(tagView)
+        metaRow.addView(
+            TextView(context),
+            LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f),
+        )
+        metaRow.addView(hintView)
+        root.addView(metaRow, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
-    private fun metaText() = TextView(context).apply {
-        setTextColor(Color.parseColor("#9A9AA0"))
-        textSize = 8f
-        includeFontPadding = false
-        letterSpacing = 0.08f
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        if (renderer == null) {
-            val r = FluidFlowRenderer(preset)
-            r.setCardColor(resolveCardColor())
-            r.setCornerRadius(dp(16).toFloat())
-            renderer = r
-            glView.setRenderer(r)
-            glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+        val bodyRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        // 只有真正可见（Fragment RESUMED）时才恢复渲染，避免预加载时后台空转
-        if (renderingResumed) glView.onResume() else glView.onPause()
+        bodyRow.addView(titleView)
+        bodyRow.addView(
+            subtitleView,
+            LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) },
+        )
+        bodyRow.addView(percentView)
+        root.addView(
+            bodyRow,
+            LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(4)
+            },
+        )
+
+        barView.onScrubListener = { value, _ -> percentView.text = "$value%" }
+        root.addView(
+            barView,
+            LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(40)).apply {
+                topMargin = dp(4)
+            },
+        )
+
+        addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        applyPreset(preset)
     }
 
-    override fun onDetachedFromWindow() {
-        renderingResumed = false
-        if (renderer != null) glView.onPause()
-        super.onDetachedFromWindow()
+    private fun applyPreset(value: FluidPreset) {
+        val start = Color.parseColor(value.accentA)
+        val end = Color.parseColor(value.accentB)
+        barView.setAccentColors(start, end)
+        percentView.setTextColor(start)
     }
 
-    private fun rebuildRenderer() {
-        glView.onPause()
-        val r = FluidFlowRenderer(preset)
-        r.setCardColor(resolveCardColor())
-        r.setCornerRadius(dp(16).toFloat())
-        renderer = r
-        glView.setRenderer(r)
-        glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-        if (renderingResumed) glView.onResume() else glView.onPause()
-    }
-
-    private fun resolveCardColor(): Int =
-        MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow)
-
-    fun setProgress(value: Int) {
-        renderer?.setProgress(value)
+    fun setProgress(value: Int, animate: Boolean = true) {
+        barView.setProgress(value, animate)
     }
 
     fun setMetric(
@@ -155,13 +131,30 @@ class FluidProgressView @JvmOverloads constructor(
 
     fun pauseRendering() {
         renderingResumed = false
-        if (renderer != null) glView.onPause()
+        barView.pauseAnimation()
     }
 
     fun resumeRendering() {
         renderingResumed = true
-        if (renderer != null) glView.onResume()
+        barView.resumeAnimation()
     }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (renderingResumed) barView.resumeAnimation() else barView.pauseAnimation()
+    }
+
+    private fun metaText() = TextView(context).apply {
+        setTextColor(mutedColor())
+        textSize = 9f
+        includeFontPadding = false
+    }
+
+    private fun textColor(): Int =
+        MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
+
+    private fun mutedColor(): Int =
+        MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant)
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
