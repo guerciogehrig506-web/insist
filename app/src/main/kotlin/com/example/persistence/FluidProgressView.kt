@@ -3,25 +3,23 @@ package com.example.persistence
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.Gravity
-import android.view.View
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.google.android.material.color.MaterialColors
+import com.google.android.material.card.MaterialCardView
 
 /**
- * 设备页指标进度卡（Underlay 风格）：
- * 浅色卡片上，文字信息居于上方，底部一条清晰的细轨道作为“底座”。
- * 进度以指标色平滑推进，克制、干净。
- *
- * 注意：内部强制最小高度，避免宿主布局给的高度过小导致文字被裁切、轨道不可见。
+ * 设备页单个指标卡（移植自 Compose 参考设计）：
+ * 独立白色圆角卡片，左「英文标签 + 中文标题」，右「大号百分比 + 明细」，
+ * 下方 10dp 全圆角双色渐变进度条，底部左侧提示（不足时红色标签）与右侧「实时」。
  */
 class FluidProgressView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-) : FrameLayout(context, attrs) {
+) : MaterialCardView(context, attrs) {
 
     internal var preset: FluidPreset = FluidPreset.MODEL_TRAINING
         set(value) {
@@ -31,138 +29,152 @@ class FluidProgressView @JvmOverloads constructor(
 
     private val trackView = LinearProgressTrackView(context)
 
-    private val tagView = metaText().apply { letterSpacing = 0.12f }
-    private val hintView = metaText()
-    private val titleView = TextView(context).apply {
-        setTextColor(onSurfaceColor())
-        textSize = 14f
+    private val enView = TextView(context).apply {
+        setTextColor(Color.parseColor("#94A3B8"))
+        textSize = 10f
+        letterSpacing = 0.08f
+        typeface = Typeface.DEFAULT_BOLD
+        includeFontPadding = false
+    }
+    private val zhView = TextView(context).apply {
+        setTextColor(Color.parseColor("#0F172A"))
+        textSize = 15f
         typeface = Typeface.DEFAULT_BOLD
         includeFontPadding = false
         maxLines = 1
-        ellipsize = android.text.TextUtils.TruncateAt.END
-    }
-    private val subtitleView = TextView(context).apply {
-        setTextColor(onSurfaceVariantColor())
-        textSize = 9f
-        includeFontPadding = false
-        maxLines = 1
-        ellipsize = android.text.TextUtils.TruncateAt.END
+        ellipsize = TextUtils.TruncateAt.END
     }
     private val percentView = TextView(context).apply {
-        setTextColor(primaryColor())
-        textSize = 20f
+        setTextColor(Color.parseColor("#2563EB"))
+        textSize = 26f
         typeface = Typeface.DEFAULT_BOLD
         includeFontPadding = false
+    }
+    private val detailView = TextView(context).apply {
+        setTextColor(Color.parseColor("#64748B"))
+        textSize = 12f
+        includeFontPadding = false
+    }
+    private val hintView = TextView(context).apply {
+        setTextColor(Color.parseColor("#94A3B8"))
+        textSize = 11f
+        includeFontPadding = false
+    }
+    private val realtimeView = TextView(context).apply {
+        setTextColor(Color.parseColor("#94A3B8"))
+        textSize = 11f
+        includeFontPadding = false
+        text = "实时"
     }
 
     init {
+        setCardBackgroundColor(Color.WHITE)
+        radius = dp(20).toFloat()
+        setCardElevation(dp(1).toFloat())
+        setStrokeColor(Color.parseColor("#E2E8F0"))
+        setStrokeWidth(dp(1))
+
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(10), dp(20), dp(12))
+            setPadding(dp(16), dp(14), dp(16), dp(14))
         }
 
-        val metaRow = LinearLayout(context).apply {
+        // 顶部：左侧标签+标题，右侧百分比+明细
+        val topRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
         }
-        metaRow.addView(tagView)
-        metaRow.addView(
-            TextView(context),
-            LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f),
-        )
-        metaRow.addView(hintView)
-        root.addView(
-            metaRow,
-            LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT),
-        )
+        val leftCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        leftCol.addView(enView)
+        leftCol.addView(zhView, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(2)
+        })
+        topRow.addView(leftCol, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
-        val bodyRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val rightCol = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.END
         }
-        val left = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        left.addView(titleView)
-        left.addView(subtitleView)
-        bodyRow.addView(left, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        bodyRow.addView(percentView)
-        root.addView(
-            bodyRow,
-            LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(2)
-            },
-        )
+        rightCol.addView(percentView)
+        rightCol.addView(detailView, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(2)
+            gravity = Gravity.END
+        })
+        topRow.addView(rightCol)
+        root.addView(topRow, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
-        // 弹性空白，把轨道压到卡片底部
-        root.addView(View(context), LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-
-        trackView.setCornerRadius(dp(4).toFloat())
+        // 进度条
         root.addView(
             trackView,
-            LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(8)).apply {
-                topMargin = dp(6)
-            },
+            LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(10)).apply { topMargin = dp(12) },
         )
 
-        addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        // 底部：左侧提示 / 右侧“实时”
+        val bottomRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        bottomRow.addView(hintView, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        bottomRow.addView(realtimeView)
+        root.addView(bottomRow, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(8)
+        })
+
+        addView(root, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         applyPreset(preset)
     }
 
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // 强制一个足够的高度，避免宿主给的高度过小导致内容裁切
-        val mode = MeasureSpec.getMode(heightMeasureSpec)
-        val size = MeasureSpec.getSize(heightMeasureSpec)
-        val target = if (mode == MeasureSpec.EXACTLY) maxOf(size, MIN_HEIGHT_DP) else MIN_HEIGHT_DP
-        super.onMeasure(
-            widthMeasureSpec,
-            MeasureSpec.makeMeasureSpec(dp(target), MeasureSpec.EXACTLY),
-        )
-    }
-
     private fun applyPreset(value: FluidPreset) {
-        trackView.setAccentColor(Color.parseColor(value.accentA))
-    }
-
-    private fun metaText() = TextView(context).apply {
-        setTextColor(onSurfaceVariantColor())
-        textSize = 8f
-        includeFontPadding = false
+        val (start, end, accent) = when (value) {
+            FluidPreset.MODEL_TRAINING -> Triple("#38BDF8", "#3B82F6", "#2563EB")
+            FluidPreset.AGENT_MIGRATION -> Triple("#6366F1", "#8B5CF6", "#4F46E5")
+            FluidPreset.VISUAL_TRAINING -> Triple("#F97316", "#EF4444", "#DC2626")
+        }
+        trackView.setGradient(Color.parseColor(start), Color.parseColor(end))
+        percentView.setTextColor(Color.parseColor(accent))
     }
 
     fun setProgress(value: Int) {
         trackView.setProgress(value)
     }
 
+    /**
+     * @param en 英文标签；@param zh 中文标题；@param detail 右侧明细；
+     * @param bottomHint 底部左侧提示；@param percent 百分比文本；@param warning 是否以警示样式展示提示。
+     */
     fun setMetric(
-        tag: CharSequence?,
-        hint: CharSequence?,
-        title: CharSequence?,
-        subtitle: CharSequence?,
+        en: CharSequence?,
+        zh: CharSequence?,
+        detail: CharSequence?,
+        bottomHint: CharSequence?,
         percent: CharSequence?,
+        warning: Boolean = false,
     ) {
-        tagView.text = tag
-        hintView.text = hint
-        titleView.text = title
-        subtitleView.text = subtitle
+        enView.text = en
+        zhView.text = zh
+        detailView.text = detail
         percentView.text = percent
+        hintView.text = bottomHint
+        if (warning) {
+            hintView.setTextColor(Color.parseColor("#DC2626"))
+            hintView.typeface = Typeface.DEFAULT_BOLD
+            hintView.setPadding(dp(6), dp(2), dp(6), dp(2))
+            hintView.background = GradientDrawable().apply {
+                cornerRadius = dp(6).toFloat()
+                setColor(Color.parseColor("#FEF2F2"))
+            }
+        } else {
+            hintView.setTextColor(Color.parseColor("#94A3B8"))
+            hintView.typeface = Typeface.DEFAULT
+            hintView.setPadding(0, 0, 0, 0)
+            hintView.background = null
+        }
     }
 
     fun pauseRendering() = Unit
 
     fun resumeRendering() = Unit
 
-    private fun onSurfaceColor(): Int =
-        MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
-
-    private fun onSurfaceVariantColor(): Int =
-        MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant)
-
-    private fun primaryColor(): Int =
-        MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
-
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
-
-    private companion object {
-        const val MIN_HEIGHT_DP = 84
-    }
 }

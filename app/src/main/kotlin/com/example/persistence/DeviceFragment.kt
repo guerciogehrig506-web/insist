@@ -329,25 +329,36 @@ class DeviceFragment : Fragment() {
         val batteryState = battery?.let {
             if (it.charging) getString(R.string.charging_state) else getString(R.string.discharging_state)
         } ?: getString(R.string.unknown_value)
+        val batteryWarning = batteryPercent <= 15
         binding.batteryProgress.setMetric(
-            "POWER / BATTERY", "REAL-TIME",
-            getString(R.string.realtime_battery), batteryState, "$batteryPercent%",
+            "POWER / BATTERY",
+            getString(R.string.realtime_battery),
+            batteryState,
+            if (batteryWarning) "电量偏低，建议充电" else "剩余 $batteryPercent%",
+            "$batteryPercent%",
+            batteryWarning,
         )
         bindProgress(binding.batteryProgress, batteryPercent, startDelay = 0L)
 
+        val memoryFree = (memory.total - memory.used).coerceAtLeast(0L)
         binding.memoryProgress.setMetric(
-            "MEMORY / RAM", "REAL-TIME",
+            "MEMORY / RAM",
             getString(R.string.label_memory),
             "${formatBytes(memory.used)} / ${formatBytes(memory.total)}",
+            "可用 ${formatBytes(memoryFree)}",
             "${memory.percent}%",
         )
         bindProgress(binding.memoryProgress, memory.percent, startDelay = 110L)
 
+        val storageFree = (storage.total - storage.used).coerceAtLeast(0L)
+        val storageWarning = storage.percent >= 90
         binding.storageProgress.setMetric(
-            "STORAGE / DISK", "REAL-TIME",
+            "STORAGE / DISK",
             getString(R.string.label_storage),
             "${formatBytes(storage.used)} / ${formatBytes(storage.total)}",
+            if (storageWarning) "空间不足 · 仅剩 ${formatBytes(storageFree)}" else "剩余 ${formatBytes(storageFree)}",
             "${storage.percent}%",
+            storageWarning,
         )
         bindProgress(binding.storageProgress, storage.percent, startDelay = 220L)
         progressRevealed = true
