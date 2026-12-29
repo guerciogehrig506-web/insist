@@ -13,8 +13,8 @@ android {
         applicationId 'com.example.persistence'
         minSdk 33
         targetSdk 34
-        versionCode 60
-        versionName '3.4.6'
+        versionCode 61
+        versionName '3.4.7'
 
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
