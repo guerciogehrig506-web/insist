@@ -24,6 +24,14 @@ import com.example.persistence.databinding.ActivityMarqueeBinding
 import com.example.persistence.databinding.DialogColorPickerBinding
 import com.google.android.material.color.MaterialColors
 
+/**
+ * 跑马灯设置页。
+ *
+ * 颜色预设共四种：白 / 黄 / 主题色 / 自定义，控件 id 统一使用 `color` 前缀
+ * （`colorGroup`、`colorWhite`、`colorYellow`、`colorTheme`、`colorCustom`），
+ * 与 activity_marquee.xml 一一对应。若代码里出现 `bgColor*` 这类旧命名，
+ * 说明本地文件与布局版本不一致，需要整仓同步。
+ */
 class MarqueeActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMarqueeBinding
