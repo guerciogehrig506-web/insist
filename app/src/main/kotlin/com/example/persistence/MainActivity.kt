@@ -21,6 +21,7 @@ import androidx.core.view.doOnNextLayout
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.example.persistence.databinding.ActivityMainBinding
@@ -183,6 +184,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var navItems: List<Pair<Int, String>>
     private var lastSelectedNav: Int = -1
+    private var pageTransitionEnabled = false
 
     private fun setupNavigation(savedInstanceState: Bundle?) {
         navItems = listOf(
@@ -216,9 +218,11 @@ class MainActivity : AppCompatActivity() {
                 override fun onPageScrollStateChanged(state: Int) {
                     // 滚动压缩：翻页拖拽 / 惯性滚动时导航条轻微收缩下沉，停稳后弹簧回弹
                     setNavCompressed(state != ViewPager2.SCROLL_STATE_IDLE)
+                    if (state == ViewPager2.SCROLL_STATE_IDLE) resetPageTransforms()
                 }
             })
         }
+        applyPageTransition()
         val capsuleItems = listOf(
             Triple(R.id.nav_today, R.drawable.ic_today, R.string.nav_today),
             Triple(R.id.nav_records, R.drawable.ic_notes, R.string.nav_records),
@@ -242,6 +246,39 @@ class MainActivity : AppCompatActivity() {
         // 落定选中态，避免重复调用 setSelected 及多启动一次展开动画。
         lastSelectedNav = selectedId
         selectTab(selectedId, smoothScroll = false)
+    }
+
+    /**
+     * 翻页过渡：当前页从 0.92 倍缩放淡入到 1，离开的页面同步缩小淡出，
+     * 让六个主界面之间的切换有一点纵深，而不是生硬地平移。
+     * 系统「移除动画」开启时不接管，回落到默认的整页平移。
+     */
+    private fun applyPageTransition() {
+        if (Motion.reducedMotion(this)) return
+        pageTransitionEnabled = true
+        binding.fragmentContainer.setPageTransformer { page, position ->
+            val distance = kotlin.math.abs(position.coerceIn(-1f, 1f))
+            val scale = 1f - PAGE_SCALE_DROP * distance
+            page.scaleX = scale
+            page.scaleY = scale
+            page.alpha = 1f - PAGE_ALPHA_DROP * distance
+        }
+    }
+
+    /**
+     * ViewPager2 的 PageTransformer 只在滚动过程中回调，`setCurrentItem(…, false)`
+     * 这类「瞬移」不会触发，页面可能残留在上一帧的缩小/半透明状态。
+     * 因此在不带平滑滚动的跳转后、以及滚动停稳时，把页面状态复位一次。
+     */
+    private fun resetPageTransforms() {
+        if (!pageTransitionEnabled) return
+        val recycler = binding.fragmentContainer.getChildAt(0) as? RecyclerView ?: return
+        for (i in 0 until recycler.childCount) {
+            val page = recycler.getChildAt(i)
+            page.alpha = 1f
+            page.scaleX = 1f
+            page.scaleY = 1f
+        }
     }
 
     /** 滚动压缩：翻页过程中对悬浮胶囊导航做轻微缩放 / 下沉，停稳后回弹。 */
@@ -298,6 +335,7 @@ class MainActivity : AppCompatActivity() {
             renderSelection(itemId)
         } else {
             binding.fragmentContainer.setCurrentItem(position, smoothScroll)
+            if (!smoothScroll) binding.fragmentContainer.post { resetPageTransforms() }
         }
     }
 
@@ -320,5 +358,7 @@ class MainActivity : AppCompatActivity() {
         const val ACTION_NEW_MEMO = "com.example.persistence.action.NEW_MEMO"
         const val SPLASH_DURATION_MS = 2000L
         const val SPLASH_FADE_DURATION_MS = 380L
+        const val PAGE_SCALE_DROP = 0.08f
+        const val PAGE_ALPHA_DROP = 0.3f
     }
 }

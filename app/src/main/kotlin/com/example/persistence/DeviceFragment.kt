@@ -1,5 +1,6 @@
 package com.example.persistence
 
+import android.animation.ValueAnimator
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -37,6 +38,11 @@ class DeviceFragment : Fragment() {
     private val realtimeValues = mutableMapOf<RealtimeKey, TextView>()
     private val rootValues = mutableMapOf<RootKey, TextView>()
     private var progressRevealed = false
+
+    /** 顶部统计数字的当前显示值，用于「从旧值滚动到新值」而不是直接替换文字。 */
+    private val headerValues = mutableMapOf<TextView, Int>()
+    private val headerAnimators = mutableMapOf<TextView, ValueAnimator>()
+    private var warningPulsed = false
 
     private val refreshRunnable = object : Runnable {
         override fun run() {
@@ -142,7 +148,11 @@ class DeviceFragment : Fragment() {
         super.onDestroyView()
         refreshHandler.removeCallbacks(refreshRunnable)
         realtimeValues.clear()
+        headerAnimators.values.forEach { it.cancel() }
+        headerAnimators.clear()
+        headerValues.clear()
         progressRevealed = false
+        warningPulsed = false
         _binding = null
     }
 
@@ -361,11 +371,97 @@ class DeviceFragment : Fragment() {
             storageWarning,
         )
         bindProgress(binding.storageProgress, storage.percent, startDelay = 220L)
-        progressRevealed = true
+        if (!progressRevealed) {
+            playBarsEntrance()
+            progressRevealed = true
+            // 阈值提醒：异常项轻微「呼吸」一次，把注意力引导过去（每个视图生命周期只播一次，
+            // 且延后到入场动画结束后，避免和淡入抢同一个 ViewPropertyAnimator）
+            if (!warningPulsed) {
+                warningPulsed = true
+                listOfNotNull(
+                    if (batteryWarning) binding.batteryProgress else null,
+                    if (storageWarning) binding.storageProgress else null,
+                ).forEachIndexed { index, bar ->
+                    bar.postDelayed(
+                        { if (_binding != null) pulseCard(bar) },
+                        PULSE_DELAY_MS + index * PULSE_STAGGER_MS,
+                    )
+                }
+            }
+        }
 
-        binding.headerBattery.text = battery?.let { "${it.percent}%" } ?: getString(R.string.unknown_value)
-        binding.headerMemory.text = "${memory.percent}%"
-        binding.headerStorage.text = "${storage.percent}%"
+        battery?.let { animateHeaderValue(binding.headerBattery, it.percent) }
+            ?: run {
+                headerAnimators.remove(binding.headerBattery)?.cancel()
+                binding.headerBattery.text = getString(R.string.unknown_value)
+            }
+        animateHeaderValue(binding.headerMemory, memory.percent)
+        animateHeaderValue(binding.headerStorage, storage.percent)
+    }
+
+    /**
+     * 顶部统计数字滚动：首次从 0 起跳，之后从旧值平滑过渡到新值，
+     * 电量 / 内存 / 存储的定时刷新不再是生硬的文字替换。
+     */
+    private fun animateHeaderValue(view: TextView, target: Int) {
+        val from = headerValues[view] ?: 0
+        headerAnimators.remove(view)?.cancel()
+        if (from == target || Motion.reducedMotion(requireContext())) {
+            headerValues[view] = target
+            view.text = "$target%"
+            return
+        }
+        val animator = ValueAnimator.ofInt(from, target).apply {
+            duration = COUNT_UP_DURATION_MS
+            interpolator = Motion.Standard
+            addUpdateListener {
+                val value = it.animatedValue as Int
+                headerValues[view] = value
+                view.text = "$value%"
+            }
+        }
+        headerAnimators[view] = animator
+        animator.start()
+    }
+
+    /** 三张流体进度卡错峰入场：淡入 + 轻微上移，与进度条生长的节奏对齐。 */
+    private fun playBarsEntrance() {
+        if (Motion.reducedMotion(requireContext())) return
+        val offset = ENTRANCE_OFFSET_DP * resources.displayMetrics.density
+        listOf(binding.batteryProgress, binding.memoryProgress, binding.storageProgress)
+            .forEachIndexed { index, bar ->
+                bar.animate().cancel()
+                bar.alpha = 0f
+                bar.translationY = offset
+                bar.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(index * ENTRANCE_STAGGER_MS)
+                    .setDuration(Motion.ENTRANCE)
+                    .setInterpolator(Motion.Standard)
+                    .start()
+            }
+    }
+
+    /** 异常项放大一点点再回弹，作为「需要留意」的轻提示。 */
+    private fun pulseCard(view: View) {
+        if (Motion.reducedMotion(requireContext())) return
+        view.animate().cancel()
+        view.animate()
+            .scaleX(PULSE_SCALE)
+            .scaleY(PULSE_SCALE)
+            .setDuration(Motion.BASE)
+            .setInterpolator(Motion.Standard)
+            .withEndAction {
+                if (_binding == null) return@withEndAction
+                view.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(Motion.SLOW)
+                    .setInterpolator(Motion.Spring)
+                    .start()
+            }
+            .start()
     }
 
     /**
@@ -565,5 +661,11 @@ class DeviceFragment : Fragment() {
         const val COLLAPSE_DISTANCE_DP = 72f
         const val TITLE_SHRINK = 0.38f
         const val COLLAPSED_BAR_FADE_START = 0.45f
+        const val COUNT_UP_DURATION_MS = 560L
+        const val ENTRANCE_STAGGER_MS = 70L
+        const val ENTRANCE_OFFSET_DP = 10f
+        const val PULSE_SCALE = 1.015f
+        const val PULSE_DELAY_MS = 700L
+        const val PULSE_STAGGER_MS = 120L
     }
 }

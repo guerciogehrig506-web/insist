@@ -23,6 +23,7 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -70,6 +71,7 @@ class RecordFragment : Fragment() {
     private var checklists = mutableListOf<ChecklistItem>()
 
     private var memoQuery = ""
+    private var segmentIndicatorWidth = 0
 
     private var memoEditorDialog: Dialog? = null
     private var memoEditorExistingId: String? = null
@@ -152,6 +154,12 @@ class RecordFragment : Fragment() {
     }
 
     private fun setupSegments() {
+        // 尺寸变化（首次布局、旋转、字体缩放）时直接把指示条归位，不播放滑动
+        binding.recordSegmentHost.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+            if (r - l != oldR - oldL || b - t != oldB - oldT) {
+                syncSegmentIndicator(animate = false)
+            }
+        }
         binding.recordSegmentGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             val target = when (checkedId) {
@@ -160,20 +168,67 @@ class RecordFragment : Fragment() {
                 else -> binding.calendarSection
             }
             showSection(target)
+            syncSegmentIndicator(animate = true)
+        }
+        binding.recordSegmentGroup.post { syncSegmentIndicator(animate = false) }
+    }
+
+    /**
+     * 把分段指示条滑到当前选中项。
+     *
+     * 三段等权重分布，因此指示条宽度可直接按「可用宽度 / 分段数」计算，
+     * 不需要逐帧读取按钮位置，也就不会有测量抖动。
+     */
+    private fun syncSegmentIndicator(animate: Boolean) {
+        if (_binding == null) return
+        val host = binding.recordSegmentHost
+        val indicator = binding.recordSegmentIndicator
+        val available = host.width - host.paddingStart - host.paddingEnd
+        if (available <= 0) return
+        val width = available / SEGMENT_COUNT
+        if (width != segmentIndicatorWidth) {
+            segmentIndicatorWidth = width
+            val params = indicator.layoutParams as FrameLayout.LayoutParams
+            params.width = width
+            indicator.layoutParams = params
+        }
+        val index = when (binding.recordSegmentGroup.checkedButtonId) {
+            R.id.segmentCalendar -> 1
+            R.id.segmentChecklist -> 2
+            else -> 0
+        }
+        val target = index * width.toFloat()
+        indicator.animate().cancel()
+        if (animate && !Motion.reducedMotion(requireContext())) {
+            indicator.animate()
+                .translationX(target)
+                .setDuration(Motion.SLOW)
+                .setInterpolator(Motion.Spring)
+                .start()
+        } else {
+            indicator.translationX = target
         }
     }
 
-    /** 分段切换时淡入淡出，避免生硬跳转。 */
+    /** 分段切换时淡入 + 轻微上移，避免内容生硬跳转。 */
     private fun showSection(target: View) {
         val sections = listOf(binding.memoSection, binding.calendarSection, binding.checklistSection)
+        val offset = 10f * resources.displayMetrics.density
+        val animate = !Motion.reducedMotion(requireContext())
         sections.forEach { section ->
             section.animate().cancel()
             if (section === target) {
                 if (section.visibility != View.VISIBLE) {
                     section.alpha = 0f
                     section.visibility = View.VISIBLE
+                    if (animate) section.translationY = offset
                 }
-                section.animate().alpha(1f).setDuration(200L).start()
+                section.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(Motion.BASE)
+                    .setInterpolator(Motion.Standard)
+                    .start()
             } else {
                 section.visibility = View.GONE
             }
@@ -217,12 +272,14 @@ class RecordFragment : Fragment() {
             moveSelectionIntoMonth()
             renderCalendar()
             renderSchedules()
+            playCalendarShift(-1)
         }
         binding.calendarNextMonth.setOnClickListener {
             calendarMonth.add(Calendar.MONTH, 1)
             moveSelectionIntoMonth()
             renderCalendar()
             renderSchedules()
+            playCalendarShift(1)
         }
         binding.calendarTodayButton.setOnClickListener {
             val now = Calendar.getInstance()
@@ -250,6 +307,21 @@ class RecordFragment : Fragment() {
                 calendarMonth.get(Calendar.MONTH) + 1,
             )
         }
+    }
+
+    /** 月份切换：网格从切换方向轻轻滑入并淡入，强化「翻了一页」的感觉。 */
+    private fun playCalendarShift(direction: Int) {
+        if (Motion.reducedMotion(requireContext())) return
+        val grid = binding.calendarGrid
+        grid.animate().cancel()
+        grid.alpha = 0.35f
+        grid.translationX = 16f * resources.displayMetrics.density * direction
+        grid.animate()
+            .alpha(1f)
+            .translationX(0f)
+            .setDuration(Motion.BASE)
+            .setInterpolator(Motion.Standard)
+            .start()
     }
 
     private fun renderCalendar() {
@@ -1485,5 +1557,6 @@ class RecordFragment : Fragment() {
     private companion object {
         const val STATE_MEMO_EDITOR_OPEN = "memo_editor_open"
         const val STATE_MEMO_EDITOR_ID = "memo_editor_id"
+        const val SEGMENT_COUNT = 3
     }
 }

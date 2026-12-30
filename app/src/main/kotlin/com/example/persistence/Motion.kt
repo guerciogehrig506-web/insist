@@ -1,0 +1,46 @@
+package com.example.persistence
+
+import android.content.Context
+import android.provider.Settings
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.Interpolator
+import android.view.animation.OvershootInterpolator
+
+/**
+ * 全 App 动效 Token。
+ *
+ * 把时长与缓动集中到一处，翻页、分段切换、卡片入场、数字滚动等场景节奏一致，
+ * 整体观感更「成套」而不是各写各的。同时提供「系统关闭动画」检测：当用户在
+ * 无障碍设置里把动画缩放调成 0 时，装饰性动效应直接跳过，只保留必要反馈。
+ */
+object Motion {
+    /** 轻量反馈：按压、颜色过渡 */
+    const val FAST = 140L
+
+    /** 常规过渡：淡入淡出、位移动画 */
+    const val BASE = 220L
+
+    /** 较大的层级变化：分段指示器滑动、回弹 */
+    const val SLOW = 320L
+
+    /** 入场编排（淡入 + 上移）的总时长 */
+    const val ENTRANCE = 420L
+
+    /** 标准缓动：起步快、收尾稳，适合绝大多数「进入」类动画 */
+    val Standard: Interpolator = DecelerateInterpolator()
+
+    /** 回弹缓动：用于指示器、缩放收尾，多一点弹性但不夸张 */
+    val Spring: Interpolator = OvershootInterpolator(1.15f)
+
+    /** 系统「动画时长缩放」为 0 时，视为用户要求减少动画。 */
+    fun reducedMotion(context: Context): Boolean {
+        val scale = runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        }.getOrDefault(1f)
+        return scale == 0f
+    }
+}

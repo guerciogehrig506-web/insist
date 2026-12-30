@@ -4,10 +4,12 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Paint.ANTI_ALIAS_FLAG
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.util.AttributeSet
@@ -270,9 +272,19 @@ class CapsuleNavView @JvmOverloads constructor(
             val bottom = height - vPad
             val radius = (bottom - top) / 2f
             capsuleRect.set(x + inset, top, x + w - inset, bottom)
-            capsulePaint.color = colorPrimaryContainer
+            // 容器色 → 略微加深的同族色：比纯色填充多一点层次，同时保证文字对比度
+            capsulePaint.shader = LinearGradient(
+                capsuleRect.left,
+                capsuleRect.top,
+                capsuleRect.right,
+                capsuleRect.bottom,
+                colorPrimaryContainer,
+                blendColor(colorPrimaryContainer, colorOnPrimaryContainer, 0.16f),
+                Shader.TileMode.CLAMP,
+            )
             capsulePaint.alpha = (f * 255).toInt().coerceIn(0, 255)
             canvas.drawRoundRect(capsuleRect, radius, radius, capsulePaint)
+            capsulePaint.shader = null
             capsulePaint.alpha = 255
         }
 

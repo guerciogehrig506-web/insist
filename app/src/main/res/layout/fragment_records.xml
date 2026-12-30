@@ -32,42 +32,59 @@
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/recordSegmentGroup"
+        <!-- 分段控件：由独立指示条承载选中态，切换时弹簧滑动过去，而不是瞬间换色 -->
+        <FrameLayout
+            android:id="@+id/recordSegmentHost"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:background="@drawable/bg_segmented_track"
-            android:padding="3dp"
-            app:checkedButton="@id/segmentMemos"
-            app:selectionRequired="true"
-            app:singleSelection="true">
+            android:padding="3dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/segmentMemos"
-                style="@style/Widget.App.Button.Segment"
+            <View
+                android:id="@+id/recordSegmentIndicator"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
-                android:layout_weight="1"
-                android:text="@string/segment_memos" />
+                android:background="@drawable/bg_segment_indicator" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/segmentCalendar"
-                style="@style/Widget.App.Button.Segment"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:text="@string/segment_calendar" />
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/recordSegmentGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:checkedButton="@id/segmentMemos"
+                app:selectionRequired="true"
+                app:singleSelection="true">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/segmentChecklist"
-                style="@style/Widget.App.Button.Segment"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:text="@string/segment_checklist" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/segmentMemos"
+                    style="@style/Widget.App.Button.Segment"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:text="@string/segment_memos"
+                    app:backgroundTint="@android:color/transparent" />
 
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/segmentCalendar"
+                    style="@style/Widget.App.Button.Segment"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:text="@string/segment_calendar"
+                    app:backgroundTint="@android:color/transparent" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/segmentChecklist"
+                    style="@style/Widget.App.Button.Segment"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:text="@string/segment_checklist"
+                    app:backgroundTint="@android:color/transparent" />
+
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        </FrameLayout>
 
         <!-- 备忘录 -->
         <LinearLayout
