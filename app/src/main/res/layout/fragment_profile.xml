@@ -51,8 +51,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/profile_subtitle"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textAppearance="@style/TextAppearance.App.PageSubtitle" />
 
         <!-- 居中头像 + 资料卡 -->
         <FrameLayout
@@ -151,9 +150,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFeatureSettings="tnum"
-                                android:textAppearance="?attr/textAppearanceTitleMedium"
-                                android:textColor="?attr/colorOnSurface"
-                                android:textStyle="bold"
+                                android:textAppearance="@style/TextAppearance.App.SectionTitle"
                                 tools:text="0" />
 
                             <TextView
@@ -178,9 +175,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFeatureSettings="tnum"
-                                android:textAppearance="?attr/textAppearanceTitleMedium"
-                                android:textColor="?attr/colorOnSurface"
-                                android:textStyle="bold"
+                                android:textAppearance="@style/TextAppearance.App.SectionTitle"
                                 tools:text="0" />
 
                             <TextView
@@ -211,9 +206,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:fontFeatureSettings="tnum"
-                                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                                    android:textColor="?attr/colorOnSurface"
-                                    android:textStyle="bold"
+                                    android:textAppearance="@style/TextAppearance.App.SectionTitle"
                                     tools:text="0" />
 
                                 <TextView

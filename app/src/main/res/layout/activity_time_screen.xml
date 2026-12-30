@@ -80,7 +80,7 @@
                     android:layout_height="236dp"
                     android:layout_marginTop="22dp"
                     app:cardBackgroundColor="#070B14"
-                    app:cardCornerRadius="28dp"
+                    app:cardCornerRadius="24dp"
                     app:cardElevation="0dp">
 
                     <com.example.persistence.ClockView
@@ -180,7 +180,7 @@
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
                         app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                        app:cardCornerRadius="18dp"
+                        app:cardCornerRadius="20dp"
                         app:cardElevation="0dp"
                         app:strokeColor="?attr/colorOutlineVariant"
                         app:strokeWidth="1dp">
@@ -201,7 +201,7 @@
                                     android:layout_width="34dp"
                                     android:layout_height="34dp"
                                     app:cardBackgroundColor="#070B14"
-                                    app:cardCornerRadius="17dp"
+                                    app:cardCornerRadius="20dp"
                                     app:cardElevation="0dp" />
 
                                 <com.google.android.material.card.MaterialCardView
@@ -236,7 +236,7 @@
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
                         app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                        app:cardCornerRadius="18dp"
+                        app:cardCornerRadius="20dp"
                         app:cardElevation="0dp"
                         app:strokeColor="?attr/colorOutlineVariant"
                         app:strokeWidth="1dp">
@@ -257,7 +257,7 @@
                                     android:layout_width="34dp"
                                     android:layout_height="34dp"
                                     app:cardBackgroundColor="#F2E7D0"
-                                    app:cardCornerRadius="17dp"
+                                    app:cardCornerRadius="20dp"
                                     app:cardElevation="0dp" />
 
                                 <com.google.android.material.card.MaterialCardView
@@ -292,7 +292,7 @@
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
                         app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                        app:cardCornerRadius="18dp"
+                        app:cardCornerRadius="20dp"
                         app:cardElevation="0dp"
                         app:strokeColor="?attr/colorOutlineVariant"
                         app:strokeWidth="1dp">
@@ -313,7 +313,7 @@
                                     android:layout_width="34dp"
                                     android:layout_height="34dp"
                                     app:cardBackgroundColor="#0D201A"
-                                    app:cardCornerRadius="17dp"
+                                    app:cardCornerRadius="20dp"
                                     app:cardElevation="0dp" />
 
                                 <com.google.android.material.card.MaterialCardView
@@ -355,7 +355,7 @@
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
                         app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                        app:cardCornerRadius="18dp"
+                        app:cardCornerRadius="20dp"
                         app:cardElevation="0dp"
                         app:strokeColor="?attr/colorOutlineVariant"
                         app:strokeWidth="1dp">
@@ -376,7 +376,7 @@
                                     android:layout_width="34dp"
                                     android:layout_height="34dp"
                                     app:cardBackgroundColor="#250C16"
-                                    app:cardCornerRadius="17dp"
+                                    app:cardCornerRadius="20dp"
                                     app:cardElevation="0dp" />
 
                                 <com.google.android.material.card.MaterialCardView
@@ -411,7 +411,7 @@
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
                         app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                        app:cardCornerRadius="18dp"
+                        app:cardCornerRadius="20dp"
                         app:cardElevation="0dp"
                         app:strokeColor="?attr/colorOutlineVariant"
                         app:strokeWidth="1dp">
@@ -432,7 +432,7 @@
                                     android:layout_width="34dp"
                                     android:layout_height="34dp"
                                     app:cardBackgroundColor="#030307"
-                                    app:cardCornerRadius="17dp"
+                                    app:cardCornerRadius="20dp"
                                     app:cardElevation="0dp" />
 
                                 <com.google.android.material.card.MaterialCardView
@@ -467,7 +467,7 @@
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
                         app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                        app:cardCornerRadius="18dp"
+                        app:cardCornerRadius="20dp"
                         app:cardElevation="0dp"
                         app:strokeColor="?attr/colorOutlineVariant"
                         app:strokeWidth="1dp">
@@ -488,7 +488,7 @@
                                     android:layout_width="34dp"
                                     android:layout_height="34dp"
                                     app:cardBackgroundColor="#171006"
-                                    app:cardCornerRadius="17dp"
+                                    app:cardCornerRadius="20dp"
                                     app:cardElevation="0dp" />
 
                                 <com.google.android.material.card.MaterialCardView

@@ -104,6 +104,21 @@
     <item name="cardCornerRadius">20dp</item>
   </style>
 
+  <!-- 排版 token：页面标题 / 副标题 / 区块标题 / 说明文字 -->
+  <style name="TextAppearance.App.PageTitle" parent="TextAppearance.Material3.HeadlineLarge">
+    <item name="android:textStyle">bold</item>
+    <item name="android:letterSpacing">-0.01</item>
+  </style>
+  <style name="TextAppearance.App.PageSubtitle" parent="TextAppearance.Material3.BodyMedium">
+    <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+  </style>
+  <style name="TextAppearance.App.SectionTitle" parent="TextAppearance.Material3.TitleMedium">
+    <item name="android:textStyle">bold</item>
+  </style>
+  <style name="TextAppearance.App.Caption" parent="TextAppearance.Material3.LabelSmall">
+    <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+  </style>
+
   <!-- 弹窗内选择按钮：选中态为主题色柔填充，不再使用硬边框。
        背景色选择器复用分段控件已有的 @color/segmented_button_bg（未选中透明、
        选中浅色块），不再单独依赖 res/color 下的 toggle_soft_bg 文件。 -->

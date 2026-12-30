@@ -20,17 +20,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/records_title"
-            android:textAppearance="?attr/textAppearanceHeadlineLarge"
-            android:textColor="?attr/colorOnSurface"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.App.PageTitle" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/records_subtitle"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textAppearance="@style/TextAppearance.App.PageSubtitle" />
 
         <!-- 分段控件：由独立指示条承载选中态，切换时弹簧滑动过去，而不是瞬间换色 -->
         <FrameLayout
@@ -169,8 +166,7 @@
                 android:drawableTint="?attr/colorOnSurfaceVariant"
                 android:gravity="center"
                 android:text="@string/memo_empty"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:textAppearance="@style/TextAppearance.App.PageSubtitle" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/memoListCard"
@@ -243,9 +239,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:textAppearance="?attr/textAppearanceTitleMedium"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textStyle="bold"
+                            android:textAppearance="@style/TextAppearance.App.SectionTitle"
                             tools:text="2026年12月" />
 
                         <ImageView
@@ -335,9 +329,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/schedule_section_title"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.SectionTitle" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/addScheduleButton"
@@ -370,8 +362,7 @@
                 android:gravity="center"
                 android:padding="20dp"
                 android:text="@string/schedule_empty"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:textAppearance="@style/TextAppearance.App.PageSubtitle" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/scheduleCard"
@@ -408,9 +399,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/countdown_section_title"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.SectionTitle" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/addCountdownButton"
@@ -434,8 +423,7 @@
                 android:gravity="center"
                 android:padding="20dp"
                 android:text="@string/countdown_empty"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:textAppearance="@style/TextAppearance.App.PageSubtitle" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/countdownCard"
@@ -482,9 +470,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/checklist_section_title"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.App.SectionTitle" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/checklistClearButton"
@@ -544,8 +530,7 @@
                 android:gravity="center"
                 android:padding="20dp"
                 android:text="@string/checklist_empty"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:textAppearance="@style/TextAppearance.App.PageSubtitle" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/checklistCard"

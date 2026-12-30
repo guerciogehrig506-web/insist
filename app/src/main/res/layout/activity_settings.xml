@@ -150,7 +150,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             app:cardBackgroundColor="?attr/colorSurface"
-                            app:cardCornerRadius="18dp"
+                            app:cardCornerRadius="20dp"
                             app:cardElevation="0dp"
                             app:strokeColor="?attr/colorOutlineVariant"
                             app:strokeWidth="1dp">
@@ -206,7 +206,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             app:cardBackgroundColor="?attr/colorSurface"
-                            app:cardCornerRadius="18dp"
+                            app:cardCornerRadius="20dp"
                             app:cardElevation="0dp"
                             app:strokeColor="?attr/colorOutlineVariant"
                             app:strokeWidth="1dp">
@@ -466,7 +466,7 @@
                                 android:layout_width="42dp"
                                 android:layout_height="42dp"
                                 app:cardBackgroundColor="?attr/colorPrimaryContainer"
-                                app:cardCornerRadius="21dp"
+                                app:cardCornerRadius="20dp"
                                 app:cardElevation="0dp">
 
                                 <ImageView
@@ -532,7 +532,7 @@
                                 android:layout_width="42dp"
                                 android:layout_height="42dp"
                                 app:cardBackgroundColor="?attr/colorPrimaryContainer"
-                                app:cardCornerRadius="21dp"
+                                app:cardCornerRadius="20dp"
                                 app:cardElevation="0dp">
 
                                 <ImageView
@@ -599,7 +599,7 @@
                                 android:layout_width="42dp"
                                 android:layout_height="42dp"
                                 app:cardBackgroundColor="?attr/colorPrimaryContainer"
-                                app:cardCornerRadius="21dp"
+                                app:cardCornerRadius="20dp"
                                 app:cardElevation="0dp">
 
                                 <ImageView
@@ -684,7 +684,7 @@
                                 android:layout_width="42dp"
                                 android:layout_height="42dp"
                                 app:cardBackgroundColor="?attr/colorPrimaryContainer"
-                                app:cardCornerRadius="21dp"
+                                app:cardCornerRadius="20dp"
                                 app:cardElevation="0dp">
 
                                 <ImageView
