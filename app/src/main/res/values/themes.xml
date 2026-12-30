@@ -79,14 +79,16 @@
     <item name="android:insetRight">0dp</item>
   </style>
 
-  <!-- 弹窗内选择按钮：选中态为主题色柔填充，不再使用硬边框 -->
+  <!-- 弹窗内选择按钮：选中态为主题色柔填充，不再使用硬边框。
+       选中态背景由 Segment 样式统一提供，这里不再单独引用颜色选择器文件，
+       避免构建时因缺少 res/color 下的独立资源而链接失败。 -->
   <style name="Widget.App.Button.Toggle.Soft" parent="Widget.Material3.Button">
     <item name="android:textSize">14sp</item>
     <item name="android:minWidth">0dp</item>
     <item name="android:insetTop">0dp</item>
     <item name="android:insetBottom">0dp</item>
     <item name="android:textColor">@color/toggle_soft_text</item>
-    <item name="backgroundTint">@color/toggle_soft_bg</item>
+    <item name="backgroundTint">@color/segmented_button_bg</item>
     <item name="strokeWidth">0dp</item>
     <item name="cornerRadius">16dp</item>
   </style>
