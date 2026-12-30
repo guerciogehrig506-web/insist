@@ -2,6 +2,8 @@ package com.example.persistence
 
 import android.content.Context
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.Interpolator
 import android.view.animation.OvershootInterpolator
@@ -43,4 +45,52 @@ object Motion {
         }.getOrDefault(1f)
         return scale == 0f
     }
+}
+
+/**
+ * 列表入场编排：只对「本轮新出现」的条目播放淡入 + 上移。
+ *
+ * 容器里的行需要把稳定 id 写进 `tag`，这样重复刷新（勾选、搜索）时已存在的行不会重播，
+ * 只有真正新增的行才会有入场动作。
+ */
+fun ViewGroup.playListEntrance(
+    seenIds: MutableSet<String>,
+    stepMs: Long = 55L,
+    maxSteps: Int = 8,
+) {
+    if (Motion.reducedMotion(context)) return
+    val offset = 8f * resources.displayMetrics.density
+    var order = 0
+    for (i in 0 until childCount) {
+        val row = getChildAt(i)
+        val id = row.tag as? String ?: continue
+        if (!seenIds.add(id)) continue
+        row.animate().cancel()
+        row.alpha = 0f
+        row.translationY = offset
+        row.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setStartDelay(order.coerceAtMost(maxSteps - 1) * stepMs)
+            .setDuration(Motion.ENTRANCE)
+            .setInterpolator(Motion.Standard)
+            .start()
+        order++
+    }
+}
+
+/** 整页内容入场：淡入 + 轻微上移，用于没有列表的页面或首屏区块。 */
+fun View.playPageEntrance(delayMs: Long = 0L) {
+    if (Motion.reducedMotion(context)) return
+    val offset = 8f * resources.displayMetrics.density
+    animate().cancel()
+    alpha = 0f
+    translationY = offset
+    animate()
+        .alpha(1f)
+        .translationY(0f)
+        .setStartDelay(delayMs)
+        .setDuration(Motion.BASE)
+        .setInterpolator(Motion.Standard)
+        .start()
 }

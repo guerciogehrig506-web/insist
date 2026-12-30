@@ -14,6 +14,7 @@ import android.text.InputType
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -72,6 +73,9 @@ class RecordFragment : Fragment() {
 
     private var memoQuery = ""
     private var segmentIndicatorWidth = 0
+
+    /** 已播放过入场的行 id：切换分段或刷新时只有新增行才做入场动画。 */
+    private val seenRowIds = mutableSetOf<String>()
 
     private var memoEditorDialog: Dialog? = null
     private var memoEditorExistingId: String? = null
@@ -142,6 +146,8 @@ class RecordFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (_binding == null) return
+        // 重新载入后让各分组重做一次轻量入场
+        seenRowIds.clear()
         memos = recordStore.loadMemos()
         schedules = calendarStore.loadSchedules()
         countdowns = calendarStore.loadCountdowns()
@@ -169,6 +175,7 @@ class RecordFragment : Fragment() {
             }
             showSection(target)
             syncSegmentIndicator(animate = true)
+            binding.recordSegmentGroup.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
         binding.recordSegmentGroup.post { syncSegmentIndicator(animate = false) }
     }
@@ -492,6 +499,7 @@ class RecordFragment : Fragment() {
         binding.scheduleCard.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
         binding.scheduleContainer.removeAllViews()
         items.forEach { binding.scheduleContainer.addView(scheduleRow(it)) }
+        binding.scheduleContainer.playListEntrance(seenRowIds)
     }
 
     private fun scheduleRow(item: ScheduleItem): View {
@@ -539,6 +547,7 @@ class RecordFragment : Fragment() {
             })
         }
         row.addView(texts)
+        row.tag = "schedule:${item.id}"
         row.contentDescription = item.title
         row.setOnClickListener { showScheduleDialog(item) }
         row.setOnLongClickListener {
@@ -558,6 +567,7 @@ class RecordFragment : Fragment() {
         binding.countdownCard.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
         binding.countdownContainer.removeAllViews()
         items.forEach { binding.countdownContainer.addView(countdownRow(it, today)) }
+        binding.countdownContainer.playListEntrance(seenRowIds)
     }
 
     private fun countdownRow(item: CountdownItem, today: LocalDate): View {
@@ -625,6 +635,7 @@ class RecordFragment : Fragment() {
             setPadding(dp(10), 0, 0, 0)
         })
 
+        row.tag = "countdown:${item.id}"
         row.contentDescription = "${item.title}，$daysText"
         row.setOnClickListener { showCountdownDialog(item) }
         row.setOnLongClickListener {
@@ -940,6 +951,7 @@ class RecordFragment : Fragment() {
         checklists.forEach { item ->
             binding.checklistContainer.addView(checklistRow(item))
         }
+        binding.checklistContainer.playListEntrance(seenRowIds)
     }
 
     private fun checklistRow(item: ChecklistItem): View {
@@ -997,6 +1009,7 @@ class RecordFragment : Fragment() {
             true
         }
         delete.setOnClickListener { deleteChecklistItem(item) }
+        row.tag = "checklist:${item.id}"
         return row
     }
 
@@ -1358,8 +1371,10 @@ class RecordFragment : Fragment() {
             row.root.setOnClickListener { showMemoDialog(memo) }
             row.deleteMemoButton.setOnClickListener { deleteMemo(memo.id) }
             attachMemoGestures(row, memo)
+            row.root.tag = "memo:${memo.id}"
             binding.memoListContainer.addView(row.root)
         }
+        binding.memoListContainer.playListEntrance(seenRowIds)
     }
 
     private fun copyToClipboard(text: String, toastRes: Int) {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 被覆盖的页面保持不动：只让新页面淡入覆盖，避免整窗缩放时露出系统底色 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="200">
+    <alpha
+        android:fromAlpha="1.0"
+        android:toAlpha="1.0" />
+</set>

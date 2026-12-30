@@ -23,6 +23,7 @@
     <item name="colorControlHighlight">@color/ripple_highlight</item>
     <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
     <item name="dialogSurface">@color/dialog_surface_ocean</item>
+    <item name="android:windowAnimationStyle">@style/Animation.App.Activity</item>
   </style>
 
   <style name="AppTheme" parent="Base.AppTheme" />

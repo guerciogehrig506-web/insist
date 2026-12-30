@@ -13,6 +13,7 @@ import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.util.AttributeSet
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
@@ -343,6 +344,7 @@ class CapsuleNavView @JvmOverloads constructor(
                 if (pressedIndex >= 0) animatePress(pressedIndex, 1f, 180L, spring = true)
                 if (index >= 0 && index == pressedIndex) {
                     performClick()
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     onItemSelectedListener?.invoke(items[index].id)
                 }
                 pressedIndex = -1

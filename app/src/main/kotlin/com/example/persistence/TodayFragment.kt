@@ -13,6 +13,7 @@ import android.location.LocationManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -60,6 +61,9 @@ class TodayFragment : Fragment() {
     private var quickAddPending = false
     private var greetingExpanded = false
     private val selectedTaskIds = mutableSetOf<String>()
+
+    /** 已播放过入场的行 id：勾选 / 搜索引起的重排不再重复闪烁，只给新增行做动画。 */
+    private val seenRowIds = mutableSetOf<String>()
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val dateTimeFormat = SimpleDateFormat("M月d日 HH:mm", Locale.getDefault())
     private val dayKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
@@ -186,6 +190,9 @@ class TodayFragment : Fragment() {
         clockHandler.post(clockRunnable)
         bindHeader()
         bindWeather()
+        // 每次回到今日页，让当前可见的任务行重新做一次轻量入场
+        seenRowIds.clear()
+        binding.root.post { if (_binding != null) playTaskEntrance() }
     }
 
     override fun onPause() {
@@ -740,6 +747,19 @@ class TodayFragment : Fragment() {
         val percent = if (total == 0) 0 else completedTotal * 100 / total
         binding.todayProgressBar.setProgressCompat(percent, true)
         binding.progressPercent.text = "$percent%"
+        playTaskEntrance()
+    }
+
+    /** 任务列表入场：只对新增行播放淡入 + 上移，已存在的行保持静止。 */
+    private fun playTaskEntrance() {
+        if (_binding == null) return
+        listOf(
+            binding.overdueTaskList,
+            binding.todayTaskList,
+            binding.laterTaskList,
+            binding.noDateTaskList,
+            binding.completedListContainer,
+        ).forEach { it.playListEntrance(seenRowIds) }
     }
 
     private fun matchesTaskFilters(task: TaskItem): Boolean {
@@ -814,14 +834,17 @@ class TodayFragment : Fragment() {
             )
             row.checkInButton.isEnabled = !goalMet
             row.checkInButton.setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                 checkInHabit(habit.id)
             }
             row.deleteHabitButton.setOnClickListener {
                 deleteHabit(habit.id)
             }
             renderHabitHeatmap(row.habitHeatmap, habit, now, threshold, primary, track)
+            row.root.tag = "habit:${habit.id}"
             binding.habitListContainer.addView(row.root)
         }
+        binding.habitListContainer.playListEntrance(seenRowIds)
     }
 
     /** 近 28 天打卡热力图：达标实心、进行中半透明、未打卡浅底。 */
@@ -963,6 +986,7 @@ class TodayFragment : Fragment() {
 
     private fun addTaskRow(container: ViewGroup, task: TaskItem) {
         val row = ViewTaskItemBinding.inflate(layoutInflater, container, false)
+        row.root.tag = "task:${task.id}"
         row.taskCheckBox.isChecked = task.isCompleted
         row.taskCheckBox.contentDescription = getString(
             if (task.isCompleted) {
@@ -1057,7 +1081,9 @@ class TodayFragment : Fragment() {
                 renderTasks()
             }
         } else {
-            row.taskCheckBox.setOnCheckedChangeListener { _, isChecked ->
+            row.taskCheckBox.setOnCheckedChangeListener { button, isChecked ->
+                // 完成 / 取消完成给一次轻触感，配合勾选动画
+                button.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                 updateTaskStatus(task.id, isChecked)
             }
             row.deleteTaskButton.setOnClickListener {

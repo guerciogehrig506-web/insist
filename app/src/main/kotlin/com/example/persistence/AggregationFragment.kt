@@ -70,6 +70,14 @@ class AggregationFragment : Fragment() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // 页面进入：工具网格轻微上移淡入，避免整页生硬出现
+        if (_binding == null) return
+        val content = binding.root.getChildAt(0) ?: return
+        content.playPageEntrance()
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
