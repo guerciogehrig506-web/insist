@@ -78,8 +78,6 @@ class ProfileFragment : Fragment() {
         if (_binding != null) {
             loadProfile()
             updateOverviewStats()
-            // 页面进入：资料卡与统计轻微上移淡入
-            binding.profileScrollView.getChildAt(0)?.playPageEntrance()
         }
     }
 

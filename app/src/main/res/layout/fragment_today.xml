@@ -172,6 +172,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="14dp"
+                        android:fontFeatureSettings="tnum"
                         android:textColor="@color/header_on"
                         android:textSize="18sp"
                         android:textStyle="bold"

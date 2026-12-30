@@ -90,6 +90,20 @@
     <item name="android:insetRight">0dp</item>
   </style>
 
+  <!-- 卡片体系：页面级卡片统一 24dp 圆角、低饱和容器底、1dp 细描边、无投影 -->
+  <style name="Widget.App.Card" parent="Widget.Material3.CardView.Filled">
+    <item name="cardCornerRadius">24dp</item>
+    <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+    <item name="cardElevation">0dp</item>
+    <item name="strokeColor">?attr/colorOutlineVariant</item>
+    <item name="strokeWidth">1dp</item>
+  </style>
+
+  <!-- 内嵌 / 弹窗内的卡片：更紧凑的 20dp 圆角，其余沿用页面卡片 -->
+  <style name="Widget.App.Card.Inset" parent="Widget.App.Card">
+    <item name="cardCornerRadius">20dp</item>
+  </style>
+
   <!-- 弹窗内选择按钮：选中态为主题色柔填充，不再使用硬边框。
        背景色选择器复用分段控件已有的 @color/segmented_button_bg（未选中透明、
        选中浅色块），不再单独依赖 res/color 下的 toggle_soft_bg 文件。 -->

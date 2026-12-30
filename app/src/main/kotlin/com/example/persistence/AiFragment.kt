@@ -265,7 +265,6 @@ class AiFragment : Fragment() {
         }
         binding.homeCompose.visibility = View.GONE
         binding.chatView.visibility = View.VISIBLE
-        binding.chatView.playPageEntrance()
         binding.chatTitle.text = conversation.title
         binding.chatScene.text = chatSubtitle(conversation)
         updatingDraft = true
@@ -306,7 +305,6 @@ class AiFragment : Fragment() {
         if (_binding == null) return
         binding.chatView.visibility = View.GONE
         binding.homeCompose.visibility = View.VISIBLE
-        binding.homeCompose.playPageEntrance()
         refreshStatus()
     }
 

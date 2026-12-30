@@ -78,19 +78,3 @@ fun ViewGroup.playListEntrance(
         order++
     }
 }
-
-/** 整页内容入场：淡入 + 轻微上移，用于没有列表的页面或首屏区块。 */
-fun View.playPageEntrance(delayMs: Long = 0L) {
-    if (Motion.reducedMotion(context)) return
-    val offset = 8f * resources.displayMetrics.density
-    animate().cancel()
-    alpha = 0f
-    translationY = offset
-    animate()
-        .alpha(1f)
-        .translationY(0f)
-        .setStartDelay(delayMs)
-        .setDuration(Motion.BASE)
-        .setInterpolator(Motion.Standard)
-        .start()
-}
