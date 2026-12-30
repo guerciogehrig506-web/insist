@@ -80,8 +80,8 @@
   </style>
 
   <!-- 弹窗内选择按钮：选中态为主题色柔填充，不再使用硬边框。
-       选中态背景由 Segment 样式统一提供，这里不再单独引用颜色选择器文件，
-       避免构建时因缺少 res/color 下的独立资源而链接失败。 -->
+       背景色选择器复用分段控件已有的 @color/segmented_button_bg（未选中透明、
+       选中浅色块），不再单独依赖 res/color 下的 toggle_soft_bg 文件。 -->
   <style name="Widget.App.Button.Toggle.Soft" parent="Widget.Material3.Button">
     <item name="android:textSize">14sp</item>
     <item name="android:minWidth">0dp</item>
