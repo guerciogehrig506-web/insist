@@ -1,5 +1,6 @@
 package com.example.persistence
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -7,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.Gravity
+import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.google.android.material.card.MaterialCardView
@@ -66,6 +68,9 @@ class FluidProgressView @JvmOverloads constructor(
         includeFontPadding = false
         text = "实时"
     }
+
+    private var lastPercent = -1
+    private var percentAnimator: ValueAnimator? = null
 
     init {
         setCardBackgroundColor(Color.WHITE)
@@ -153,7 +158,8 @@ class FluidProgressView @JvmOverloads constructor(
         enView.text = en
         zhView.text = zh
         detailView.text = detail
-        percentView.text = percent
+        val target = percent?.toString()?.trim()?.removeSuffix("%")?.toIntOrNull()
+        if (target != null) animatePercent(target) else percentView.text = percent
         hintView.text = bottomHint
         if (warning) {
             hintView.setTextColor(Color.parseColor("#DC2626"))
@@ -171,9 +177,37 @@ class FluidProgressView @JvmOverloads constructor(
         }
     }
 
-    fun pauseRendering() = Unit
+    /** 百分比数字滚动增长，与轨道推进同步，增强“实时变化”的感知。 */
+    private fun animatePercent(target: Int) {
+        val clamped = target.coerceIn(0, 100)
+        if (clamped == lastPercent) {
+            percentView.text = "$clamped%"
+            return
+        }
+        percentAnimator?.cancel()
+        val start = if (lastPercent < 0) 0 else lastPercent
+        lastPercent = clamped
+        val animator = ValueAnimator.ofInt(start, clamped).apply {
+            duration = 620L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { percentView.text = "${it.animatedValue}%" }
+        }
+        percentAnimator = animator
+        animator.start()
+    }
 
-    fun resumeRendering() = Unit
+    fun pauseRendering() {
+        trackView.pauseAnimation()
+    }
+
+    fun resumeRendering() {
+        trackView.resumeAnimation()
+    }
+
+    override fun onDetachedFromWindow() {
+        percentAnimator?.cancel()
+        super.onDetachedFromWindow()
+    }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
