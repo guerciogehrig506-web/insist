@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 图标规范：22dp 图形 + 44dp 圆角容器，避免各页图标大小不一 -->
+    <dimen name="icon_size">22dp</dimen>
+    <dimen name="icon_container">44dp</dimen>
+</resources>

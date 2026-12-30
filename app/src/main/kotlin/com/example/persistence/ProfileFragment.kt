@@ -114,10 +114,10 @@ class ProfileFragment : Fragment() {
         // 「待办」只统计尚未完成的待办，完成后应实时减少
         val openTasks = visibleTasks.count { !it.isCompleted }
 
-        binding.statTasksValue.text = openTasks.toString()
-        binding.statHabitsValue.text = tasks.count { it.isHabit }.toString()
+        binding.statTasksValue.rollNumberTo(openTasks)
+        binding.statHabitsValue.rollNumberTo(tasks.count { it.isHabit })
         // Statistic 数值：统计所有已完成的非习惯待办，不受上方签到周期影响。
-        binding.statCompletedValue.text = tasks.count { !it.isHabit && it.isCompleted }.toString()
+        binding.statCompletedValue.rollNumberTo(tasks.count { !it.isHabit && it.isCompleted })
         binding.profileBadges.text = getString(R.string.profile_tasks_status, openTasks)
     }
 

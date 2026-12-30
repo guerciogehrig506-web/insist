@@ -348,6 +348,8 @@ class AiFragment : Fragment() {
         val active = generation.isActive(conversation.id)
         binding.sendButton.visibility = if (active) View.GONE else View.VISIBLE
         binding.stopButton.visibility = if (active) View.VISIBLE else View.GONE
+        // 生成中：停止按钮做轻柔呼吸，作为持续状态的可感知提示
+        if (active) binding.stopButton.startSoftPulse() else binding.stopButton.stopSoftPulse()
         binding.messageInput.hint = if (active) "可继续编辑草稿，生成结束后发送" else "输入消息…"
         if (scrollToBottom && visibleMessages.isNotEmpty()) {
             binding.messageRecycler.post {

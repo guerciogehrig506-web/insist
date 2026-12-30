@@ -1,12 +1,16 @@
 package com.example.persistence
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.Interpolator
 import android.view.animation.OvershootInterpolator
+import android.widget.TextView
+import java.util.WeakHashMap
 
 /**
  * 全 App 动效 Token。
@@ -77,4 +81,65 @@ fun ViewGroup.playListEntrance(
             .start()
         order++
     }
+}
+
+/** 单个卡片的入场：淡入 + 8dp 上移，[delayMs] 用于错峰编排。 */
+fun View.playEntranceAnim(delayMs: Long = 0L) {
+    if (Motion.reducedMotion(context)) return
+    val offset = 8f * resources.displayMetrics.density
+    animate().cancel()
+    alpha = 0f
+    translationY = offset
+    animate()
+        .alpha(1f)
+        .translationY(0f)
+        .setStartDelay(delayMs)
+        .setDuration(Motion.ENTRANCE)
+        .setInterpolator(Motion.Standard)
+        .start()
+}
+
+private val numberAnimators = WeakHashMap<TextView, ValueAnimator>()
+
+/**
+ * 数字滚动：从当前文本里的数字过渡到 [target]，变化过程中保持等宽排版。
+ * 用于完成度、统计数量一类会跳变的位置。
+ */
+fun TextView.rollNumberTo(target: Int, suffix: String = "", durationMs: Long = 420L) {
+    val from = text.toString().filter { it.isDigit() }.toIntOrNull() ?: 0
+    numberAnimators[this]?.cancel()
+    if (Motion.reducedMotion(context) || from == target) {
+        text = "$target$suffix"
+        return
+    }
+    val animator = ValueAnimator.ofInt(from, target).apply {
+        duration = durationMs
+        interpolator = AccelerateDecelerateInterpolator()
+        addUpdateListener { text = "${it.animatedValue}$suffix" }
+    }
+    numberAnimators[this] = animator
+    animator.start()
+}
+
+/** 轻柔呼吸：用于「生成中」这类持续状态的提示，结束时调用 [stopSoftPulse]。 */
+fun View.startSoftPulse() {
+    if (Motion.reducedMotion(context)) return
+    animate().cancel()
+    animate()
+        .alpha(0.55f)
+        .setDuration(900L)
+        .setInterpolator(Motion.Standard)
+        .withEndAction {
+            animate()
+                .alpha(1f)
+                .setDuration(900L)
+                .withEndAction { startSoftPulse() }
+                .start()
+        }
+        .start()
+}
+
+fun View.stopSoftPulse() {
+    animate().cancel()
+    alpha = 1f
 }

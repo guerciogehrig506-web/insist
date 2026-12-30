@@ -746,7 +746,7 @@ class TodayFragment : Fragment() {
         val completedTotal = allCompleted.size + checkedHabits
         val percent = if (total == 0) 0 else completedTotal * 100 / total
         binding.todayProgressBar.setProgressCompat(percent, true)
-        binding.progressPercent.text = "$percent%"
+        binding.progressPercent.rollNumberTo(percent, suffix = "%")
         playTaskEntrance()
     }
 
